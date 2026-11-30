@@ -30,6 +30,12 @@ To put a sim on a D2L page: open the page's HTML editor, click the **</>** (Sour
 <iframe src="https://bcaldwel-sudo.github.io/science-sims/electric-hills/" title="Electric Hills" width="100%" height="650" style="border:0; max-width:1200px;" allow="fullscreen" allowfullscreen></iframe>
 ```
 
+**Right-Hand Rules**
+
+```html
+<iframe src="https://bcaldwel-sudo.github.io/science-sims/right-hand-rules/" title="Right-Hand Rules" width="100%" height="650" style="border:0; max-width:1200px;" allow="fullscreen" allowfullscreen></iframe>
+```
+
 **Circulation Lab**
 
 ```html

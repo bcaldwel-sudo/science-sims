@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Right-Hand Rules</title>
+<meta name="description" content="Rotate a 3D hand to see the three right-hand rules for magnetism: field around a wire, field of a coil, and the force on a current or moving charge (SPH4U 3.6).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Same family as Electric Hills / Adding Forces at Angles: one screen, big picture on the left, controls on the right.
+   Colour code everywhere: I or v = orange (thumb), B = teal (fingers), F = green (palm). */
+:root {
+  --stage: #0d1822; --rail: #111f2b; --card: #172a3a; --ink: #eef4f8; --muted: #8ba3b8; --line: #2a4256;
+  --I: #ffa94d; --B: #3ad7e6; --F: #7cf29c; --pos: #ff6b6b; --neg: #6fa8ff; --good: #7cf29c; --bad: #ff8a7a;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+:root[data-look="light"] {
+  --stage: #f7f8f4; --rail: #ffffff; --card: #f0f3ec; --ink: #17212b; --muted: #5c6873; --line: #d3d9cf;
+  --I: #d9730d; --B: #0c8fa3; --F: #14995a; --pos: #d0452a; --neg: #1a5fc8; --good: #12804b; --bad: #c2341c;
+  color-scheme: light;
+}
+html, body { height: 100%; }
+body { margin: 0; background: var(--rail); color: var(--ink); font-family: var(--body); overflow: hidden; }
+* { box-sizing: border-box; }
+.app { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) clamp(280px, 26vw, 370px); }
+
+.stage { position: relative; background: var(--stage); min-width: 0; min-height: 0; overflow: hidden; }
+#cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#cv:active { cursor: grabbing; }
+.labels { position: absolute; inset: 0; pointer-events: none; }
+.tag { position: absolute; left: 0; top: 0; font-family: var(--display); font-weight: 700; font-size: clamp(15px, 1.6vw, 24px); white-space: nowrap;
+  text-shadow: 0 0 4px var(--stage), 0 0 8px var(--stage), 0 0 2px var(--stage); will-change: transform; }
+.tag.small { font-size: clamp(12px, 1.1vw, 16px); font-family: var(--body); color: var(--muted); }
+.tag.big { font-size: clamp(22px, 2.6vw, 38px); color: var(--ink); }
+.title { position: absolute; left: 20px; top: 14px; font-family: var(--display); font-weight: 700; font-size: clamp(18px, 2.1vw, 30px); letter-spacing: -0.01em; pointer-events: none; }
+.title span { display: block; font-family: var(--body); font-weight: 400; font-size: 0.5em; color: var(--muted); letter-spacing: 0; margin-top: 2px; }
+.sbtns { position: absolute; right: 16px; top: 14px; display: flex; gap: 8px; }
+.sbtns button { font: inherit; font-weight: 700; font-size: clamp(13px, 1.15vw, 16px); padding: 8px 14px; border-radius: 999px; cursor: pointer;
+  border: 2px solid var(--line); color: var(--ink); background: var(--stage); }
+.sbtns button.view { border-color: var(--B); color: var(--B); }
+.hint { position: absolute; right: 18px; top: 60px; font-size: 13px; color: var(--muted); pointer-events: none; }
+.caption { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: max-content; max-width: 90%; text-align: center;
+  font-family: var(--display); font-weight: 700; font-size: clamp(15px, 1.7vw, 24px); padding: 8px 18px; border-radius: 14px;
+  background: color-mix(in srgb, var(--stage) 84%, transparent); border: 1px solid var(--line); text-wrap: balance; pointer-events: none; }
+.caption:empty { display: none; }
+.key { position: absolute; left: 20px; top: 78px; display: flex; flex-direction: column; gap: 3px; font-size: clamp(12px, 1vw, 15px); pointer-events: none;
+  background: color-mix(in srgb, var(--stage) 84%, transparent); padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); }
+.key[hidden] { display: none; }
+.key i { display: inline-block; width: 18px; height: 5px; border-radius: 3px; vertical-align: middle; margin-right: 6px; }
+
+.rail { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); padding: 12px 14px; gap: 10px; }
+.modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
+.modes button, .seg button { font: inherit; font-weight: 700; font-size: 14px; padding: 8px 4px; border-radius: 9px; border: 0; cursor: pointer; background: none; color: var(--muted); }
+.modes button.on, .seg button.on { background: var(--ink); color: var(--stage); }
+.panel { display: flex; flex-direction: column; gap: 10px; min-height: 0; flex: 1; }
+.panel[hidden] { display: none; }
+ol.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; overflow: auto; min-height: 0; flex: 1; counter-reset: s; }
+.steps button { width: 100%; text-align: left; font: inherit; font-size: clamp(14px, 1.1vw, 17px); color: var(--muted); background: none; border: 1px solid transparent;
+  border-radius: 10px; padding: 6px 10px 6px 38px; cursor: pointer; position: relative; line-height: 1.25; }
+.steps button::before { counter-increment: s; content: counter(s); position: absolute; left: 9px; top: 50%; transform: translateY(-50%);
+  width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+.steps button.done { color: var(--ink); }
+.steps button.done::before { background: var(--line); border-color: var(--line); color: var(--ink); }
+.steps button.on { color: var(--ink); background: var(--card); border-color: var(--line); font-weight: 700; }
+.steps button.on::before { background: var(--B); border-color: var(--B); color: var(--stage); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: clamp(14px, 1.08vw, 16px); line-height: 1.5; }
+.card h3 { margin: 0 0 4px; font-family: var(--display); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.card p { margin: 0 0 4px; } .card p:last-child { margin: 0; }
+.ci { color: var(--I); font-weight: 700; } .cb { color: var(--B); font-weight: 700; } .cf { color: var(--F); font-weight: 700; } .cp { color: var(--pos); font-weight: 700; } .cn { color: var(--neg); font-weight: 700; }
+.nav { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+.nav button, .go { font: inherit; font-weight: 700; font-size: 15px; padding: 10px; border-radius: 10px; cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.nav button.go, button.go { background: var(--B); border-color: var(--B); color: var(--stage); }
+.nav button:disabled { opacity: .4; cursor: default; }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.tabs button { font: inherit; font-weight: 700; font-size: 14px; padding: 7px 2px; border-radius: 9px; cursor: pointer; border: 1px solid var(--line); background: none; color: var(--muted); }
+.tabs button.on { border-color: var(--ink); color: var(--ink); background: var(--card); }
+.ctrl { display: flex; flex-direction: column; gap: 5px; }
+.ctrl > b { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-family: var(--display); }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; background: var(--card); border: 1px solid var(--line); border-radius: 11px; padding: 3px; }
+.dirs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.dirs button { font: inherit; font-size: 14px; padding: 5px 2px; border-radius: 9px; cursor: pointer; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); line-height: 1.1; }
+.dirs button span { display: block; font-size: 22px; font-weight: 700; }
+.dirs button small { font-size: 11.5px; color: var(--muted); }
+.dirs button.on { border-color: var(--c, var(--ink)); box-shadow: inset 0 0 0 1.5px var(--c, var(--ink)); }
+.dirs button.on span { color: var(--c, var(--ink)); }
+.dirs button:disabled { opacity: .3; cursor: default; }
+.dirs.big button { padding: 9px 2px; } .dirs.big button span { font-size: 28px; }
+.dirs button.right { border-color: var(--good); box-shadow: inset 0 0 0 2px var(--good); }
+.dirs button.wrong { border-color: var(--bad); box-shadow: inset 0 0 0 2px var(--bad); }
+.check { display: flex; align-items: center; gap: 8px; font-size: 15px; cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--B); }
+.readout { font-family: var(--display); font-weight: 700; font-size: 18px; }
+.fb { font-size: 16px; line-height: 1.45; min-height: 1.45em; }
+.fb b.ok { color: var(--good); } .fb b.no { color: var(--bad); }
+.spacer { flex: 1; }
+button:focus-visible { outline: 3px solid var(--I); outline-offset: 2px; }
+.nogl { position: absolute; inset: 0; display: none; place-items: center; text-align: center; padding: 30px; font-size: 18px; color: var(--muted); }
+@media (max-width: 760px) {
+  body { overflow: auto; }
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: 62vh auto; height: auto; }
+  .rail { border-left: 0; border-top: 1px solid var(--line); padding-left: 16px; padding-right: 16px; }
+  ol.steps { flex: none; }
+  .key { display: none; }
+  .sbtns { top: 58px; right: 12px; } .hint { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="stage" id="stage">
+    <canvas id="cv" aria-label="3D diagram of the right-hand rules. Drag to rotate."></canvas>
+    <div class="labels" id="labels"></div>
+    <div class="title">Right-Hand Rules<span id="sub">Magnetic fields and forces</span></div>
+    <div class="sbtns"><button class="view" id="view" type="button">Page view</button><button id="look" type="button">Light board</button></div>
+    <div class="hint" id="hint">Drag to rotate</div>
+    <div class="key" id="key"><span><i style="background:var(--I)"></i>Thumb: <b class="ci">I</b> or <b class="ci">v</b></span><span><i style="background:var(--B)"></i>Fingers: <b class="cb">B</b></span><span><i style="background:var(--F)"></i>Palm: <b class="cf">F</b></span></div>
+    <div class="caption" id="caption"></div>
+    <div class="nogl" id="nogl">This simulation needs WebGL (3D graphics). Try Chrome or Edge, or turn on hardware acceleration.</div>
+  </section>
+  <aside class="rail">
+    <div class="modes" id="modes" role="tablist">
+      <button type="button" data-mode="walk" role="tab">Walkthrough</button>
+      <button type="button" data-mode="explore" role="tab">Explore</button>
+      <button type="button" data-mode="predict" role="tab">Predict</button>
+    </div>
+
+    <div class="panel" id="p-walk">
+      <ol class="steps" id="steps"></ol>
+      <div class="card"><h3>The rule</h3><div id="math"></div></div>
+      <div class="nav"><button id="back" type="button">Back</button><button id="next" type="button" class="go">Next</button></div>
+    </div>
+
+    <div class="panel" id="p-explore" hidden>
+      <div class="tabs" id="tabs">
+        <button type="button" data-tab="wire">Wire</button><button type="button" data-tab="coil">Coil</button>
+        <button type="button" data-tab="force">Force</button><button type="button" data-tab="path">Path</button>
+      </div>
+      <div id="ctrls" class="panel"></div>
+    </div>
+
+    <div class="panel" id="p-predict" hidden>
+      <div class="card"><h3 id="qn">Question</h3><div id="q"></div></div>
+      <div class="dirs big" id="ans"></div>
+      <div class="fb" id="fb" aria-live="polite"></div>
+      <div class="spacer"></div>
+      <button type="button" class="go" id="nextq">Next question</button>
+    </div>
+  </aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  if (!window.THREE) { $("nogl").style.display = "grid"; $("nogl").textContent = "The 3D library did not load. Check the internet connection and reload."; return; }
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const Y = V(0, 1, 0);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const DIRS = { up: V(0, 1, 0), down: V(0, -1, 0), left: V(-1, 0, 0), right: V(1, 0, 0), out: V(0, 0, 1), in: V(0, 0, -1) };
+  const ORDER = ["up", "out", "right", "left", "in", "down"];
+  const SYM = { up: "↑", down: "↓", left: "←", right: "→", out: "⊙", in: "⊗" };
+  const WORD = { up: "up", down: "down", left: "left", right: "right", out: "out of the page", in: "into the page" };
+  const SHORT = { up: "up", down: "down", left: "left", right: "right", out: "out", in: "into" };
+  const say = k => `${WORD[k]} ${SYM[k]}`;
+  const nameOf = v => { for (const k in DIRS) if (DIRS[k].distanceTo(v) < 1e-3) return k; return null; };
+  const cross = (a, b) => new THREE.Vector3().crossVectors(a, b);
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+
+  const PAL = {
+    dark:  { bg: 0x0d1822, I: 0xffa94d, B: 0x3ad7e6, F: 0x7cf29c, pos: 0xff6b6b, neg: 0x6fa8ff, wire: 0x9aa9b6, copper: 0xd08a52, skin: 0xf2c9a2, ink: 0xeef4f8, muted: 0x8ba3b8 },
+    light: { bg: 0xf7f8f4, I: 0xd9730d, B: 0x0c8fa3, F: 0x14995a, pos: 0xd0452a, neg: 0x1a5fc8, wire: 0x6b7680, copper: 0xb36a32, skin: 0xe8b48a, ink: 0x17212b, muted: 0x5c6873 }
+  };
+  let light = false;
+  try { light = localStorage.getItem("rhr-look") === "light"; } catch (e) {}
+  let P = light ? PAL.light : PAL.dark;
+  const hex = c => "#" + new THREE.Color(c).getHexString();
+
+  // ---------- three.js setup
+  const canvas = $("cv"), stage = $("stage");
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); }
+  catch (e) { $("nogl").style.display = "grid"; return; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x556677, 0.8));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(4, 7, 9); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.25); fill.position.set(-6, -3, 4); scene.add(fill);
+
+  let world = new THREE.Group(); scene.add(world);
+  let anims = [], arrows = [], tags = [];
+  const tagBox = $("labels");
+  let sceneT0 = performance.now();
+
+  function clearWorld() {
+    scene.remove(world);
+    world.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+    world = new THREE.Group(); scene.add(world);
+    anims = []; arrows = []; tags = []; tagBox.innerHTML = "";
+    sceneT0 = performance.now();
+  }
+  const mat = (c, o = {}) => new THREE.MeshPhongMaterial(Object.assign({ color: c, shininess: 35, side: THREE.DoubleSide }, o));
+
+  // ---------- labels (HTML on top of the canvas)
+  function tag(html, posFn, color, visFn = () => true, cls = "") {
+    const el = document.createElement("div"); el.className = "tag " + cls; el.innerHTML = html;
+    if (color != null) el.style.color = hex(color);
+    tagBox.appendChild(el); const t = { el, posFn, visFn }; tags.push(t); return t;
+  }
+
+  // ---------- dot / cross symbols for vectors pointing out of / into the page
+  let texCache = {};
+  function symTex(color, type) {
+    const key = color + type; if (texCache[key]) return texCache[key];
+    const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"); const col = hex(color);
+    x.fillStyle = hex(P.bg); x.beginPath(); x.arc(64, 64, 56, 0, 7); x.fill();
+    x.lineWidth = 11; x.strokeStyle = col; x.beginPath(); x.arc(64, 64, 52, 0, 7); x.stroke();
+    if (type === "out") { x.fillStyle = col; x.beginPath(); x.arc(64, 64, 17, 0, 7); x.fill(); }
+    else { x.lineCap = "round"; x.lineWidth = 12; x.beginPath(); x.moveTo(36, 36); x.lineTo(92, 92); x.moveTo(92, 36); x.lineTo(36, 92); x.stroke(); }
+    const t = new THREE.CanvasTexture(c); texCache[key] = t; return t;
+  }
+  function signTex(s) {
+    const key = "sign" + s; if (texCache[key]) return texCache[key];
+    const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d");
+    x.fillStyle = "#ffffff"; x.font = "bold 110px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(s > 0 ? "+" : "−", 64, 70);
+    const t = new THREE.CanvasTexture(c); texCache[key] = t; return t;
+  }
+
+  // ---------- arrows
+  function arrowMesh(color, len, r, opacity) {
+    const g = new THREE.Group(); const m = mat(color, opacity < 1 ? { transparent: true, opacity } : {});
+    const hl = Math.min(len * 0.45, r * 5.2), hr = r * 2.5;
+    const sh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len - hl, 14), m); sh.position.y = (len - hl) / 2;
+    const hd = new THREE.Mesh(new THREE.ConeGeometry(hr, hl, 22), m); hd.position.y = len - hl / 2;
+    g.add(sh, hd); return g;
+  }
+  function placeArrow(a, origin, dir) {
+    a.origin.copy(origin); a.dir.copy(dir).normalize();
+    a.g.position.copy(origin); a.g.quaternion.setFromUnitVectors(Y, a.dir);
+  }
+  // o: { r, opacity, label, symPos, symSize, center, hidden }
+  function addArrow(color, len, origin, dir, o = {}) {
+    const opacity = o.opacity == null ? 1 : o.opacity;
+    const a = { g: arrowMesh(color, len, o.r || 0.055, opacity), origin: V(0, 0, 0), dir: V(0, 1, 0), len, hidden: !!o.hidden, flat: false, sp: {} };
+    if (o.center) origin = origin.clone().addScaledVector(dir, -len / 2);
+    placeArrow(a, origin, dir); world.add(a.g);
+    a.symPos = o.symPos ? o.symPos.clone() : (o.center ? origin.clone().addScaledVector(dir, len / 2) : origin.clone());
+    const size = o.symSize || 0.55;
+    for (const t of ["out", "in"]) {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: symTex(color, t), depthTest: false, transparent: true, opacity: Math.min(1, opacity + 0.3) }));
+      s.scale.setScalar(size); s.position.copy(a.symPos); s.visible = false; s.renderOrder = 10; world.add(s); a.sp[t] = s;
+    }
+    if (o.label) a.tag = tag(o.label, () => a.flat ? a.symPos.clone().add(V(size * 0.55, size * 0.75, 0)) : a.origin.clone().addScaledVector(a.dir, a.len + 0.3), color, () => !a.hidden, o.labelCls || "");
+    arrows.push(a); return a;
+  }
+
+  // ---------- hands
+  function capsule(r, len, m) {
+    const g = new THREE.Group();
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 16), m); c.position.y = len / 2; g.add(c);
+    const s1 = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), m); g.add(s1);
+    const s2 = s1.clone(); s2.position.y = len; g.add(s2); return g;
+  }
+  // Flat hand for the 3rd rule. Local frame: thumb +X, fingers +Y, palm faces +Z (right hand). Left hand = mirror image.
+  function flatHand(left) {
+    const outer = new THREE.Group(), g = new THREE.Group(); outer.add(g); if (left) g.scale.z = -1;
+    const skin = mat(P.skin), mI = mat(P.I), mB = mat(P.B), mF = mat(P.F);
+    const palm = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.96, 0.24), skin); g.add(palm);
+    const heel = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.86, 16), skin); heel.rotation.z = Math.PI / 2; heel.position.y = -0.48; g.add(heel);
+    [[0.31, 0.74], [0.105, 0.86], [-0.105, 0.82], [-0.31, 0.64]].forEach(([x, l]) => {
+      const f = capsule(0.1, l, mB); f.position.set(x, 0.46, 0); g.add(f);
+      const nail = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.16, 0.04), skin); nail.position.set(x, 0.46 + l - 0.02, -0.095); g.add(nail);
+    });
+    const th = capsule(0.115, 0.62, mI); th.rotation.z = -Math.PI / 2; th.position.set(0.44, -0.14, 0.03); g.add(th);
+    const tc = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.3, 18), mI); tc.rotation.z = -Math.PI / 2; tc.position.set(1.2, -0.14, 0.03); g.add(tc);
+    const patch = new THREE.Mesh(new THREE.CircleGeometry(0.3, 36), mF); patch.position.z = 0.125; g.add(patch);
+    const pa = arrowMesh(P.F, 0.55, 0.045, 1); pa.rotation.x = Math.PI / 2; pa.position.z = 0.13; g.add(pa);
+    return outer;
+  }
+  function orientFlat(h, thumb, fingers) {
+    const x = thumb.clone().normalize(), y = fingers.clone().normalize(), z = cross(x, y).normalize();
+    h.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+  }
+  // Gripping hand for rules 1 and 2. Local frame: thumb along +Y, fingers curl the positive way around +Y (right hand).
+  const VIEW3D = V(0.55, 0.36, 0.75).normalize();
+  function gripHand(R, thumbLen, axis, o = {}) {
+    const outer = new THREE.Group(), g = new THREE.Group(); outer.add(g);
+    const skin = mat(P.skin), mI = mat(o.thumb || P.I), mB = mat(o.fingers || P.B), fr = 0.095;
+    [[0.36, 1.42], [0.12, 1.52], [-0.12, 1.48], [-0.36, 1.36]].forEach(([y, sw]) => {
+      const a = new THREE.Group(); a.position.y = y;
+      const t = new THREE.Mesh(new THREE.TorusGeometry(R, fr, 10, 60, sw * Math.PI), mB); t.rotation.x = -Math.PI / 2; a.add(t);
+      const ang = sw * Math.PI, tip = V(R * Math.cos(ang), 0, -R * Math.sin(ang)), tan = V(-Math.sin(ang), 0, -Math.cos(ang));
+      const c = new THREE.Mesh(new THREE.ConeGeometry(fr * 1.9, fr * 4.2, 16), mB); c.position.copy(tip).addScaledVector(tan, fr * 1.7); c.quaternion.setFromUnitVectors(Y, tan); a.add(c);
+      const k = new THREE.Mesh(new THREE.SphereGeometry(fr * 1.05, 12, 10), mB); k.position.set(R, 0, 0); a.add(k);
+      g.add(a);
+    });
+    const phi = -0.4 / (R + 0.12) + 0.06;
+    const palm = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.0, 0.8), skin); palm.rotation.y = phi;
+    palm.position.set((R + 0.14) * Math.cos(phi), 0, -(R + 0.14) * Math.sin(phi)); g.add(palm);
+    const ta = phi + 0.1 / (R + 0.1), tr = R + 0.2;
+    const th = capsule(0.115, thumbLen, mI); th.position.set(tr * Math.cos(ta), 0.25, -tr * Math.sin(ta)); g.add(th);
+    const tc = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.32, 18), mI); tc.position.set(tr * Math.cos(ta), 0.25 + thumbLen + 0.2, -tr * Math.sin(ta)); g.add(tc);
+    outer.quaternion.setFromUnitVectors(Y, axis);
+    if (o.scale) outer.scale.setScalar(o.scale);
+    if (o.shift) outer.position.copy(axis).multiplyScalar(o.shift);
+    // turn the hand about its axis so the palm sits on the far side and the curling fingertips face the viewer
+    const v = VIEW3D.clone().applyQuaternion(outer.quaternion.clone().invert());
+    const away = V(-v.x, 0, -v.z); if (away.lengthSq() < 1e-4) away.set(-1, 0, 0);
+    g.rotation.y = Math.atan2(-away.z, away.x) - phi;
+    return outer;
+  }
+
+  // ---------- scenes
+  let S = {};       // current scene description
+  function rebuild() { $("key").hidden = !(S.scene === "wire" || S.scene === "force"); clearWorld(); ({ intro: buildIntro, wire: buildWire, coil: buildCoil, force: buildForce, path: buildPath })[S.scene](S); }
+
+  function buildIntro() {
+    addArrow(P.muted, 1.1, V(-4.0, -2.6, 0), DIRS.up, { r: 0.04, label: "up", labelCls: "small" });
+    addArrow(P.muted, 1.1, V(-4.0, -2.6, 0), DIRS.right, { r: 0.04, label: "right", labelCls: "small" });
+    const page = new THREE.Mesh(new THREE.PlaneGeometry(9, 6.2), new THREE.MeshBasicMaterial({ color: P.muted, transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false }));
+    world.add(page);
+    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(9, 6.2)), new THREE.LineBasicMaterial({ color: P.muted, transparent: true, opacity: 0.45 }));
+    world.add(edge);
+    tag("the page", () => V(3.3, 2.75, 0), P.muted, () => true, "small");
+    addArrow(P.pos, 2.4, V(-1.4, 0, 0), DIRS.out, { r: 0.09, label: "out of the page", symSize: 1.0 });
+    addArrow(P.neg, 2.4, V(1.4, 0, 0), DIRS.in, { r: 0.09, label: "into the page", symSize: 1.0 });
+    // tail feathers on the "into" arrow so the ⊗ picture makes sense
+    const fm = mat(P.neg);
+    for (let k = 0; k < 4; k++) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.5, 0.42), fm); f.position.set(1.4, 0, -0.25); f.rotation.z = k * Math.PI / 4 + Math.PI / 4; world.add(f); }
+  }
+
+  function wireCore(d, len = 8) {
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, len, 16), mat(P.wire)); w.quaternion.setFromUnitVectors(Y, d); world.add(w);
+    const dm = mat(P.I), dots = [];
+    for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), dm); world.add(m); dots.push(m); }
+    anims.push(t => dots.forEach((m, i) => m.position.copy(d).multiplyScalar(((i / 16 + t * 0.09) % 1) * len - len / 2)));
+    const flatI = Math.abs(d.z) > 0.9;
+    return addArrow(P.I, 1.0, d.clone().multiplyScalar(2.3), d, { r: 0.1, label: "I", symPos: flatI ? V(0, 0, 0) : undefined, symSize: 0.62 });
+  }
+
+  function buildWire(s) {
+    const d = DIRS[s.I];
+    wireCore(d);
+    const ringG = new THREE.Group(); ringG.quaternion.setFromUnitVectors(Y, d); world.add(ringG);
+    const mB = mat(P.B), cones = [];
+    const rings = [[-2.3, 1.15], [-2.3, 1.85], [2.3, 1.15], [2.3, 1.85], [0, 1.85]];
+    rings.forEach(([y, r]) => {
+      const t = new THREE.Mesh(new THREE.TorusGeometry(r, 0.024, 8, 90), mB); t.rotation.x = -Math.PI / 2; t.position.y = y; ringG.add(t);
+      for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.28, 14), mB); ringG.add(c); cones.push({ c, y, r, a0: k * 2 * Math.PI / 3 }); }
+    });
+    anims.push(t => cones.forEach(o => { const a = o.a0 + t * 0.55; o.c.position.set(o.r * Math.cos(a), o.y, -o.r * Math.sin(a)); o.c.quaternion.setFromUnitVectors(Y, V(-Math.sin(a), 0, -Math.cos(a))); }));
+    ringG.visible = !s.hideField;
+    tag("B", () => ringG.localToWorld(V(1.85 * Math.cos(2.4), -2.05, -1.85 * Math.sin(2.4))), P.B, () => ringG.visible);
+    if (s.Pt) {
+      const Pv = DIRS[s.Pt].clone().multiplyScalar(2.0);
+      const mk = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 10), mat(P.ink)); mk.position.copy(Pv); world.add(mk);
+      tag("P", () => Pv.clone().add(V(-0.28, 0.3, 0)), P.ink);
+      const bdir = cross(d, DIRS[s.Pt]).normalize();
+      addArrow(P.B, 1.0, Pv, bdir, { r: 0.065, label: "B at P", hidden: !!s.hideField, symPos: Pv, symSize: 0.6 });
+    }
+    if (s.hand) world.add(gripHand(0.34, 0.85, d, { scale: 1.65, shift: -0.2 }));
+  }
+
+  class Helix extends THREE.Curve {
+    getPoint(t, target = new THREE.Vector3()) { const th = 2 * Math.PI * 7 * t; return target.set(-1.9 + 3.8 * t, Math.cos(th), Math.sin(th)); }
+  }
+  function buildCoil(s) {
+    const sg = s.coil; // +1: current goes down the front of the loops, N at the right
+    const helix = new Helix();
+    world.add(new THREE.Mesh(new THREE.TubeGeometry(helix, 900, 0.055, 8, false), mat(P.wire)));
+    const dm = mat(P.I), dots = [];
+    for (let i = 0; i < 42; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), dm); world.add(m); dots.push(m); }
+    anims.push(t => dots.forEach((m, i) => { let u = (i / 42 + sg * t * 0.012) % 1; if (u < 0) u += 1; helix.getPoint(u, m.position); }));
+    addArrow(P.I, 1.0, V(0.27, 0.5 * sg, 1.15), V(0, -sg, 0), { r: 0.06, label: "I" });
+    const field = new THREE.Group(); world.add(field); field.visible = !s.hideField;
+    const mB = mat(P.B);
+    [-0.45, 0, 0.45].forEach(y => {
+      const a = arrowMesh(P.B, 4.6, 0.045, 1); a.position.set(-sg * 2.3, y, 0); a.quaternion.setFromUnitVectors(Y, V(sg, 0, 0)); field.add(a);
+    });
+    [1.7, 2.45].forEach(b => [1, -1].forEach(side => {
+      const pts = []; for (let k = 0; k <= 40; k++) { const u = Math.PI * k / 40; pts.push(V(2.9 * Math.cos(u), side * b * Math.sin(u), 0)); }
+      field.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.022, 6, false), mB));
+      const c = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.28, 14), mB); c.position.set(0, side * b, 0); c.quaternion.setFromUnitVectors(Y, V(-sg, 0, 0)); field.add(c);
+    }));
+    tag("B", () => V(sg * 2.45, 0.3, 0), P.B, () => field.visible);
+    tag("N", () => V(sg * 2.25, -1.25, 0), P.pos, () => field.visible, "big");
+    tag("S", () => V(-sg * 2.25, -1.25, 0), P.neg, () => field.visible, "big");
+    if (s.hand) world.add(gripHand(1.24, 3.1, V(sg, 0, 0), { fingers: P.I, thumb: P.B, shift: -0.85 }));
+  }
+
+  function bGrid(b, opts) {
+    const pts = opts.pts, out = [];
+    pts.forEach(([x, y], i) => out.push(addArrow(P.B, opts.len, V(x, y, opts.z || 0), b, { r: opts.r || 0.04, opacity: opts.opacity || 0.6, center: true, label: i === opts.labelAt ? "B" : null, symSize: opts.sym || 0.42, hidden: !!opts.hidden })));
+    return out;
+  }
+
+  function buildForce(s) {
+    const d = DIRS[s.I], b = DIRS[s.B], q = s.subj === "neg" ? -1 : 1;
+    const F = cross(d, b).multiplyScalar(q), zero = F.lengthSq() < 1e-6; if (!zero) F.normalize();
+    const pts = []; for (const x of [-2.9, 0, 2.9]) for (const y of [-2.05, 0, 2.05]) if (!(x === 0 && y === 0)) pts.push([x, y]);
+    bGrid(b, { pts, len: 0.95, labelAt: 7, hidden: s.hideB });
+    if (s.subj === "wire") wireCore(d, 7.6);
+    else {
+      const col = q > 0 ? P.pos : P.neg;
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.3, 28, 20), mat(col)); world.add(ball);
+      const sgn = new THREE.Sprite(new THREE.SpriteMaterial({ map: signTex(q), depthTest: false, transparent: true })); sgn.scale.setScalar(0.42); sgn.renderOrder = 11; world.add(sgn);
+      tag(q > 0 ? "proton" : "electron", () => V(-0.7, -0.5, 0), col, () => true, "small");
+      addArrow(P.I, 1.5, d.clone().multiplyScalar(0.36), d, { r: 0.065, label: "v", symPos: V(-0.85, 0.85, 0), symSize: 0.6 });
+    }
+    if (!zero) {
+      addArrow(P.F, 1.6, F.clone().multiplyScalar(s.subj === "wire" ? 0.15 : 0.36), F, { r: 0.08, label: "F", symPos: V(0.85, 0.85, 0), symSize: 0.6, hidden: !!s.hideF });
+      if (s.hand) {
+        const h = flatHand(q < 0); orientFlat(h, d, b); h.position.copy(F).multiplyScalar(-1.6); h.scale.setScalar(1.0); world.add(h);
+        tag(q < 0 ? "LEFT hand" : "Right hand", () => F.clone().multiplyScalar(-1.6).addScaledVector(b, -1.05), P.ink, () => true, "small");
+      }
+      const vd = VIEW3D.clone().addScaledVector(F, 0.65).normalize();
+      s.view3d = { az: Math.atan2(vd.x, vd.z), el: Math.asin(vd.y) };
+    }
+  }
+
+  function buildPath(s) {
+    const bz = s.Bz === "in" ? -1 : 1, bdir = V(0, 0, bz);
+    const pts = []; for (let x = -3.6; x <= 3.61; x += 1.2) for (let y = -2.4; y <= 2.41; y += 1.2) pts.push([x, y]);
+    bGrid(bdir, { pts, len: 0.45, r: 0.03, opacity: 0.45, sym: 0.3, labelAt: 34, z: -0.3 });
+    const parts = s.part === "both" ? ["p", "e"] : [s.part];
+    const y0 = bz * 0.8, x0 = -0.4; // start point; protons curve away from it toward the middle
+    parts.forEach(kind => {
+      const q = kind === "p" ? 1 : -1, r = kind === "p" ? 1.55 : 0.55, col = q > 0 ? P.pos : P.neg;
+      const fy = -q * bz;                     // initial force direction (v = right)
+      const c = V(x0, y0 + fy * r, 0), a0 = fy > 0 ? -Math.PI / 2 : Math.PI / 2, w = (-q * bz) * 1.5 / r;
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.17, 22, 16), mat(col)); world.add(ball);
+      const sgn = new THREE.Sprite(new THREE.SpriteMaterial({ map: signTex(q), depthTest: false, transparent: true })); sgn.scale.setScalar(0.26); sgn.renderOrder = 11; world.add(sgn);
+      const N = 160, pos = new Float32Array((N + 1) * 3);
+      for (let k = 0; k <= N; k++) { const a = a0 + Math.sign(w) * 2 * Math.PI * k / N; pos[3 * k] = c.x + r * Math.cos(a); pos[3 * k + 1] = c.y + r * Math.sin(a); pos[3 * k + 2] = 0; }
+      const gl = new THREE.BufferGeometry(); gl.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      const trail = new THREE.Line(gl, new THREE.LineBasicMaterial({ color: col })); trail.geometry.setDrawRange(0, 0); world.add(trail);
+      const va = addArrow(P.I, 0.8, V(0, 0, 0), V(1, 0, 0), { r: 0.045, label: "v" });
+      const fa = addArrow(P.F, 0.7, V(0, 0, 0), V(0, 1, 0), { r: 0.05, label: "F" });
+      tag(kind === "p" ? "proton" : "electron", () => ball.position.clone().add(V(0, -0.42, 0)), col, () => true, "small");
+      let hand = null; if (s.hand) { hand = flatHand(q < 0); hand.scale.setScalar(0.5); world.add(hand); }
+      anims.push(t => {
+        const a = a0 + w * t, p = V(c.x + r * Math.cos(a), c.y + r * Math.sin(a), 0);
+        const v = V(-Math.sin(a), Math.cos(a), 0).multiplyScalar(Math.sign(w)), f = c.clone().sub(p).normalize();
+        ball.position.copy(p); sgn.position.copy(p);
+        placeArrow(va, p.clone().addScaledVector(v, 0.2), v); placeArrow(fa, p.clone().addScaledVector(f, 0.2), f);
+        trail.geometry.setDrawRange(0, Math.min(N + 1, Math.floor(Math.abs(w) * t / (2 * Math.PI) * N) + 1));
+        if (hand) { orientFlat(hand, v, bdir); hand.position.copy(p).addScaledVector(f, -0.65).add(V(0, 0, 0.25)); }
+      });
+    });
+  }
+
+  // ---------- camera: spherical orbit, page view = looking straight at the page
+  const cam = { az: 0.62, el: 0.38 }; let tween = null;
+  const VIEWS = { page: { az: 0, el: 0 }, "3d": { az: 0.62, el: 0.38 } };
+  function setView(v, instant) {
+    const to = v === "page" ? VIEWS.page : (S.view3d || VIEWS["3d"]);
+    if (instant || reduce) { cam.az = to.az; cam.el = to.el; tween = null; }
+    else tween = { from: { az: cam.az, el: cam.el }, to, t0: performance.now(), dur: 950 };
+  }
+  const isPage = () => Math.abs(cam.az) < 0.03 && Math.abs(cam.el) < 0.03;
+  $("view").onclick = () => setView(isPage() ? "3d" : "page");
+  let drag = null;
+  canvas.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY }; tween = null; canvas.setPointerCapture(e.pointerId); $("hint").style.opacity = 0; });
+  canvas.addEventListener("pointermove", e => {
+    if (!drag) return;
+    cam.az -= (e.clientX - drag.x) * 0.008; cam.el = Math.max(-1.45, Math.min(1.45, cam.el + (e.clientY - drag.y) * 0.008));
+    cam.az = Math.atan2(Math.sin(cam.az), Math.cos(cam.az));
+    drag = { x: e.clientX, y: e.clientY };
+  });
+  const endDrag = () => { drag = null; };
+  canvas.addEventListener("pointerup", endDrag); canvas.addEventListener("pointercancel", endDrag);
+
+  let W = 1, H = 1;
+  function resize() {
+    W = stage.clientWidth || 1; H = stage.clientHeight || 1;
+    renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(stage); resize();
+
+  const ease = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  function frame(now) {
+    if (tween) {
+      const k = Math.min(1, (now - tween.t0) / tween.dur), e = ease(k);
+      let daz = tween.to.az - tween.from.az; daz = Math.atan2(Math.sin(daz), Math.cos(daz));
+      cam.az = tween.from.az + daz * e; cam.el = tween.from.el + (tween.to.el - tween.from.el) * e;
+      if (k >= 1) tween = null;
+    }
+    const tanH = Math.tan(camera.fov * Math.PI / 360);
+    const dist = 1.1 * Math.max(3.25 / tanH, 4.3 / (tanH * camera.aspect));
+    camera.position.set(dist * Math.cos(cam.el) * Math.sin(cam.az), dist * Math.sin(cam.el), dist * Math.cos(cam.el) * Math.cos(cam.az));
+    camera.up.set(0, 1, 0); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
+    const t = reduce ? 4 : (now - sceneT0) / 1000;
+    anims.forEach(f => f(t));
+    const page = isPage();
+    arrows.forEach(a => {
+      a.flat = page && Math.abs(a.dir.z) > 0.9;
+      a.g.visible = !a.hidden && !a.flat;
+      a.sp.out.visible = !a.hidden && a.flat && a.dir.z > 0;
+      a.sp.in.visible = !a.hidden && a.flat && a.dir.z < 0;
+    });
+    $("view").textContent = page ? "3D view" : "Page view";
+    renderer.render(scene, camera);
+    tags.forEach(tg => {
+      const vis = tg.visFn(); if (!vis) { tg.el.style.display = "none"; return; }
+      const p = tg.posFn().project(camera);
+      if (p.z > 1) { tg.el.style.display = "none"; return; }
+      tg.el.style.display = "";
+      tg.el.style.transform = `translate(${((p.x + 1) / 2 * W).toFixed(1)}px, ${((1 - p.y) / 2 * H).toFixed(1)}px) translate(-50%, -50%)`;
+    });
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- look
+  const applyLook = () => {
+    document.documentElement.dataset.look = light ? "light" : "dark"; $("look").textContent = light ? "Dark board" : "Light board";
+    P = light ? PAL.light : PAL.dark; renderer.setClearColor(P.bg);
+    Object.values(texCache).forEach(t => t.dispose()); texCache = {};
+  };
+  $("look").onclick = () => { light = !light; applyLook(); try { localStorage.setItem("rhr-look", light ? "light" : "dark"); } catch (e) {} rebuild(); };
+  applyLook();
+
+  // ---------- WALKTHROUGH
+  const STEPS = [
+    { t: "Out of and into the page", s: { scene: "intro" }, view: "3d",
+      cap: "Some vectors point straight out of the page or straight into it",
+      math: `<p>Up, down, left and right lie <b>on</b> the page.</p><p>The other two directions go straight <b>out of</b> the page (toward you) or <b>into</b> it (away from you).</p>` },
+    { t: "Dots and crosses", s: { scene: "intro" }, view: "page",
+      cap: "Seen head-on: ⊙ is the tip of an arrow coming at you, ⊗ is its tail",
+      math: `<p><b class="cp">⊙</b> out of the page: you see the arrow's tip.</p><p><b class="cn">⊗</b> into the page: you see the tail feathers.</p><p>Drag the picture to turn it, then press <b>Page view</b> to snap back.</p>` },
+    { t: "1st rule: straight wire", s: { scene: "wire", I: "up", hand: true }, view: "3d",
+      cap: "Thumb along the current, fingers curl the way B circles",
+      math: `<p><b>1st right-hand rule</b></p><p>Thumb: conventional current <b class="ci">I</b></p><p>Fingers curl: direction of <b class="cb">B</b></p><p>The field is strongest close to the wire.</p>` },
+    { t: "1st rule on the page", s: { scene: "wire", I: "out", hand: true }, view: "page",
+      cap: "Current out of the page ⊙: B circles counterclockwise",
+      math: `<p>Current <b class="ci">⊙</b> out of the page: <b class="cb">B</b> goes counterclockwise.</p><p>Current <b class="ci">⊗</b> into the page: <b class="cb">B</b> goes clockwise.</p>` },
+    { t: "2nd rule: coil", s: { scene: "coil", coil: 1, hand: true }, view: "3d",
+      cap: "Fingers curl with the current in the loops, thumb points to N",
+      math: `<p><b>2nd right-hand rule</b></p><p>Fingers curl: current <b class="ci">I</b> in the loops</p><p>Thumb: the <b class="cp">N</b> end of the coil</p><p>Outside, the field looks like a bar magnet's.</p>` },
+    { t: "3rd rule: force on a wire", s: { scene: "force", subj: "wire", I: "in", B: "right", hand: true }, view: "3d",
+      cap: "Current ⊗, field to the right: the palm pushes the wire down",
+      math: `<p><b>3rd right-hand rule</b></p><p>Thumb: <b class="ci">I</b> (or <b class="ci">v</b> of a + charge)</p><p>Straight fingers: <b class="cb">B</b></p><p>Palm pushes: <b class="cf">F</b></p><p>F = ILB sin θ</p>` },
+    { t: "3rd rule: moving + charge", s: { scene: "force", subj: "pos", I: "right", B: "in", hand: true }, view: "3d",
+      cap: "Proton moving right, field into the page: F is up",
+      math: `<p>Thumb <b class="ci">v</b> right, fingers <b class="cb">B</b> into the page ⊗, palm faces up: <b class="cf">F</b> up.</p><p>F = qvB sin θ</p><p>If v is parallel to B, F = 0.</p>` },
+    { t: "Negative charge: left hand", s: { scene: "force", subj: "neg", I: "right", B: "in", hand: true }, view: "3d",
+      cap: "Electron, same v and B: use your LEFT hand, so F is down",
+      math: `<p>For a <b class="cn">negative</b> charge, use your <b>left hand</b> the same way.</p><p>Or find the force for a + charge and reverse it.</p><p>Electron current runs opposite to conventional current.</p>` },
+    { t: "Circular paths", s: { scene: "path", part: "both", Bz: "in", hand: false }, view: "page",
+      cap: "F always points to the centre: proton counterclockwise, electron clockwise",
+      math: `<p><b class="cf">F</b> is always perpendicular to <b class="ci">v</b>, so the speed stays the same and the path is a circle.</p><p>r = mv/(qB): the electron's tiny mass gives a much smaller circle (not to scale here).</p>` }
+  ];
+  let step = 0;
+  const stepList = $("steps");
+  STEPS.forEach((st, i) => { const li = document.createElement("li"); const b = document.createElement("button"); b.type = "button"; b.textContent = st.t; b.onclick = () => goStep(i); li.appendChild(b); stepList.appendChild(li); });
+  function goStep(i, instant) {
+    step = Math.max(0, Math.min(STEPS.length - 1, i)); const st = STEPS[step];
+    S = Object.assign({}, st.s); rebuild(); setView(st.view, instant);
+    $("caption").textContent = st.cap; $("math").innerHTML = st.math;
+    [...stepList.querySelectorAll("button")].forEach((b, k) => { b.classList.toggle("on", k === step); b.classList.toggle("done", k < step); });
+    $("back").disabled = step === 0; $("next").textContent = step === STEPS.length - 1 ? "Start over" : "Next";
+  }
+  $("back").onclick = () => goStep(step - 1);
+  $("next").onclick = () => goStep(step === STEPS.length - 1 ? 0 : step + 1);
+
+  // ---------- EXPLORE
+  const EX = {
+    tab: "force",
+    wire: { scene: "wire", I: "up", hand: true },
+    coil: { scene: "coil", coil: 1, hand: true },
+    force: { scene: "force", subj: "pos", I: "right", B: "in", hand: true },
+    path: { scene: "path", part: "p", Bz: "in", hand: true }
+  };
+  function dirPicker(color, value, onPick, big) {
+    const box = document.createElement("div"); box.className = "dirs" + (big ? " big" : "");
+    ORDER.forEach(k => {
+      const b = document.createElement("button"); b.type = "button"; b.dataset.k = k;
+      b.innerHTML = `<span>${SYM[k]}</span><small>${SHORT[k]}</small>`; b.setAttribute("aria-label", WORD[k]);
+      if (color) b.style.setProperty("--c", color);
+      if (k === value) b.classList.add("on"); b.onclick = () => onPick(k); box.appendChild(b);
+    });
+    return box;
+  }
+  function seg(opts, value, onPick) {
+    const box = document.createElement("div"); box.className = "seg";
+    opts.forEach(([k, txt]) => { const b = document.createElement("button"); b.type = "button"; b.innerHTML = txt; if (k === value) b.classList.add("on"); b.onclick = () => onPick(k); box.appendChild(b); });
+    return box;
+  }
+  function ctrl(label, el) { const d = document.createElement("div"); d.className = "ctrl"; d.innerHTML = `<b>${label}</b>`; d.appendChild(el); return d; }
+  function handBox(st) {
+    const l = document.createElement("label"); l.className = "check";
+    l.innerHTML = `<input type="checkbox" ${st.hand ? "checked" : ""}> Show the hand`;
+    l.querySelector("input").onchange = e => { st.hand = e.target.checked; showExplore(); };
+    return l;
+  }
+  function card(html) { const d = document.createElement("div"); d.className = "card"; d.innerHTML = html; return d; }
+  function showExplore(keepView) {
+    const tab = EX.tab, st = EX[tab], box = $("ctrls"); box.innerHTML = "";
+    [...$("tabs").children].forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+    const redo = () => showExplore(true);
+    let cap = "";
+    if (tab === "wire") {
+      box.appendChild(ctrl("Current I", dirPicker("var(--I)", st.I, k => { st.I = k; redo(); })));
+      box.appendChild(handBox(st));
+      box.appendChild(card(`<p><b>1st rule.</b> Thumb along <b class="ci">I</b>, fingers curl the way <b class="cb">B</b> circles the wire.</p>`));
+      cap = st.I === "out" ? "Current ⊙: B circles counterclockwise" : st.I === "in" ? "Current ⊗: B circles clockwise" : `Current ${WORD[st.I]}: B circles the wire`;
+    } else if (tab === "coil") {
+      box.appendChild(ctrl("Current on the front of the loops", seg([[1, "↓ down"], [-1, "↑ up"]], st.coil, k => { st.coil = k; redo(); })));
+      box.appendChild(handBox(st));
+      box.appendChild(card(`<p><b>2nd rule.</b> Fingers curl with the current <b class="ci">I</b> in the loops. Thumb points to the <b class="cp">N</b> end.</p>`));
+      cap = `N end on the ${st.coil > 0 ? "right" : "left"}: B inside points ${st.coil > 0 ? "right" : "left"}`;
+    } else if (tab === "force") {
+      box.appendChild(ctrl("Force on a", seg([["wire", "wire"], ["pos", "+ charge"], ["neg", "− charge"]], st.subj, k => { st.subj = k; redo(); })));
+      box.appendChild(ctrl(st.subj === "wire" ? "Current I (thumb)" : "Velocity v (thumb)", dirPicker("var(--I)", st.I, k => { st.I = k; redo(); })));
+      box.appendChild(ctrl("Magnetic field B (fingers)", dirPicker("var(--B)", st.B, k => { st.B = k; redo(); })));
+      const F = cross(DIRS[st.I], DIRS[st.B]).multiplyScalar(st.subj === "neg" ? -1 : 1);
+      const fk = F.lengthSq() < 1e-6 ? null : nameOf(F.normalize());
+      const ro = document.createElement("div"); ro.className = "readout";
+      ro.innerHTML = fk ? `<span class="cf">F</span> is ${say(fk)}` : `<span class="cf">F = 0</span> (moving along B)`; box.appendChild(ro);
+      box.appendChild(handBox(st));
+      cap = fk ? (st.subj === "neg" ? "Negative charge: left hand. " : "") + `Palm pushes ${WORD[fk]}` : "Parallel to the field: no magnetic force";
+    } else {
+      box.appendChild(ctrl("Particle", seg([["p", "proton"], ["e", "electron"], ["both", "both"]], st.part, k => { st.part = k; redo(); })));
+      box.appendChild(ctrl("Magnetic field B", seg([["in", "⊗ into"], ["out", "⊙ out"]], st.Bz, k => { st.Bz = k; redo(); })));
+      box.appendChild(handBox(st));
+      const rs = document.createElement("button"); rs.type = "button"; rs.className = "go"; rs.textContent = "Fire again"; rs.onclick = () => { sceneT0 = performance.now(); }; box.appendChild(rs);
+      box.appendChild(card(`<p>Both start moving right at the same speed. The electron's circle is drawn bigger than it really is (about 1800× smaller).</p>`));
+      const pDir = st.Bz === "in" ? "counterclockwise" : "clockwise", eDir = st.Bz === "in" ? "clockwise" : "counterclockwise";
+      cap = st.part === "p" ? `Proton curves ${pDir}` : st.part === "e" ? `Electron curves ${eDir}, in a tighter circle` : `Proton ${pDir}, electron ${eDir}`;
+    }
+    S = Object.assign({}, st); rebuild();
+    if (!keepView) setView(tab === "path" ? "page" : "3d");
+    $("caption").textContent = cap;
+  }
+  [...$("tabs").children].forEach(b => b.onclick = () => { EX.tab = b.dataset.tab; showExplore(); });
+
+  // ---------- PREDICT
+  let Q = null, qCount = 0;
+  const perpPairs = () => { const a = pick(ORDER); const b = pick(ORDER.filter(k => Math.abs(DIRS[k].dot(DIRS[a])) < 0.5)); return [a, b]; };
+  function makeQuestion() {
+    const type = pick(["wire", "wire", "pos", "pos", "neg", "neg", "findB", "field", "field", "coil"]);
+    if (type === "wire" || type === "pos" || type === "neg") {
+      const [I, B] = perpPairs(), q = type === "neg" ? -1 : 1;
+      const ans = nameOf(cross(DIRS[I], DIRS[B]).multiplyScalar(q).normalize());
+      const who = type === "wire" ? `A wire carries current <b class="ci">${say(I)}</b>` : type === "pos" ? `A <b class="cp">proton</b> moves <b class="ci">${say(I)}</b>` : `An <b class="cn">electron</b> moves <b class="ci">${say(I)}</b>`;
+      return { s: { scene: "force", subj: type === "pos" ? "pos" : type === "neg" ? "neg" : "wire", I, B, hand: false, hideF: true },
+        text: `${who} through a magnetic field <b class="cb">${say(B)}</b>. Which way is the <b class="cf">force</b>?`, ans,
+        why: `${type === "neg" ? "Left hand (negative charge)" : "Right hand"}: thumb ${WORD[I]}, fingers ${WORD[B]}, palm pushes <b class="cf">${say(ans)}</b>.` };
+    }
+    if (type === "findB") {
+      const [I, Fk] = perpPairs(); const ans = nameOf(cross(DIRS[Fk], DIRS[I]).normalize());
+      return { s: { scene: "force", subj: "wire", I, B: ans, hand: false, hideB: true },
+        text: `A wire carries current <b class="ci">${say(I)}</b>. The magnetic force on it is <b class="cf">${say(Fk)}</b>. The field is perpendicular to the wire. Which way is <b class="cb">B</b>?`, ans,
+        why: `Thumb ${WORD[I]}, turn your hand until the palm faces ${WORD[Fk]}: fingers point <b class="cb">${say(ans)}</b>.` };
+    }
+    if (type === "field") {
+      let I, Pt;
+      if (Math.random() < 0.6) { I = pick(["out", "in"]); Pt = pick(["up", "down", "left", "right"]); }
+      else { I = pick(["up", "down", "left", "right"]); Pt = pick(["up", "down", "left", "right"].filter(k => Math.abs(DIRS[k].dot(DIRS[I])) < 0.5)); }
+      const ans = nameOf(cross(DIRS[I], DIRS[Pt]).normalize());
+      return { s: { scene: "wire", I, Pt, hand: false, hideField: true },
+        text: `A long straight wire carries current <b class="ci">${say(I)}</b>. Point P is ${WORD[Pt] === "up" ? "above" : WORD[Pt] === "down" ? "below" : "to the " + WORD[Pt] + " of"} the wire. Which way is the wire's <b class="cb">magnetic field at P</b>?`, ans,
+        why: `Grab the wire with your thumb ${WORD[I]}. At P your fingers point <b class="cb">${say(ans)}</b>.` };
+    }
+    const sg = pick([1, -1]); const ans = sg > 0 ? "right" : "left";
+    return { s: { scene: "coil", coil: sg, hand: false, hideField: true },
+      text: `In this coil, the current <b class="ci">I</b> flows ${sg > 0 ? "down" : "up"} the front of each loop. Which way does the <b class="cb">magnetic field inside</b> the coil point?`, ans,
+      why: `Curl your fingers with the current: your thumb points <b class="cb">${WORD[ans]}</b>, so that end is <b class="cp">N</b>.` };
+  }
+  function newQuestion() {
+    let q; do { q = makeQuestion(); } while (Q && q.text === Q.text);
+    Q = q; qCount++; Q.done = false;
+    S = Object.assign({}, Q.s); rebuild(); setView("page");
+    $("qn").textContent = `Question ${qCount}`; $("q").innerHTML = Q.text; $("fb").innerHTML = "Pick a direction. Use your hand!";
+    $("caption").textContent = "Predict first, then check with the hand";
+    const box = $("ans"); box.innerHTML = "";
+    const pk = dirPicker(null, null, k => answer(k), true); [...pk.children].forEach(b => box.appendChild(b));
+    $("nextq").style.visibility = "hidden";
+  }
+  function answer(k) {
+    if (Q.done) return; Q.done = true;
+    const ok = k === Q.ans;
+    [...$("ans").children].forEach(b => { b.disabled = b.dataset.k !== k && b.dataset.k !== Q.ans; if (b.dataset.k === Q.ans) b.classList.add("right"); else if (b.dataset.k === k) b.classList.add("wrong"); });
+    $("fb").innerHTML = (ok ? `<b class="ok">Correct!</b> ` : `<b class="no">Not quite.</b> The answer is <b>${say(Q.ans)}</b>. `) + Q.why;
+    S = Object.assign({}, Q.s, { hand: true, hideF: false, hideB: false, hideField: false }); rebuild(); setView("3d");
+    $("caption").textContent = "Drag to turn it. Press Page view to see it flat again.";
+    $("nextq").style.visibility = "visible";
+  }
+  $("nextq").onclick = newQuestion;
+
+  // ---------- modes
+  let mode = "walk";
+  function setMode(m) {
+    mode = m;
+    [...$("modes").children].forEach(b => { b.classList.toggle("on", b.dataset.mode === m); b.setAttribute("aria-selected", b.dataset.mode === m); });
+    $("p-walk").hidden = m !== "walk"; $("p-explore").hidden = m !== "explore"; $("p-predict").hidden = m !== "predict";
+    if (m === "walk") goStep(step); else if (m === "explore") showExplore(); else newQuestion();
+  }
+  [...$("modes").children].forEach(b => b.onclick = () => setMode(b.dataset.mode));
+  document.addEventListener("keydown", e => {
+    if (mode !== "walk" || e.target.closest("input")) return;
+    if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); if (step < STEPS.length - 1) goStep(step + 1); }
+    if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); goStep(step - 1); }
+  });
+
+  const startMode = (location.hash || "").replace("#", "");
+  setMode(["walk", "explore", "predict"].includes(startMode) ? startMode : "walk");
+  if (startMode === "walk" || !startMode) goStep(0, true);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
