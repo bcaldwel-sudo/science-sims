@@ -309,15 +309,15 @@ button:focus-visible { outline: 3px solid var(--I); outline-offset: 2px; }
     const m = new THREE.MeshStandardMaterial({ color: P.skin, roughness: 0.62, metalness: 0 });
     const nm = new THREE.MeshStandardMaterial({ color: P.nail, roughness: 0.3, metalness: 0 });
     const palm = new THREE.Mesh(roundedBox(0.92, 1.0, 0.3, 0.14), m); g.add(palm);
-    const pad = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), m); pad.scale.set(0.27, 0.36, 0.15); pad.position.set(0.28, -0.2, 0.08); g.add(pad);
+    const pad = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), m); pad.scale.set(0.26, 0.38, 0.17); pad.position.set(0.3, -0.16, 0.09); pad.rotation.z = -0.35; g.add(pad);
     const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.32, 0.5, 24), m); wrist.scale.z = 0.55; wrist.position.y = -0.68; g.add(wrist);
     const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), m); cap.scale.set(0.32, 0.12, 0.176); cap.position.y = -0.93; g.add(cap);
     const flex = pose === "grip" ? [1.45, 1.5, 0.95] : [0.05, 0.05, 0.03];
     [[0.33, [0.42, 0.26, 0.2], 0.098], [0.11, [0.47, 0.29, 0.21], 0.102], [-0.11, [0.44, 0.27, 0.2], 0.098], [-0.32, [0.34, 0.21, 0.17], 0.086]].forEach(([x, L, r]) => {
       const f = finger(L, r, flex, m, nm); f.position.set(x, 0.43, 0); if (pose !== "grip") f.rotation.z = -x * 0.12; g.add(f);
     });
-    const th = finger([0.36, 0.3, 0.24], 0.125, [0.1, 0.08, 0.05], m, nm);
-    if (pose === "grip") th.position.set(0.4, GRIP.y - 0.2, GRIP.z - 0.06); else th.position.set(0.38, -0.2, 0.06);
+    const th = finger([0.25, 0.2], 0.128, [0.12, 0.18], m, nm);   // a real thumb shows two short, thick bones beyond the palm
+    if (pose === "grip") th.position.set(0.44, GRIP.y - 0.2, GRIP.z - 0.06); else th.position.set(0.47, -0.12, 0.08);
     th.rotation.z = -Math.PI / 2 + 0.06; g.add(th);
     return g;
   }
@@ -374,8 +374,8 @@ button:focus-visible { outline: 3px solid var(--I); outline-offset: 2px; }
         const head = arrowMesh(P.I, 0.55, 0.12, 1); head.position.set(1.45, GRIP.y, GRIP.z); head.rotation.z = -Math.PI / 2; inner.add(head);
         htag("I", inner, V(2.25, GRIP.y, GRIP.z), P.I);
       } else {
-        const a = arrowMesh(P.B, 0.9, 0.06, 1); a.position.set(1.35, -0.2, 0.06); a.rotation.z = -Math.PI / 2; inner.add(a);
-        htag("N", inner, V(2.5, -0.2, 0.06), P.pos);
+        const a = arrowMesh(P.B, 0.75, 0.06, 1); a.position.set(1.08, GRIP.y - 0.2, GRIP.z - 0.06); a.rotation.z = -Math.PI / 2; inner.add(a);
+        htag("N", inner, V(2.05, GRIP.y - 0.2, GRIP.z - 0.06), P.pos);
       }
       orientGrip(g, sp.A);
     }
@@ -581,7 +581,7 @@ button:focus-visible { outline: 3px solid var(--I); outline-offset: 2px; }
     $("hint").style.display = insetOn ? "none" : "";
     renderer.setViewport(0, 0, mainW, H); renderer.setScissor(0, 0, mainW, H); renderer.render(scene, camera);
     if (insetOn && ir) {
-      const hd = 1.05 * Math.max(2.1 / tanH, 2.1 / (tanH * ir.w / ir.h));
+      const hd = 1.05 * Math.max(2.0 / tanH, 1.8 / (tanH * ir.w / ir.h));
       hCam.aspect = ir.w / ir.h; hCam.fov = camera.fov; hCam.updateProjectionMatrix();
       // in page view the hand would often be edge-on, so the panel tilts a little to show it in 3D
       const near = Math.max(0, 1 - (Math.abs(cam.az) + Math.abs(cam.el)) / 0.6), ia = cam.az + 0.5 * near, ie = cam.el + 0.32 * near;
