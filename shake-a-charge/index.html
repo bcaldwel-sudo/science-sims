@@ -135,7 +135,7 @@ input[type=range]{flex:1;accent-color:var(--accent);min-width:0}
       <div id="sheetRows" style="display:none">
       <div class="row" style="margin-bottom:5px">
         <span class="lbl">Sheet</span>
-        <div class="seg"><button id="shE">Electric</button><button id="shB">Magnetic</button></div>
+        <div class="seg" style="font-size:11.5px"><button id="shE" style="font-size:11.5px">Electric</button><button id="shB" style="font-size:11.5px">Magnetic</button><button id="shBoth" style="font-size:11.5px">Both</button></div>
       </div>
       <div class="row"><button class="big" id="viewReset">&#8634; Straighten view</button></div>
       </div>
@@ -496,9 +496,10 @@ function potAt(px, py){
   }
   return phi;
 }
-function sheetHeight(x, y){
+const LIFT = 190;          // in "Both", the magnetic sheet floats this high above the electric one
+function sheetHeight(x, y, kind = sheet){
   let v;
-  if (sheet === 'e') v = HE*potAt(x, y);
+  if (kind === 'e') v = HE*potAt(x, y);
   else {
     // calm the sheet right next to a charge so it doesn't spike
     let d2 = 1e9;
@@ -509,8 +510,9 @@ function sheetHeight(x, y){
 }
 function setupCam(){
   const diag = Math.hypot(W, H), sp = Math.sin(pitch), cp = Math.cos(pitch);
-  cam.zoom = Math.min(W*0.96/diag, (H - 40)*0.95/(diag*cp + 2*HMAX*sp));
-  cam.cx = W/2; cam.cy = H/2 + 14;
+  const lift = sheet === 'both' ? LIFT : 0;
+  cam.zoom = Math.min(W*0.96/diag, (H - 40)*0.95/(diag*cp + (2*HMAX + lift)*sp));
+  cam.cx = W/2; cam.cy = H/2 + 14 + cam.zoom*lift*sp/2;
 }
 function proj(x, y, z){
   const dx = x - W/2, dy = y - H/2, c = Math.cos(yaw), s = Math.sin(yaw);
@@ -533,8 +535,20 @@ function mixCol(t){
   const tgt = t >= 0 ? up : dn, a = Math.min(1, Math.abs(t));
   return 'rgb(' + base.map((b,i) => Math.round(b + (tgt[i]-b)*a)).join(',') + ')';
 }
+function purpleCol(t){
+  // magnetic sheet in "Both": pale when flat, deep purple where it bulges up or down
+  const a = Math.min(1, Math.abs(t)), base = [192,170,235], tgt = t >= 0 ? [107,33,168] : [14,116,144];
+  return 'rgb(' + base.map((b,i) => Math.round(b + (tgt[i]-b)*a)).join(',') + ')';
+}
 function draw3D(){
   setupCam();
+  if (sheet === 'both'){
+    drawSheet('e', 0, mixCol, 0.75);
+    drawSheet('b', LIFT, purpleCol, 0.9);
+  } else drawSheet(sheet, 0, mixCol, 1);
+  drawChargesOn3D(sheet === 'both' ? 'e' : sheet, sheet === 'both' ? 0.75 : 1);
+}
+function drawSheet(kind, lift, colFn, scale){
   const n = 46, sp = Math.max(W, H)/n;
   const nx = Math.ceil(W/sp), ny = Math.ceil(H/sp);
   const gx = W/nx, gy = H/ny;
@@ -542,8 +556,8 @@ function draw3D(){
   for (let j = 0; j <= ny; j++){
     hs.push([]); P.push([]);
     for (let i = 0; i <= nx; i++){
-      const x = i*gx, y = j*gy, h = sheetHeight(x, y);
-      hs[j].push(h); P[j].push(proj(x, y, h));
+      const x = i*gx, y = j*gy, h = scale*sheetHeight(x, y, kind);
+      hs[j].push(h); P[j].push(proj(x, y, h + lift));
     }
   }
   const NB = 17, paths = [];
@@ -556,14 +570,16 @@ function draw3D(){
   for (let j = 0; j <= ny; j++) for (let i = 0; i < nx; i++) seg(P[j][i], P[j][i+1], hs[j][i], hs[j][i+1]);
   for (let i = 0; i <= nx; i++) for (let j = 0; j < ny; j++) seg(P[j][i], P[j+1][i], hs[j][i], hs[j+1][i]);
   ctx.lineWidth = 1.1;
-  for (let b = 0; b < NB; b++){ ctx.strokeStyle = mixCol((b/(NB-1))*2 - 1); ctx.stroke(paths[b]); }
+  for (let b = 0; b < NB; b++){ ctx.strokeStyle = colFn((b/(NB-1))*2 - 1); ctx.stroke(paths[b]); }
   // frame around the sheet's resting edge
   ctx.strokeStyle = 'rgba(71,85,105,.5)'; ctx.lineWidth = 1.5; ctx.beginPath();
-  [[0,0],[W,0],[W,H],[0,H],[0,0]].forEach(([x,y], i) => { const q = proj(x, y, 0); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); });
+  [[0,0],[W,0],[W,H],[0,H],[0,0]].forEach(([x,y], i) => { const q = proj(x, y, lift); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); });
   ctx.stroke();
+}
+function drawChargesOn3D(kind, scale){
   // charges ride on the sheet
   const list = charges.map(ch => {
-    const z = sheetHeight(ch.x, ch.y), q = proj(ch.x, ch.y, z), f = proj(ch.x, ch.y, 0);
+    const z = scale*sheetHeight(ch.x, ch.y, kind), q = proj(ch.x, ch.y, z), f = proj(ch.x, ch.y, 0);
     ch.sx = q[0]; ch.sy = q[1];
     return {ch, q, f, k:q[2]};
   }).sort((a, b) => a.k - b.k);
@@ -614,7 +630,7 @@ function updateStatus(dt){
     statusEl.className = (kind === 'wave') ? 'wave' : (kind === 'mag') ? 'mag' : '';
     statusEl.textContent = {
       rest: 'Charges at rest make only an electric field. Grab one and give it a shake!',
-      mag: 'A moving charge makes a magnetic field around it (purple symbols).',
+      mag: 'A moving charge makes a magnetic field around it.',
       wave: 'Ripples! Accelerating charges send out electromagnetic waves.',
       frozen: 'Time is frozen. Look closely at the kinks in the field lines.'
     }[kind];
@@ -731,13 +747,15 @@ function updatePanel(){
   setOn($('eLines'), eMode === 'lines'); setOn($('eArrows'), eMode === 'arrows'); setOn($('eOff'), eMode === 'off');
   setOn($('bOn'), showB); setOn($('bOff'), !showB);
   setOn($('vFlat'), view === 'flat'); setOn($('v3d'), view === '3d');
-  setOn($('shE'), sheet === 'e'); setOn($('shB'), sheet === 'b');
+  setOn($('shE'), sheet === 'e'); setOn($('shB'), sheet === 'b'); setOn($('shBoth'), sheet === 'both');
   $('flatRows').style.display = view === 'flat' ? '' : 'none';
   $('sheetRows').style.display = view === '3d' ? '' : 'none';
   $('legend').innerHTML = view === 'flat'
     ? '<span><i style="color:var(--efield)">&#8594;</i> electric field</span><span><i style="color:var(--mag)">&#8857;</i> magnetic field out of screen</span><span><i style="color:var(--mag)">&#8855;</i> into screen</span>'
     : sheet === 'e'
       ? '<span><i style="color:var(--pos)">&#9650;</i> hill near + charges</span><span><i style="color:var(--neg)">&#9660;</i> pit near &minus; charges</span><span>Drag empty space to spin the view</span>'
+      : sheet === 'both'
+      ? '<span><b>Bottom sheet:</b> electric (red hills +, blue pits &minus;)</span><span><b style="color:#7e22ce">Top sheet:</b> magnetic (up = out of screen, down = into)</span>'
       : '<span><i style="color:var(--pos)">&#9650;</i> magnetic field out of screen</span><span><i style="color:var(--neg)">&#9660;</i> into screen</span><span>Drag empty space to spin the view</span>';
 }
 $('addPos').onclick = () => addCharge(1);
@@ -785,6 +803,7 @@ $('v3d').onclick = () => {
 };
 $('shE').onclick = () => { sheet = 'e'; updatePanel(); };
 $('shB').onclick = () => { sheet = 'b'; updatePanel(); };
+$('shBoth').onclick = () => { sheet = 'both'; updatePanel(); };
 $('viewReset').onclick = () => { yaw = -0.5; pitch = 0.95; };
 $('freezeBtn').onclick = () => setFrozen(!frozen);
 $('resetBtn').onclick = () => {
