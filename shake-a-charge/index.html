@@ -119,12 +119,25 @@ input[type=range]{flex:1;accent-color:var(--accent);min-width:0}
     <div class="card">
       <h2>Show</h2>
       <div class="row" style="margin-bottom:5px">
+        <span class="lbl">View</span>
+        <div class="seg"><button id="vFlat">Flat</button><button id="v3d">3D sheet</button></div>
+      </div>
+      <div id="flatRows">
+      <div class="row" style="margin-bottom:5px">
         <span class="lbl">Electric</span>
         <div class="seg"><button id="eLines">Lines</button><button id="eArrows">Arrows</button><button id="eOff">Off</button></div>
       </div>
       <div class="row">
         <span class="lbl">Magnetic</span>
         <div class="seg"><button id="bOn">On</button><button id="bOff">Off</button></div>
+      </div>
+      </div>
+      <div id="sheetRows" style="display:none">
+      <div class="row" style="margin-bottom:5px">
+        <span class="lbl">Sheet</span>
+        <div class="seg"><button id="shE">Electric</button><button id="shB">Magnetic</button></div>
+      </div>
+      <div class="row"><button class="big" id="viewReset">&#8634; Straighten view</button></div>
       </div>
     </div>
 
@@ -165,6 +178,13 @@ const pointer = {x:0, y:0};
 let eMode = 'lines', showB = true;
 let shakeStyle = 'ud', shakeSpeed = 0.45;
 let hintShown = true;
+let view = 'flat', sheet = 'e';
+let yaw = -0.5, pitch = 0.95, rotating = null, hint3d = true;
+const HMAX = 110;         // tallest hill on the sheet (px)
+const HE = 3000;          // electric sheet height scale
+const HB = 1.25e6;        // magnetic sheet height scale
+const DCAM = 1600;        // camera distance for perspective
+const cam = {zoom:1, cx:0, cy:0};
 
 // ---------- charges ----------
 function makeCharge(x, y, q, pinned){
@@ -237,9 +257,11 @@ function fieldAt(px, py, skip){
     const r = retarded(ch, px, py);
     const dtp = t - r.t;
     // "velocity" part: points from where the charge would be now if it kept its old velocity
+    // (strength uses the delayed distance, so it never blows up when that point is far from the real charge)
     const dx = px - (r.x + r.vx*dtp), dy = py - (r.y + r.vy*dtp);
-    const d2 = dx*dx + dy*dy + 60, d = Math.sqrt(d2);
-    const ec = ch.q/(d2*d);
+    const rx = px - r.x, ry = py - r.y, R2 = rx*rx + ry*ry + 60, Rd = Math.sqrt(R2);
+    const kap = 1 - 0.5*(rx*r.vx + ry*r.vy)/(Rd*C);
+    const ec = ch.q/(R2*Rd*kap*kap*kap);
     const evx = ec*dx, evy = ec*dy;
     // "radiation" part: made by acceleration, falls off slowly, makes the ripples
     let nx = px - r.x, ny = py - r.y;
@@ -461,19 +483,118 @@ function drawCharge(ch){
   }
 }
 
+// ---------- 3D rubber sheet ----------
+// Electric sheet: height follows the (delayed) electric potential, so + charges make hills and - charges make pits.
+// Moving charges tilt their hill toward their motion, which sends sine-wave ripples out at light speed.
+function potAt(px, py){
+  let phi = 0;
+  for (const ch of charges){
+    const r = retarded(ch, px, py);
+    const nx = px - r.x, ny = py - r.y, Rr = Math.hypot(nx, ny);
+    const nb = Rr > 0 ? (nx*r.vx + ny*r.vy)/(Rr*C) : 0;
+    phi += ch.q/Math.sqrt(Rr*Rr + 400)*(1 + 2.6*nb*Rr*Rr/(Rr*Rr + 2500));
+  }
+  return phi;
+}
+function sheetHeight(x, y){
+  let v;
+  if (sheet === 'e') v = HE*potAt(x, y);
+  else {
+    // calm the sheet right next to a charge so it doesn't spike
+    let d2 = 1e9;
+    for (const c of charges) d2 = Math.min(d2, (c.x-x)**2 + (c.y-y)**2);
+    v = HB*fieldAt(x, y).b*d2/(d2 + 25000);
+  }
+  return HMAX*Math.tanh(v/HMAX);
+}
+function setupCam(){
+  const diag = Math.hypot(W, H), sp = Math.sin(pitch), cp = Math.cos(pitch);
+  cam.zoom = Math.min(W*0.96/diag, (H - 40)*0.95/(diag*cp + 2*HMAX*sp));
+  cam.cx = W/2; cam.cy = H/2 + 14;
+}
+function proj(x, y, z){
+  const dx = x - W/2, dy = y - H/2, c = Math.cos(yaw), s = Math.sin(yaw);
+  const X = dx*c - dy*s, Y = dx*s + dy*c;
+  const sp = Math.sin(pitch), cp = Math.cos(pitch);
+  const k = DCAM/(DCAM - (Y*sp + z*cp));
+  return [cam.cx + cam.zoom*k*X, cam.cy + cam.zoom*k*(Y*cp - z*sp), k];
+}
+function unproj(sx, sy){
+  const Xs = (sx - cam.cx)/cam.zoom, Ys = (sy - cam.cy)/cam.zoom;
+  const sp = Math.sin(pitch), cp = Math.cos(pitch);
+  const Y = Ys*DCAM/(DCAM*cp + Ys*sp);
+  const X = Xs*(DCAM - Y*sp)/DCAM;
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  return {x: W/2 + X*c + Y*s, y: H/2 - X*s + Y*c};
+}
+function mixCol(t){
+  // grey-blue when flat, red on hills, blue in pits
+  const base = [148,163,184], up = [220,38,38], dn = [37,99,235];
+  const tgt = t >= 0 ? up : dn, a = Math.min(1, Math.abs(t));
+  return 'rgb(' + base.map((b,i) => Math.round(b + (tgt[i]-b)*a)).join(',') + ')';
+}
+function draw3D(){
+  setupCam();
+  const n = 46, sp = Math.max(W, H)/n;
+  const nx = Math.ceil(W/sp), ny = Math.ceil(H/sp);
+  const gx = W/nx, gy = H/ny;
+  const hs = [], P = [];
+  for (let j = 0; j <= ny; j++){
+    hs.push([]); P.push([]);
+    for (let i = 0; i <= nx; i++){
+      const x = i*gx, y = j*gy, h = sheetHeight(x, y);
+      hs[j].push(h); P[j].push(proj(x, y, h));
+    }
+  }
+  const NB = 17, paths = [];
+  for (let b = 0; b < NB; b++) paths.push(new Path2D());
+  const seg = (a, b, ha, hb) => {
+    const t = ((ha + hb)/2)/(HMAX*0.55);
+    const k = Math.max(0, Math.min(NB-1, Math.round((Math.max(-1, Math.min(1, t)) + 1)/2*(NB-1))));
+    paths[k].moveTo(a[0], a[1]); paths[k].lineTo(b[0], b[1]);
+  };
+  for (let j = 0; j <= ny; j++) for (let i = 0; i < nx; i++) seg(P[j][i], P[j][i+1], hs[j][i], hs[j][i+1]);
+  for (let i = 0; i <= nx; i++) for (let j = 0; j < ny; j++) seg(P[j][i], P[j+1][i], hs[j][i], hs[j+1][i]);
+  ctx.lineWidth = 1.1;
+  for (let b = 0; b < NB; b++){ ctx.strokeStyle = mixCol((b/(NB-1))*2 - 1); ctx.stroke(paths[b]); }
+  // frame around the sheet's resting edge
+  ctx.strokeStyle = 'rgba(71,85,105,.5)'; ctx.lineWidth = 1.5; ctx.beginPath();
+  [[0,0],[W,0],[W,H],[0,H],[0,0]].forEach(([x,y], i) => { const q = proj(x, y, 0); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); });
+  ctx.stroke();
+  // charges ride on the sheet
+  const list = charges.map(ch => {
+    const z = sheetHeight(ch.x, ch.y), q = proj(ch.x, ch.y, z), f = proj(ch.x, ch.y, 0);
+    ch.sx = q[0]; ch.sy = q[1];
+    return {ch, q, f, k:q[2]};
+  }).sort((a, b) => a.k - b.k);
+  for (const o of list){
+    ctx.strokeStyle = 'rgba(71,85,105,.45)'; ctx.lineWidth = 1; ctx.setLineDash([3,3]);
+    ctx.beginPath(); ctx.moveTo(o.f[0], o.f[1]); ctx.lineTo(o.q[0], o.q[1]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(15,23,42,.12)'; ctx.beginPath();
+    ctx.ellipse(o.f[0], o.f[1], 10, 10*Math.cos(pitch), 0, 0, 2*Math.PI); ctx.fill();
+    const save = {x:o.ch.x, y:o.ch.y};
+    o.ch.x = o.q[0]; o.ch.y = o.q[1];
+    drawCharge(o.ch);
+    o.ch.x = save.x; o.ch.y = save.y;
+  }
+}
+
 function draw(){
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
   // faint grid
-  ctx.strokeStyle = '#f1f4f8'; ctx.lineWidth = 1;
+  ctx.strokeStyle = view === '3d' ? 'rgba(0,0,0,0)' : '#f1f4f8'; ctx.lineWidth = 1;
   ctx.beginPath();
   for (let x = 30; x < W; x += 60){ ctx.moveTo(x+.5, 0); ctx.lineTo(x+.5, H); }
   for (let y = 30; y < H; y += 60){ ctx.moveTo(0, y+.5); ctx.lineTo(W, y+.5); }
   ctx.stroke();
-  if (showB) drawB();
-  if (eMode === 'lines') drawLines();
-  else if (eMode === 'arrows') drawArrows();
-  for (const ch of charges) drawCharge(ch);
+  if (view === '3d') draw3D();
+  else {
+    if (showB) drawB();
+    if (eMode === 'lines') drawLines();
+    else if (eMode === 'arrows') drawArrows();
+    for (const ch of charges){ drawCharge(ch); ch.sx = ch.x; ch.sy = ch.y; }
+  }
   if (frozen){
     ctx.fillStyle = 'rgba(15,23,42,.06)'; ctx.fillRect(0, 0, W, H);
   }
@@ -531,25 +652,44 @@ new ResizeObserver(resize).observe(stage);
 
 // ---------- pointer ----------
 function pos(e){ const r = cv.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; }
+function screenNearest(p){
+  let best = null, bd = 1e9;
+  for (const c of charges){ const d = Math.hypot((c.sx ?? c.x) - p.x, (c.sy ?? c.y) - p.y); if (d < bd){ bd = d; best = c; } }
+  return [best, bd];
+}
+function toWorld(p){ return view === '3d' ? unproj(p.x, p.y) : p; }
 cv.addEventListener('pointerdown', e => {
   const p = pos(e);
-  const [c, d] = nearestCharge(p.x, p.y);
+  const [c, d] = screenNearest(p);
+  if (!(c && d < RAD + 10) && view === '3d'){
+    rotating = {x:p.x, y:p.y, yaw, pitch};
+    cv.setPointerCapture(e.pointerId); cv.classList.add('grabbing');
+    if (hint3d){ hint3d = false; document.getElementById('hint').classList.add('gone'); }
+    return;
+  }
   if (c && d < RAD + 10){
     selected = c; dragging = c;
-    pointer.x = p.x; pointer.y = p.y;
+    const w = toWorld(p);
+    pointer.x = Math.max(RAD, Math.min(W-RAD, w.x)); pointer.y = Math.max(RAD, Math.min(H-RAD, w.y));
     if (frozen) setFrozen(false);
     cv.setPointerCapture(e.pointerId);
     cv.classList.add('grabbing');
-    if (hintShown){ hintShown = false; document.getElementById('hint').classList.add('gone'); }
+    if (hintShown || hint3d){ hint3d = false; hintShown = false; document.getElementById('hint').classList.add('gone'); }
     updatePanel();
   }
 });
 cv.addEventListener('pointermove', e => {
   const p = pos(e);
-  if (dragging){ pointer.x = Math.max(RAD, Math.min(W-RAD, p.x)); pointer.y = Math.max(RAD, Math.min(H-RAD, p.y)); }
-  else { const [, d] = nearestCharge(p.x, p.y); cv.style.cursor = d < RAD + 10 ? 'grab' : 'default'; }
+  if (rotating){
+    yaw = rotating.yaw + (p.x - rotating.x)*0.008;
+    pitch = Math.max(0.05, Math.min(1.35, rotating.pitch + (p.y - rotating.y)*0.006));
+    return;
+  }
+  if (dragging){ const w = toWorld(p); pointer.x = Math.max(RAD, Math.min(W-RAD, w.x)); pointer.y = Math.max(RAD, Math.min(H-RAD, w.y)); }
+  else { const [, d] = screenNearest(p); cv.style.cursor = (d < RAD + 10 || view === '3d') ? 'grab' : 'default'; }
 });
 function endDrag(){
+  if (rotating){ rotating = null; cv.classList.remove('grabbing'); return; }
   if (!dragging) return;
   const ch = dragging; dragging = null;
   cv.classList.remove('grabbing');
@@ -590,6 +730,15 @@ function updatePanel(){
   setOn($('sUD'), shakeStyle === 'ud'); setOn($('sLR'), shakeStyle === 'lr'); setOn($('sCirc'), shakeStyle === 'circ');
   setOn($('eLines'), eMode === 'lines'); setOn($('eArrows'), eMode === 'arrows'); setOn($('eOff'), eMode === 'off');
   setOn($('bOn'), showB); setOn($('bOff'), !showB);
+  setOn($('vFlat'), view === 'flat'); setOn($('v3d'), view === '3d');
+  setOn($('shE'), sheet === 'e'); setOn($('shB'), sheet === 'b');
+  $('flatRows').style.display = view === 'flat' ? '' : 'none';
+  $('sheetRows').style.display = view === '3d' ? '' : 'none';
+  $('legend').innerHTML = view === 'flat'
+    ? '<span><i style="color:var(--efield)">&#8594;</i> electric field</span><span><i style="color:var(--mag)">&#8857;</i> magnetic field out of screen</span><span><i style="color:var(--mag)">&#8855;</i> into screen</span>'
+    : sheet === 'e'
+      ? '<span><i style="color:var(--pos)">&#9650;</i> hill near + charges</span><span><i style="color:var(--neg)">&#9660;</i> pit near &minus; charges</span><span>Drag empty space to spin the view</span>'
+      : '<span><i style="color:var(--pos)">&#9650;</i> magnetic field out of screen</span><span><i style="color:var(--neg)">&#9660;</i> into screen</span><span>Drag empty space to spin the view</span>';
 }
 $('addPos').onclick = () => addCharge(1);
 $('addNeg').onclick = () => addCharge(-1);
@@ -629,10 +778,18 @@ $('eArrows').onclick = () => { eMode = 'arrows'; updatePanel(); };
 $('eOff').onclick = () => { eMode = 'off'; updatePanel(); };
 $('bOn').onclick = () => { showB = true; updatePanel(); };
 $('bOff').onclick = () => { showB = false; updatePanel(); };
+$('vFlat').onclick = () => { view = 'flat'; updatePanel(); };
+$('v3d').onclick = () => {
+  view = '3d'; updatePanel();
+  if (hint3d){ const h = $('hint'); h.textContent = 'Drag empty space to spin the view. Drag a charge to move it.'; h.classList.remove('gone'); hintShown = false; }
+};
+$('shE').onclick = () => { sheet = 'e'; updatePanel(); };
+$('shB').onclick = () => { sheet = 'b'; updatePanel(); };
+$('viewReset').onclick = () => { yaw = -0.5; pitch = 0.95; };
 $('freezeBtn').onclick = () => setFrozen(!frozen);
 $('resetBtn').onclick = () => {
   reset(); setFrozen(false);
-  hintShown = true; $('hint').classList.remove('gone');
+  hintShown = true; $('hint').textContent = 'Drag the charge. Try shaking it fast!'; $('hint').classList.remove('gone');
 };
 
 // ---------- start ----------
