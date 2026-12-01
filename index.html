@@ -4,38 +4,210 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Science Sims</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap">
 <style>
-:root{--bg:#edf1f3;--surface:#fff;--ink:#14212b;--muted:#536577;--line:#d3dce2;--accent:#cc2a41}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
-main{max-width:760px;margin:0 auto;padding:40px 16px}
-h1{font-size:32px;margin:0 0 4px}
-p{color:var(--muted);margin:0 0 24px}
-ul{list-style:none;padding:0;display:grid;gap:12px}
-a{display:block;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;color:var(--ink);text-decoration:none}
-a:hover{border-color:var(--accent)}
-a b{display:block;font-size:19px}
-a span{color:var(--muted);font-size:14.5px}
+/* Layout: one column page; header with search + topic buttons, then one section per topic with a grid of sim cards. Light mode only. */
+:root{
+  color-scheme:light;
+  --bg:#eef2f4;--surface:#fff;--ink:#14212b;--muted:#536577;--line:#d3dce2;--focus:#1f5fae;
+  --bio:#2e7d32;--bio-soft:#e5f2e6;
+  --chem:#8a3ea8;--chem-soft:#f3e8f8;
+  --phys:#1f5fae;--phys-soft:#e3edf9;
+  --earth:#a85a12;--earth-soft:#faeddf;
+  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body)}
+main{max-width:1120px;margin:0 auto;padding-block:36px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:28px}
+header{display:grid;gap:18px}
+h1{font:800 clamp(30px,5vw,44px)/1.05 var(--display);margin:0;letter-spacing:-.01em}
+.tag{color:var(--muted);margin:6px 0 0;max-width:60ch}
+.tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.search{position:relative;flex:1 1 280px;min-width:0;max-width:420px}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted);pointer-events:none}
+#q{width:100%;font:inherit;padding:10px 12px 10px 38px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+#q:focus{outline:3px solid color-mix(in srgb,var(--focus) 35%,transparent);border-color:var(--focus)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:700 14.5px/1 var(--body);padding:9px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;display:inline-flex;gap:7px;align-items:center}
+.chip .n{font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
+.chip i{width:10px;height:10px;border-radius:50%;background:var(--c,var(--ink))}
+.chip:hover{border-color:var(--c,var(--ink))}
+.chip[aria-pressed="true"]{background:var(--c,var(--ink));border-color:var(--c,var(--ink));color:#fff}
+.chip[aria-pressed="true"] .n{color:#fff;opacity:.85}
+.chip[aria-pressed="true"] i{background:#fff}
+.chip:focus-visible,a.card:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+section{display:grid;gap:12px}
+h2{font:600 22px/1.2 var(--display);margin:0;display:flex;align-items:center;gap:10px}
+h2 i{width:14px;height:14px;border-radius:4px;background:var(--c)}
+h2 span{font:400 15px var(--body);color:var(--muted)}
+.grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+a.card{height:100%;display:grid;grid-template-rows:auto 1fr auto;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;color:var(--ink);text-decoration:none;transition:border-color .15s,box-shadow .15s}
+a.card:hover{border-color:var(--c);box-shadow:0 2px 10px rgba(20,33,43,.08)}
+a.card b{font:600 19px/1.25 var(--display)}
+a.card p{margin:0;color:var(--muted);font-size:14.5px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.badge{font-size:12.5px;font-weight:700;letter-spacing:.02em;padding:3px 8px;border-radius:6px;background:var(--soft);color:var(--c)}
+.badge.course{background:var(--bg);color:var(--ink);font-weight:400}
+mark{background:#fff1a8;color:inherit;border-radius:2px}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:12px;padding:20px;color:var(--muted)}
+.empty button{font:inherit;color:var(--focus);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+.bio{--c:var(--bio);--soft:var(--bio-soft)}
+.chem{--c:var(--chem);--soft:var(--chem-soft)}
+.phys{--c:var(--phys);--soft:var(--phys-soft)}
+.earth{--c:var(--earth);--soft:var(--earth-soft)}
+@media (prefers-reduced-motion:reduce){a.card{transition:none}}
 </style>
 </head>
 <body>
 <main>
-<h1>Science Sims</h1>
-<p>Interactive science simulations for the classroom. No login needed.</p>
-<ul>
-<li><a href="circulatory-system/"><b>Circulation Lab</b><span>Follow blood through the heart, lungs and organs, take blood samples, view them under a microscope and see how exercise changes the heart.</span></a></li>
-<li><a href="roller-coaster/"><b>Roller Coaster Energy Lab</b><span>Set the start height, starting speed, loop and hill, then watch gravitational and kinetic energy change as the coaster tries to make it through the loop and over the hill.</span></a></li>
-<li><a href="spring-damping/"><b>Spring Damping</b><span>Drag a mass on a spring and release it to see Hooke's law and simple harmonic motion, then add friction to watch the motion dampen on a live displacement–time graph.</span></a></li>
-<li><a href="hookes-law-shm-lab/"><b>Hooke's Law / Simple Harmonic Motion Virtual Lab</b><span>Hang labelled masses on a spring, read the stretch on a magnified metre stick and time 20 oscillations, collecting the same data as the in-class Hooke's law and SHM lab. Good for students who missed the lab.</span></a></li>
-<li><a href="forces-at-angles/"><b>Adding Forces at Angles</b><span>Watch two electric forces on a charge get split into x and y components, added tip to tail, and rebuilt into one net force, with Pythagoras for the size and tangent for the direction.</span></a></li>
-<li><a href="electric-hills/"><b>Electric Hills</b><span>See electric potential energy as a gravity hill: a + charge falls from the + plate, an electron rises like a bubble, E = ΔV/d as steepness, and the hill or pit around a point charge.</span></a></li>
-<li><a href="right-hand-rules/"><b>Right-Hand Rules</b><span>Rotate a 3D hand to see all three right-hand rules: the field around a wire, the N end of a coil, and the force on a current or moving charge. Includes a step-by-step walkthrough, free exploring, circular paths and a predict-the-direction mode.</span></a></li>
-<li><a href="food-chain/"><b>Ecosystem Food Chains</b><span>Pick a boreal forest, Arctic tundra, northern lake, meadow or African savanna. Add or remove living things, start a disease, and watch the whole food chain respond on a graph, an energy pyramid and a data table.</span></a></li>
-<li><a href="photosynthesis/"><b>Photosynthesis Lab</b><span>Shine a lamp on pondweed and watch oxygen bubbles rise into a measuring tube. Change light intensity, carbon dioxide, temperature and light colour, and compare them with the oxygen flow on a simple bar graph.</span></a></li>
-<li><a href="chemical-changes/"><b>Reaction Bench</b><span>Mix two reactants in an open flask, a gas collection setup or a sealed container on a balance. Use a thermometer, phenol red, glowing and burning splints and a magnifier to find evidence of chemical change, and check whether mass is conserved.</span></a></li>
-<li><a href="frog-dissection/"><b>Frog Dissection Lab</b><span>Dissect a preserved frog step by step or on your own: examine the outside and mouth, open the body cavity, remove and cut open organs, and expose the brain. Explore the skeleton and learn the tissues and organ systems in each structure.</span></a></li>
-<li><a href="carbon-cycle/"><b>Carbon Cycle Simulator</b><span>Tap the parts of the carbon cycle to see what each one does. Change fossil fuel burning, cutting forests and volcanoes to see if carbon dioxide in the air goes up or down by 2100. Then tap the steps of the nitrogen cycle.</span></a></li>
-<li><a href="water-cycle/"><b>Water Cycle Simulator</b><span>Move a water drop between the ocean, sky, land, living things and people to see evaporation, condensation, precipitation and more, then see where Earth's water is stored.</span></a></li>
-</ul>
+<header>
+  <div>
+    <h1>Science Sims</h1>
+    <p class="tag">Interactive science simulations for the classroom. No login needed. <span id="total"></span></p>
+  </div>
+  <div class="tools">
+    <label class="search" for="q">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Search sims, e.g. energy, heart, SPH4U" autocomplete="off" aria-label="Search sims">
+    </label>
+    <div class="chips" id="chips" role="group" aria-label="Show topic"></div>
+  </div>
+</header>
+<div id="list"></div>
 </main>
+
+<script>
+/* ===== THE LIST OF SIMS =====
+   To add a new sim, copy one line block below and change it.
+   topic: "bio", "chem", "phys" or "earth".
+   course: optional grade/course label (leave "" if none).
+   words: extra search words that are not already in the title or description. */
+const TOPICS = {
+  bio:   "Biology",
+  chem:  "Chemistry",
+  phys:  "Physics",
+  earth: "Earth & Environment"
+};
+const SIMS = [
+  // Biology
+  {topic:"bio", path:"circulatory-system/", title:"Circulation Lab", course:"",
+   desc:"Follow blood through the heart, lungs and organs, take blood samples, view them under a microscope and see how exercise changes the heart.",
+   words:"circulatory system blood heart lungs microscope exercise organ systems"},
+  {topic:"bio", path:"frog-dissection/", title:"Frog Dissection Lab", course:"Gr 10–12",
+   desc:"Dissect a preserved frog step by step or on your own: examine the outside and mouth, open the body cavity, remove and cut open organs, and expose the brain. Explore the skeleton and learn the tissues and organ systems in each structure.",
+   words:"anatomy organs tissues skeleton SNC2D SBI3U"},
+  {topic:"bio", path:"photosynthesis/", title:"Photosynthesis Lab", course:"",
+   desc:"Shine a lamp on pondweed and watch oxygen bubbles rise into a measuring tube. Change light intensity, carbon dioxide, temperature and light colour, and compare them with the oxygen flow on a simple bar graph.",
+   words:"plants pondweed oxygen limiting factors"},
+  {topic:"bio", path:"food-chain/", title:"Ecosystem Food Chains", course:"",
+   desc:"Pick a boreal forest, Arctic tundra, northern lake, meadow or African savanna. Add or remove living things, start a disease, and watch the whole food chain respond on a line graph and a bar graph.",
+   words:"ecology ecosystems populations predators prey producers consumers sustainability"},
+
+  // Chemistry
+  {topic:"chem", path:"chemical-changes/", title:"Reaction Bench", course:"",
+   desc:"Mix two reactants in an open flask, a gas collection setup or a sealed container on a balance. Use a thermometer, phenol red, glowing and burning splints and a magnifier to find evidence of chemical change, and check whether mass is conserved.",
+   words:"chemical changes reactions conservation of mass gas tests equations"},
+
+  // Physics
+  {topic:"phys", path:"roller-coaster/", title:"Roller Coaster Energy Lab", course:"Gr 12 · SPH4C",
+   desc:"Set the start height, starting speed, loop and hill, then watch gravitational and kinetic energy change as the coaster tries to make it through the loop and over the hill.",
+   words:"energy conservation kinetic potential mechanical"},
+  {topic:"phys", path:"spring-damping/", title:"Spring Damping", course:"",
+   desc:"Drag a mass on a spring and release it to see Hooke's law and simple harmonic motion, then add friction to watch the motion dampen on a live displacement–time graph.",
+   words:"hookes law SHM oscillation springs"},
+  {topic:"phys", path:"hookes-law-shm-lab/", title:"Hooke's Law / Simple Harmonic Motion Virtual Lab", course:"",
+   desc:"Hang labelled masses on a spring, read the stretch on a magnified metre stick and time 20 oscillations, collecting the same data as the in-class Hooke's law and SHM lab. Good for students who missed the lab.",
+   words:"hookes law SHM springs period oscillation missed lab"},
+  {topic:"phys", path:"forces-at-angles/", title:"Adding Forces at Angles", course:"Gr 12 · SPH4U",
+   desc:"Watch two electric forces on a charge get split into x and y components, added tip to tail, and rebuilt into one net force, with Pythagoras for the size and tangent for the direction.",
+   words:"vectors components electric forces coulomb net force"},
+  {topic:"phys", path:"electric-hills/", title:"Electric Hills", course:"Gr 12 · SPH4U",
+   desc:"See electric potential energy as a gravity hill: a + charge falls from the + plate, an electron rises like a bubble, E = ΔV/d as steepness, and the hill or pit around a point charge.",
+   words:"electric potential voltage fields plates"},
+  {topic:"phys", path:"right-hand-rules/", title:"Right-Hand Rules", course:"Gr 12 · SPH4U",
+   desc:"Rotate a 3D hand to see all three right-hand rules: the field around a wire, the N end of a coil, and the force on a current or moving charge. Includes a step-by-step walkthrough, free exploring, circular paths and a predict-the-direction mode.",
+   words:"magnetism magnetic fields electromagnetism solenoid"},
+
+  // Earth & Environment
+  {topic:"earth", path:"carbon-cycle/", title:"Carbon Cycle Simulator", course:"Gr 9 · SNC1L",
+   desc:"Tap the parts of the carbon cycle to see what each one does. Change fossil fuel burning, cutting forests and volcanoes to see if carbon dioxide in the air goes up or down by 2100. Then tap the steps of the nitrogen cycle.",
+   words:"climate change carbon dioxide nitrogen cycle SNC1W"},
+  {topic:"earth", path:"water-cycle/", title:"Water Cycle Simulator", course:"Gr 9 · SNC1L",
+   desc:"Move a water drop between the ocean, sky, land, living things and people to see evaporation, condensation, precipitation and more, then see where Earth's water is stored.",
+   words:"hydrologic cycle evaporation condensation groundwater"}
+];
+
+/* ===== Page code (no need to edit below) ===== */
+const $ = s => document.querySelector(s);
+const q = $("#q"), list = $("#list"), chips = $("#chips");
+let topic = "all";
+
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const norm = s => s.toLowerCase().replace(/[’']/g, "").normalize("NFD").replace(/[̀-ͯ]/g, "");
+function hi(text, terms){
+  let out = esc(text);
+  terms.forEach(t => {
+    if (t.length < 2) return;
+    const re = new RegExp("(" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "gi");
+    out = out.replace(/(<[^>]*>)|([^<]+)/g, (m, tag, txt) => tag ? tag : txt.replace(re, "<mark>$1</mark>"));
+  });
+  return out;
+}
+
+$("#total").textContent = SIMS.length + " simulations.";
+
+function buildChips(){
+  const opts = [["all", "All topics", SIMS.length]].concat(
+    Object.keys(TOPICS).map(k => [k, TOPICS[k], SIMS.filter(s => s.topic === k).length]));
+  chips.innerHTML = opts.map(([k, name, n]) =>
+    `<button type="button" class="chip ${k === "all" ? "" : k}" data-t="${k}" aria-pressed="${k === topic}">` +
+    (k === "all" ? "" : "<i></i>") + `${name} <span class="n">${n}</span></button>`).join("");
+}
+
+function render(){
+  const terms = norm(q.value.trim()).split(/\s+/).filter(Boolean);
+  const match = s => {
+    const hay = norm([s.title, s.desc, s.course, s.words, TOPICS[s.topic]].join(" "));
+    return terms.every(t => hay.includes(t));
+  };
+  let html = "", shown = 0;
+  Object.keys(TOPICS).forEach(k => {
+    if (topic !== "all" && topic !== k) return;
+    const items = SIMS.filter(s => s.topic === k && match(s));
+    if (!items.length) return;
+    shown += items.length;
+    html += `<section class="${k}" aria-label="${TOPICS[k]}"><h2><i></i>${TOPICS[k]} <span>${items.length}</span></h2><ul class="grid">` +
+      items.map(s => `<li><a class="card ${k}" href="${s.path}"><b>${hi(s.title, terms)}</b><p>${hi(s.desc, terms)}</p>` +
+        `<span class="meta"><span class="badge">${TOPICS[k]}</span>${s.course ? `<span class="badge course">${hi(s.course, terms)}</span>` : ""}</span></a></li>`).join("") +
+      `</ul></section>`;
+  });
+  if (!shown){
+    const where = topic === "all" ? "" : " in " + TOPICS[topic];
+    html = `<p class="empty">No sims match “${esc(q.value.trim())}”${where}. <button type="button" id="clear">Show all sims</button></p>`;
+  }
+  list.innerHTML = html;
+  list.style.display = "grid"; list.style.gap = "28px";
+  const c = $("#clear");
+  if (c) c.onclick = () => { q.value = ""; setTopic("all"); q.focus(); };
+}
+
+function setTopic(k){
+  topic = TOPICS[k] ? k : "all";
+  chips.querySelectorAll(".chip").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === topic));
+  const want = topic === "all" ? "" : "#" + topic;
+  try { if (location.hash !== want) history.replaceState(null, "", want || location.pathname + location.search); } catch (e) {}
+  render();
+}
+
+chips.addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) setTopic(b.dataset.t); });
+q.addEventListener("input", render);
+window.addEventListener("hashchange", () => setTopic(location.hash.slice(1)));
+
+buildChips();
+setTopic(location.hash.slice(1));
+</script>
 </body>
 </html>
