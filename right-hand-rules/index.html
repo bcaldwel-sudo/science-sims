@@ -400,9 +400,16 @@ button:focus-visible { outline: 3px solid var(--I); outline-offset: 2px; }
     tag("the page", () => V(3.3, 2.75, 0), P.muted, () => true, "small");
     addArrow(P.pos, 2.4, V(-1.4, 0, 0), DIRS.out, { r: 0.09, label: "out of the page", symSize: 1.0 });
     addArrow(P.neg, 2.4, V(1.4, 0, 0), DIRS.in, { r: 0.09, label: "into the page", symSize: 1.0 });
-    // tail feathers on the "into" arrow so the ⊗ picture makes sense
-    const fm = mat(P.neg);
-    for (let k = 0; k < 4; k++) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.5, 0.42), fm); f.position.set(1.4, 0, -0.25); f.rotation.z = k * Math.PI / 4 + Math.PI / 4; world.add(f); }
+    // four tail feathers on each arrow, set in an X: seen from behind they make the ⊗ picture
+    const feathers = (x, zc, col) => {
+      const fm = mat(col);
+      for (let k = 0; k < 4; k++) {
+        const ang = Math.PI / 4 + k * Math.PI / 2;
+        const f = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.3, 0.46), fm);
+        f.position.set(x + 0.2 * Math.cos(ang), 0.2 * Math.sin(ang), zc); f.rotation.z = ang - Math.PI / 2; world.add(f);
+      }
+    };
+    feathers(-1.4, 0.32, P.pos); feathers(1.4, -0.32, P.neg);
   }
 
   function wireCore(d, len = 8) {
