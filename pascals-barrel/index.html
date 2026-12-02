@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Barrel Burst Lab</title>
+<style>
+/* Layout: big scene canvas left, narrow control column right. Light mode only. */
+:root{
+  --bg:#eef2f6; --panel:#ffffff; --ink:#1f2a37; --muted:#5f6b7a; --line:#d6dde6;
+  --accent:#1d6fb8; --accent-soft:#e7f1fb; --warn:#c2410c; --danger:#b91c1c; --ok:#15803d;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:13px;overflow:hidden}
+.app{display:flex;height:100%;gap:8px;padding:8px}
+.stage{flex:1;position:relative;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}
+canvas{display:block;width:100%;height:100%}
+.panel{width:262px;flex:none;display:flex;flex-direction:column;gap:5px;min-height:0;overflow-y:auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 9px}
+h1{font-size:16px;margin:0 0 2px}
+.sub{color:var(--muted);font-size:11.5px;line-height:1.3}
+h2{font-size:10.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin:0 0 4px;font-weight:700}
+.row{display:flex;gap:6px;align-items:center}
+.row+.row{margin-top:5px}
+.lbl{font-size:12px;min-width:52px}
+input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
+input[type=number]{width:58px;font:inherit;font-size:12.5px;padding:3px 4px;border:1px solid #c3ccd8;border-radius:6px;text-align:right;font-variant-numeric:tabular-nums}
+.unit{font-size:11.5px;color:var(--muted);width:18px}
+button{font:inherit;font-size:12.5px;border:1px solid #c3ccd8;background:#f7f9fc;color:var(--ink);
+  border-radius:8px;padding:5px 8px;cursor:pointer;line-height:1.15}
+button:hover:not(:disabled){background:#eef4fb;border-color:#97aac2}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button:disabled{opacity:.45;cursor:default}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.seg button{padding:4px 4px;display:flex;align-items:center;gap:5px;justify-content:center}
+.seg button.on{background:var(--accent-soft);border-color:var(--accent);color:#0f4c85;font-weight:600}
+.sw{width:10px;height:10px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.2)}
+.pour{width:100%;font-weight:700;font-size:13.5px;padding:6px;background:#e7f1fb;border-color:#7fb0dd;color:#0f4c85;user-select:none;-webkit-user-select:none;touch-action:none}
+.pour.on{background:#cfe3f7;border-color:var(--accent)}
+.nums{width:100%}
+table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+td{padding:1px 0}
+td+td{text-align:right;font-weight:600}
+tr.lim td{color:var(--muted);font-weight:400}
+.note{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.3}
+.bottom{margin-top:auto}
+
+.status{position:absolute;left:132px;right:10px;top:8px;display:flex;justify-content:center;pointer-events:none}
+.status span{background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:999px;padding:5px 12px;
+  font-size:12.5px;box-shadow:0 1px 3px rgba(15,23,42,.08);text-align:center;max-width:100%}
+.status span.warn{background:#fff7ed;border-color:#f3b98a;color:#7c2d12}
+.status span.bad{background:#fef2f2;border-color:#f3a3a3;color:#7f1d1d;font-weight:600}
+.status span.spill{background:#eff6ff;border-color:#93c5fd}
+@media (max-width:640px){
+  html,body{overflow:auto}
+  .app{flex-direction:column;height:auto}
+  .stage{height:460px;flex:none}
+  .panel{width:auto;overflow:visible}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage" id="stage">
+    <canvas id="cv"></canvas>
+    <div class="status"><span id="status">Pour liquid into the tube and watch the pressure on the barrel.</span></div>
+  </div>
+  <div class="panel">
+    <div class="card">
+      <h1>Barrel Burst Lab</h1>
+      <div class="sub">How much liquid in a tall, thin tube does it take to burst a sealed barrel?</div>
+    </div>
+    <div class="card">
+      <h2>Liquid</h2>
+      <div class="seg" id="liqSeg"></div>
+    </div>
+    <div class="card">
+      <h2>Tube</h2>
+      <div class="row"><span class="lbl">Height</span><input type="range" id="hR" min="0.5" max="5" step="0.1" aria-label="Tube height"><input type="number" id="hN" min="0.5" max="5" step="0.1" aria-label="Tube height in metres"><span class="unit">m</span></div>
+      <div class="row"><span class="lbl">Width</span><input type="range" id="dR" min="0.5" max="5" step="0.1" aria-label="Tube width"><input type="number" id="dN" min="0.5" max="5" step="0.1" aria-label="Tube width in centimetres"><span class="unit">cm</span></div>
+    </div>
+    <div class="card">
+      <h2>Pour</h2>
+      <button class="pour" id="pourBtn">Hold to pour</button>
+      <div class="row" style="margin-top:6px"><span class="lbl">Add</span><input type="number" id="addN" min="1" max="20000" step="1" value="50" aria-label="Volume to add in millilitres"><span class="unit">mL</span><button id="addBtn" style="flex:1">Pour it in</button></div>
+    </div>
+    <div class="card">
+      <button class="nums" id="numBtn">Show numerical values</button>
+      <div id="numBox" hidden>
+        <table>
+          <tr><td>Liquid density</td><td id="vRho"></td></tr>
+          <tr><td>Depth of liquid in tube</td><td id="vH"></td></tr>
+          <tr><td>Liquid in tube</td><td id="vV"></td></tr>
+          <tr><td>Extra pressure at lid</td><td id="vP"></td></tr>
+          <tr><td>Extra force on lid</td><td id="vF"></td></tr>
+          <tr class="lim"><td>Barrel can take</td><td>20.00 kPa</td></tr>
+        </table>
+        <div class="note" id="numNote">Pressure = density × 9.8 × depth. Lid area 0.283 m².</div>
+      </div>
+    </div>
+    <div class="bottom row"><button id="emptyBtn" style="flex:1">Empty tube</button><button id="resetBtn" style="flex:1">Reset barrel</button></div>
+  </div>
+</div>
+<script>
+(function(){
+const G=9.8, PB=20000, LID_R=0.30, LID_A=Math.PI*LID_R*LID_R, BARREL_H=1.0, RISE=0.5; // m/s rise while pouring
+const LIQ={
+  water:{name:"Water",rho:1000,col:"#3b82f6"},
+  salt:{name:"Salt water",rho:1030,col:"#0d9488"},
+  oil:{name:"Cooking oil",rho:920,col:"#d4a017"},
+  mercury:{name:"Mercury",rho:13600,col:"#94a3b8"}
+};
+const st={liq:"water",H:3.0,d:1.0,V:0,pending:0,holding:false,burst:false,bt:0,spill:0,parts:[],drops:[],puddle:0,drain:0,burstV:0,t:0,seep:[]};
+const $=id=>document.getElementById(id);
+const cv=$("cv"),ctx=cv.getContext("2d"),stage=$("stage");
+let W=0,Hc=0,dpr=1;
+function resize(){dpr=window.devicePixelRatio||1;W=stage.clientWidth;Hc=stage.clientHeight;cv.width=W*dpr;cv.height=Hc*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);}
+window.addEventListener("resize",resize);resize();
+
+/* ---- controls ---- */
+const seg=$("liqSeg");
+Object.keys(LIQ).forEach(k=>{const b=document.createElement("button");b.id="liq-"+k;b.innerHTML='<span class="sw" style="background:'+LIQ[k].col+'"></span>'+LIQ[k].name;
+  b.onclick=()=>{if(st.liq===k)return;st.liq=k;fullReset("Barrel and tube now hold "+LIQ[k].name.toLowerCase()+".");syncUI();};seg.appendChild(b);});
+function area(){const r=st.d/200;return Math.PI*r*r;}
+function depth(){return st.V/area();}
+function pressure(){return LIQ[st.liq].rho*G*depth();}
+function clamp(v,a,b){return Math.min(b,Math.max(a,v));}
+function setH(v){v=clamp(Math.round(v*10)/10,0.5,5);if(isNaN(v))return;if(st.burst)fullReset();st.H=v;if(depth()>st.H){st.V=area()*st.H;st.spill=0.6;}syncUI();}
+function setD(v){v=clamp(Math.round(v*10)/10,0.5,5);if(isNaN(v))return;if(v===st.d){syncUI();return;}st.d=v;fullReset("Tube changed, so the tube was emptied.");syncUI();}
+$("hR").oninput=e=>setH(+e.target.value);$("hN").onchange=e=>setH(+e.target.value);
+$("dR").oninput=e=>setD(+e.target.value);$("dN").onchange=e=>setD(+e.target.value);
+const pb=$("pourBtn");
+pb.addEventListener("pointerdown",e=>{e.preventDefault();if(st.burst)return;st.holding=true;pb.classList.add("on");try{pb.setPointerCapture(e.pointerId)}catch(_){}});
+["pointerup","pointercancel","lostpointercapture"].forEach(ev=>pb.addEventListener(ev,()=>{st.holding=false;pb.classList.remove("on");}));
+pb.addEventListener("keydown",e=>{if((e.key===" "||e.key==="Enter")&&!st.burst){st.holding=true;pb.classList.add("on");e.preventDefault();}});
+pb.addEventListener("keyup",()=>{st.holding=false;pb.classList.remove("on");});
+$("addBtn").onclick=()=>{const ml=Math.round(+$("addN").value);if(!(ml>0)||st.burst)return;st.pending+=ml/1e6;};
+$("emptyBtn").onclick=()=>{if(st.burst)return;st.V=0;st.pending=0;msg("Tube emptied.");};
+$("resetBtn").onclick=()=>{fullReset("Fresh barrel. Pour liquid into the tube and watch the pressure.");syncUI();};
+$("numBtn").onclick=()=>{const box=$("numBox");box.hidden=!box.hidden;$("numBtn").textContent=box.hidden?"Show numerical values":"Hide numerical values";};
+function fullReset(m){st.V=0;st.pending=0;st.burst=false;st.bt=0;st.parts=[];st.drops=[];st.puddle=0;st.drain=0;st.spill=0;st.seep=[];if(m)msg(m);}
+function syncUI(){
+  $("hR").value=st.H;$("hN").value=st.H.toFixed(1);$("dR").value=st.d;$("dN").value=st.d.toFixed(1);
+  Object.keys(LIQ).forEach(k=>$("liq-"+k).classList.toggle("on",k===st.liq));
+  pb.disabled=$("addBtn").disabled=$("emptyBtn").disabled=st.burst;
+}
+let curMsg="",curCls="";
+function msg(t,c){if(t===curMsg&&(c||"")===curCls)return;curMsg=t;curCls=c||"";const s=$("status");s.textContent=t;s.className=c||"";}
+
+/* ---- simulation ---- */
+function step(dt){
+  st.t+=dt;
+  if(!st.burst){
+    const A=area();let dV=0;
+    if(st.holding)dV=A*RISE*dt;
+    else if(st.pending>0){dV=Math.min(st.pending,A*RISE*dt);st.pending-=dV;if(st.pending<1e-12)st.pending=0;}
+    if(dV>0){
+      const vb=PB/(LIQ[st.liq].rho*G)*A, vt=st.H*A;
+      if(vb<=vt && st.V+dV>=vb-1e-12){st.V=vb;doBurst();return;}
+      else if(st.V+dV>=vt){st.V=vt;st.spill=0.5;}
+      else st.V+=dV;
+    }
+    st.spill=Math.max(0,st.spill-dt);
+    statusFromState(dV>0);
+  }else{
+    st.bt+=dt;
+    st.drain=Math.min(1,st.drain+dt*0.7);
+    stepParticles(dt);
+  }
+}
+function statusFromState(pouring){
+  const f=pressure()/PB;
+  if(st.spill>0){msg("Liquid is spilling over the top. This tube is too short to burst the barrel.","spill");return;}
+  if(f>=0.93)msg("The seams are leaking! The barrel is about to give way.","warn");
+  else if(f>=0.78)msg("Creak... the staves are bulging under the pressure.","warn");
+  else if(st.V>0)msg("The liquid pushes outward on every part of the barrel.");
+}
+let geo=null;
+function doBurst(){
+  st.burst=true;st.bt=0;st.holding=false;st.pending=0;pb.classList.remove("on");st.burstV=st.V;
+  msg("The barrel burst! The pressure went past what it could hold.","bad");
+  syncUI();
+  if(!geo)return;
+  const g=geo,n=10;
+  for(let i=0;i<n;i++){
+    const a=(i+0.5)/n; const side=a<0.5?-1:1; const x=g.cx+(a-0.5)*2*g.rm*0.95;
+    st.parts.push({x,y:g.by-g.bh/2,w:Math.max(4,g.rm*2/n*0.9),h:g.bh*0.98,vx:side*(60+Math.abs(a-0.5)*260+i*7%40),vy:-120-(i*37%90),r:0,vr:side*(1.5+(i%3)),kind:"stave"});
+  }
+  [0.22,0.78].forEach((p,j)=>st.parts.push({x:g.cx,y:g.by-g.bh*p,w:g.rm*2.1,h:3,vx:(j?1:-1)*40,vy:-160,r:0,vr:(j?1:-1)*2,kind:"hoop"}));
+  for(let i=0;i<160;i++){
+    const ang=-Math.PI*(0.05+0.9*((i*0.618)%1)); const sp=120+((i*53)%200);
+    st.drops.push({x:g.cx+((i*29)%100-50)/50*g.rm*0.6,y:g.by-g.bh*(0.2+((i*17)%60)/100),vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,life:1});
+  }
+}
+function stepParticles(dt){
+  if(!geo)return;const gy=geo.ground;
+  st.parts.forEach(p=>{if(p.rest)return;p.vy+=600*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.vr*dt;
+    if(p.y>gy-3){p.y=gy-3;if(p.vy>80){p.vy*=-0.25;p.vx*=0.5;p.vr*=0.4;}else{p.rest=true;p.r=p.kind==="hoop"?0:Math.PI/2;}}});
+  st.drops.forEach(d=>{if(d.life<=0)return;d.vy+=600*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;if(d.y>=gy){d.life=0;st.puddle=Math.min(1,st.puddle+0.006);}});
+}
+
+/* ---- drawing ---- */
+function computeGeo(){
+  const ground=Hc-30, top=104;
+  const meters=BARREL_H+st.H+0.08;
+  let s=(ground-top)/meters; s=Math.min(s,240,(W*0.42)/0.9);
+  const cx=Math.round(W*0.5+20);
+  const bh=BARREL_H*s, rt=LIQ_R_px(s), rm=0.36*s;
+  const lidY=ground-bh, tubeTop=lidY-st.H*s;
+  const tw=4+(st.d-0.5)/4.5*16;
+  return {ground,s,cx,bh,rt,rm,lidY,tubeTop,tw,by:ground};
+}
+function LIQ_R_px(s){return LIQ_R*s;}
+const LIQ_R=0.30;
+function draw(){
+  geo=computeGeo();const g=geo,L=LIQ[st.liq];
+  ctx.clearRect(0,0,W,Hc);
+  // sky + ground
+  const sky=ctx.createLinearGradient(0,0,0,g.ground);sky.addColorStop(0,"#f3f8fd");sky.addColorStop(1,"#ffffff");ctx.fillStyle=sky;ctx.fillRect(0,0,W,g.ground);
+  ctx.fillStyle="#e7e2d6";ctx.fillRect(0,g.ground,W,Hc-g.ground);ctx.fillStyle="#cfc7b4";ctx.fillRect(0,g.ground,W,2);
+  // puddle
+  if(st.puddle>0){ctx.fillStyle=hexA(L.col,0.45);ctx.beginPath();ctx.ellipse(g.cx,g.ground+5,g.rm*1.2+st.puddle*W*0.22,5+st.puddle*5,0,0,Math.PI*2);ctx.fill();}
+  drawPerson(g);
+  drawPost(g);
+  const f=st.burst?0:pressure()/PB;
+  if(!st.burst)drawBarrel(g,f,L);
+  drawTube(g,L);
+  if(!st.burst&&f>0.02)drawArrows(g,f);
+  if(st.burst)drawParts(g,L);
+  drawPitcher(g,L);
+  drawGauge(st.burst?Math.max(0,1-st.bt*1.5)*1.0:f);
+  // legend
+  ctx.font="11px system-ui,sans-serif";ctx.fillStyle="#64748b";ctx.textAlign="right";
+  ctx.fillText("Tube width drawn larger than real size.",W-10,Hc-10);
+}
+function hexA(h,a){const n=parseInt(h.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`;}
+function drawPerson(g){
+  const s=g.s,x=g.cx-g.rm-0.55*s,gy=g.ground,h=1.7*s;
+  ctx.strokeStyle="#475569";ctx.fillStyle="#475569";ctx.lineWidth=Math.max(1.5,s*0.05);ctx.lineCap="round";
+  const head=h*0.07;
+  ctx.beginPath();ctx.arc(x,gy-h+head,head,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.moveTo(x,gy-h+head*2);ctx.lineTo(x,gy-h*0.47);
+  ctx.moveTo(x,gy-h*0.47);ctx.lineTo(x-h*0.09,gy);ctx.moveTo(x,gy-h*0.47);ctx.lineTo(x+h*0.09,gy);
+  ctx.moveTo(x,gy-h*0.78);ctx.lineTo(x-h*0.12,gy-h*0.52);ctx.moveTo(x,gy-h*0.78);ctx.lineTo(x+h*0.12,gy-h*0.55);ctx.stroke();
+  ctx.font="10.5px system-ui,sans-serif";ctx.fillStyle="#64748b";ctx.textAlign="center";ctx.fillText("1.7 m person",x,gy-h-5);
+}
+function drawPost(g){
+  const s=g.s,px=g.cx+g.rm+16,topY=g.tubeTop-10;
+  ctx.fillStyle="#c89f6a";ctx.fillRect(px,topY,9,g.ground-topY);ctx.strokeStyle="#9a7448";ctx.lineWidth=1;ctx.strokeRect(px+.5,topY+.5,8,g.ground-topY-1);
+  // ruler: 0 at lid
+  ctx.strokeStyle="#334155";ctx.fillStyle="#334155";ctx.font="10.5px system-ui,sans-serif";ctx.textAlign="left";
+  const lab=s*0.5>=24?0.5:1;
+  for(let m=0;m<=st.H+1e-6;m=Math.round((m+0.1)*10)/10){
+    const y=g.lidY-m*s, major=Math.abs(m/lab-Math.round(m/lab))<1e-6;
+    if(!major&&s*0.1<5)continue;
+    ctx.beginPath();ctx.moveTo(px+9,y);ctx.lineTo(px+9+(major?8:4),y);ctx.stroke();
+    if(major)ctx.fillText(m.toFixed(lab<1?1:0)+" m",px+20,y+3.5);
+  }
+  ctx.fillStyle="#64748b";ctx.fillText("height above lid",px+20,g.lidY+14);
+  // clamps
+  ctx.strokeStyle="#64748b";ctx.lineWidth=2;
+  const n=Math.max(1,Math.floor(st.H/1.2));
+  for(let i=1;i<=n;i++){const y=g.lidY-(st.H*i/(n+0.4))*s;ctx.beginPath();ctx.moveTo(g.cx+g.tw/2+1,y);ctx.lineTo(px,y);ctx.stroke();}
+  if(st.burst){const y=g.lidY-8;ctx.beginPath();ctx.moveTo(g.cx+g.tw/2+1,y);ctx.lineTo(px,y);ctx.stroke();}
+}
+function barrelPath(g,bulge,jit){
+  const x=g.cx+jit,top=g.lidY,bot=g.ground,rt=g.rt,rm=g.rm+bulge;
+  ctx.beginPath();ctx.moveTo(x-rt,bot);
+  ctx.bezierCurveTo(x-rm*1.08,bot-(bot-top)*0.33,x-rm*1.08,top+(bot-top)*0.33,x-rt,top);
+  ctx.lineTo(x+rt,top);
+  ctx.bezierCurveTo(x+rm*1.08,top+(bot-top)*0.33,x+rm*1.08,bot-(bot-top)*0.33,x+rt,bot);ctx.closePath();
+}
+function drawBarrel(g,f,L){
+  const b=Math.max(0,(f-0.55)/0.45);const bulge=g.s*0.05*Math.pow(b,1.6);
+  const jit=f>0.85?Math.sin(st.t*55)*1.2*(f-0.85)/0.15:0;
+  barrelPath(g,bulge,jit);
+  const gr=ctx.createLinearGradient(g.cx-g.rm,0,g.cx+g.rm,0);gr.addColorStop(0,"#8a5a2b");gr.addColorStop(0.45,"#c98d4d");gr.addColorStop(1,"#7a4e24");
+  ctx.fillStyle=gr;ctx.fill();ctx.strokeStyle="#5b3a1a";ctx.lineWidth=1.5;ctx.stroke();
+  ctx.save();barrelPath(g,bulge,jit);ctx.clip();
+  ctx.strokeStyle="rgba(70,40,15,.45)";ctx.lineWidth=1;
+  for(let i=1;i<7;i++){const x=g.cx+jit-g.rm*1.1+i*(g.rm*2.2/7);ctx.beginPath();ctx.moveTo(x,g.lidY);ctx.quadraticCurveTo(x+(x-g.cx)*0.12,(g.lidY+g.ground)/2,x,g.ground);ctx.stroke();}
+  // hoops
+  ctx.fillStyle="#4b5563";
+  [0.12,0.32,0.68,0.88].forEach(p=>{const y=g.lidY+(g.ground-g.lidY)*p;ctx.fillRect(g.cx-g.rm*1.3,y-Math.max(2,g.s*0.018),g.rm*2.6,Math.max(3,g.s*0.035));});
+  ctx.restore();
+  // lid
+  ctx.fillStyle="#a8743e";ctx.fillRect(g.cx+jit-g.rt-2,g.lidY-Math.max(3,g.s*0.03),g.rt*2+4,Math.max(3,g.s*0.03));
+  // seepage
+  if(f>=0.93){
+    if(Math.random()<0.5)st.seep.push({x:g.cx+(Math.random()<.5?-1:1)*g.rm*(0.9+Math.random()*0.15),y:g.lidY+(g.ground-g.lidY)*(0.3+Math.random()*0.5),vy:0});
+  }
+  ctx.fillStyle=hexA(L.col,0.8);
+  st.seep=st.seep.filter(d=>{d.vy+=0.3;d.y+=d.vy;ctx.beginPath();ctx.arc(d.x,d.y,1.6,0,Math.PI*2);ctx.fill();return d.y<g.ground;});
+}
+function drawTube(g,L){
+  const x=g.cx,tw=g.tw,top=g.tubeTop,bot=g.lidY;
+  const drainOff=st.burst?st.drain:0;
+  // liquid
+  const h=depth()*g.s*(1-drainOff);
+  if(h>0){ctx.fillStyle=hexA(L.col,0.85);ctx.fillRect(x-tw/2,bot-h,tw,h);
+    ctx.fillStyle=hexA("#ffffff",0.35);ctx.fillRect(x-tw/2+1,bot-h,Math.max(1,tw*0.25),h);}
+  // glass
+  ctx.strokeStyle="#7b8a9c";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x-tw/2,bot);ctx.lineTo(x-tw/2,top);ctx.moveTo(x+tw/2,bot);ctx.lineTo(x+tw/2,top);ctx.stroke();
+  // funnel
+  ctx.beginPath();ctx.moveTo(x-tw/2,top);ctx.lineTo(x-tw/2-9,top-12);ctx.moveTo(x+tw/2,top);ctx.lineTo(x+tw/2+9,top-12);ctx.stroke();
+  // spill
+  if(st.spill>0&&!st.burst){ctx.fillStyle=hexA(L.col,0.7);for(let i=0;i<6;i++){const k=((st.t*3+i/6)%1);ctx.beginPath();ctx.arc(x+tw/2+9+k*14,top-10+k*k*80,2,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(x-tw/2-9-k*14,top-10+k*k*80,2,0,Math.PI*2);ctx.fill();}}
+  // lid stays on tube after burst (held by clamps); liquid drains out
+  if(st.burst){ctx.fillStyle="#a8743e";ctx.fillRect(x-g.rt-2,bot-Math.max(3,g.s*0.03),g.rt*2+4,Math.max(3,g.s*0.03));
+    if(st.drain<1){ctx.fillStyle=hexA(L.col,0.7);ctx.fillRect(x-tw/2+1,bot,tw-2,g.ground-bot);}}
+}
+function drawArrows(g,f){
+  const len=8+30*Math.min(f,1.05);ctx.strokeStyle="#ea580c";ctx.fillStyle="#ea580c";ctx.lineWidth=2.2;
+  const arrow=(x,y,dx,dy)=>{const ex=x+dx*len,ey=y+dy*len;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();
+    const a=Math.atan2(dy,dx);ctx.beginPath();ctx.moveTo(ex+Math.cos(a)*6,ey+Math.sin(a)*6);ctx.lineTo(ex+Math.cos(a+2.4)*6,ey+Math.sin(a+2.4)*6);ctx.lineTo(ex+Math.cos(a-2.4)*6,ey+Math.sin(a-2.4)*6);ctx.closePath();ctx.fill();};
+  [0.25,0.5,0.75].forEach(p=>{const y=g.lidY+(g.ground-g.lidY)*p;const r=g.rm*(p===0.5?1.06:1.0)+3;arrow(g.cx-r,y,-1,0);arrow(g.cx+r,y,1,0);});
+  const ly=g.lidY-Math.max(3,g.s*0.03)-2;[-0.6,0.6].forEach(k=>arrow(g.cx+k*g.rt,ly,0,-1));
+}
+function drawParts(g,L){
+  st.parts.forEach(p=>{ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);
+    if(p.kind==="stave"){ctx.fillStyle="#b07a40";ctx.strokeStyle="#5b3a1a";ctx.lineWidth=1;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.strokeRect(-p.w/2,-p.h/2,p.w,p.h);}
+    else{ctx.strokeStyle="#4b5563";ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,0,p.w/2,p.w/7,0,0,Math.PI*2);ctx.stroke();}
+    ctx.restore();});
+  ctx.fillStyle=hexA(L.col,0.75);
+  st.drops.forEach(d=>{if(d.life<=0)return;ctx.beginPath();ctx.arc(d.x,d.y,2.3,0,Math.PI*2);ctx.fill();});
+}
+function drawPitcher(g,L){
+  const pouring=!st.burst&&(st.holding||st.pending>0);
+  const x=g.cx+g.tw/2+30,y=g.tubeTop-44;
+  ctx.save();ctx.translate(x,y);ctx.rotate(pouring?-0.75:-0.15);
+  ctx.fillStyle="#f1f5f9";ctx.strokeStyle="#64748b";ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(-12,-14);ctx.lineTo(10,-14);ctx.lineTo(12,16);ctx.lineTo(-12,16);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle=hexA(L.col,0.75);ctx.fillRect(-11,0,22,15);
+  ctx.beginPath();ctx.moveTo(-12,-14);ctx.lineTo(-19,-18);ctx.lineTo(-12,-8);ctx.strokeStyle="#64748b";ctx.stroke();
+  ctx.beginPath();ctx.arc(14,0,7,-1.3,1.3);ctx.stroke();
+  ctx.restore();
+  if(pouring){
+    const sx=x-24,sy=y-14;ctx.strokeStyle=hexA(L.col,0.85);ctx.lineWidth=Math.max(2,g.tw*0.35);ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(sx,sy);ctx.quadraticCurveTo(g.cx+2,sy,g.cx,g.tubeTop+2);ctx.stroke();
+  }
+}
+function drawGauge(f){
+  const cx=64,cy=74,r=46,a0=Math.PI*0.75,a1=Math.PI*2.25,max=1.25; // 0..25 kPa
+  ctx.fillStyle="#ffffff";ctx.strokeStyle="#cbd5e1";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(cx,cy,r+6,0,Math.PI*2);ctx.fill();ctx.stroke();
+  const ang=v=>a0+(a1-a0)*Math.min(v,max)/max;
+  const band=(v0,v1,c)=>{ctx.strokeStyle=c;ctx.lineWidth=7;ctx.beginPath();ctx.arc(cx,cy,r-4,ang(v0),ang(v1));ctx.stroke();};
+  band(0,0.6,"#86efac");band(0.6,0.85,"#fcd34d");band(0.85,1,"#fb923c");band(1,max,"#ef4444");
+  const shown=!$("numBox").hidden;
+  ctx.fillStyle="#334155";ctx.font="9.5px system-ui,sans-serif";ctx.textAlign="center";
+  if(shown){for(let k=0;k<=25;k+=5){const a=ang(k/20);ctx.fillText(k,cx+Math.cos(a)*(r-17),cy+Math.sin(a)*(r-17)+3);}}
+  else{ctx.fillText("BURST",cx+Math.cos(ang(1.13))*(r-19),cy+Math.sin(ang(1.13))*(r-19)+3);}
+  const a=ang(f);ctx.strokeStyle="#1f2937";ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(a)*(r-9),cy+Math.sin(a)*(r-9));ctx.stroke();
+  ctx.fillStyle="#1f2937";ctx.beginPath();ctx.arc(cx,cy,3.5,0,Math.PI*2);ctx.fill();
+  ctx.font="10px system-ui,sans-serif";ctx.fillText(shown?"kPa":"",cx,cy+18);
+  ctx.font="600 10.5px system-ui,sans-serif";ctx.fillStyle="#475569";ctx.fillText("Extra pressure",cx,cy+r+19);ctx.fillText("on barrel",cx,cy+r+31);
+}
+function updateNums(){
+  if($("numBox").hidden)return;
+  const L=LIQ[st.liq];const V=st.burst?st.burstV:st.V;const h=V/area();const P=L.rho*G*h;
+  $("vRho").textContent=L.rho.toLocaleString("en-CA")+" kg/m³";
+  $("vH").textContent=h.toFixed(2)+" m";
+  $("vV").textContent=Math.round(V*1e6).toLocaleString("en-CA")+" mL";
+  $("vP").textContent=(P/1000).toFixed(2)+" kPa";
+  $("vF").textContent=Math.round(P*LID_A).toLocaleString("en-CA")+" N";
+  $("numNote").textContent=st.burst?"Values at the moment the barrel burst.":"Pressure = density × 9.8 × depth. Lid area 0.283 m².";
+}
+let last=performance.now();
+function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;step(dt);draw();updateNums();requestAnimationFrame(loop);}
+syncUI();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
