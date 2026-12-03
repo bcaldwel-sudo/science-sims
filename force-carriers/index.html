@@ -312,10 +312,6 @@ svg text:not([fill]) { fill: var(--ink); }
 
   // ---------- slide scenes
   let attract = false;
-  // Slide 4: the "+4" tiles open to show all six quarks / all six leptons.
-  const open = { q: 0, l: 0 }; // 0 = closed, otherwise the time (ms) it opened
-  let hits = [];
-  const sub = (b, s) => `${b}<tspan font-size="62%" dy="6">${s}</tspan>`;
   const scenes = {
     title(t) {
       let s = `<circle cx="400" cy="300" r="260" fill="url(#core)"/>`;
@@ -384,37 +380,14 @@ svg text:not([fill]) { fill: var(--ink); }
       const A = i => reduce ? 1 : clamp01((t - .15 * i) / .5);
       let s = plain(50, 112, "MATTER PARTICLES", "tg", 13, "start", 'letter-spacing="3" font-weight="600"') + plain(460, 112, "FORCE CARRIERS (BOSONS)", "tg", 13, "start", 'letter-spacing="3" font-weight="600"');
       s += `<line x1="430" y1="100" x2="430" y2="470" stroke="var(--line)"/>`;
-      const now = performance.now(), grow = at => reduce ? 1 : clamp01((now - at) / 350);
-      const small = (x, y, sym, name, col, a, nsz = 12) =>
-        `<g opacity="${a}" transform="translate(${x + 54} ${y + 31}) scale(${.85 + .15 * a}) translate(${-x - 54} ${-y - 31})"><rect x="${x}" y="${y}" width="108" height="62" rx="12" fill="color-mix(in srgb, ${col} 9%, transparent)" stroke="${col}" stroke-opacity=".45" stroke-width="1.5"/>
-         <text x="${x + 54}" y="${y + 31}" font-size="24" text-anchor="middle" class="ser" fill="${col}">${sym}</text>
-         <text x="${x + 54}" y="${y + 52}" font-size="${nsz}" text-anchor="middle" fill="var(--muted)">${name}</text></g>`;
-      const more = (x, y, name, a) => { const p = reduce ? 1 : .5 + .5 * Math.sin(t * 3);
-        return tile(x, y, 108, 96, "+4", name, "var(--gold)", a, true) + `<rect x="${x - 3}" y="${y - 3}" width="114" height="102" rx="16" fill="none" stroke="var(--gold)" stroke-opacity="${(.15 + .35 * p) * a}" stroke-width="2"/>`; };
-      // one family: [label, open time, light pair, heavy tiles, colour]
-      const family = (y, lab, key, base, heavy, moreName, col, ai) => {
-        const at = open[key];
-        s += plain(50, y, lab, "tm", 15, "start") + plain(394, y, at ? "click to hide" : "click +4 to see all six", "tf", 12, "end");
-        if (!at) {
-          s += tile(50, y + 12, 108, 96, base[0][0], base[0][1], col, A(ai)) + tile(168, y + 12, 108, 96, base[1][3] || base[1][0], base[1][4] || base[1][1], col, A(ai + 1)) + more(286, y + 12, moreName, A(ai + 2));
-          hits.push({ x: 286, y: y + 12, w: 108, h: 96, key });
-          return y + 12 + 96;
-        }
-        const g = grow(at);
-        [base[0], heavy[0], heavy[1], base[1], heavy[2], heavy[3]].forEach((d, i) => {
-          const isNew = i === 1 || i === 2 || i === 4 || i === 5, a = isNew ? clamp01(g * 1.6 - (i % 3 - 1) * .3) : 1;
-          s += small(50 + (i % 3) * 118, y + 12 + Math.floor(i / 3) * 70, d[0], d[1], col, a, d[2] || 12);
-        });
-        hits.push({ x: 50, y: y + 12, w: 344, h: 132, key });
-        return y + 12 + 132;
-      };
-      const yq = family(150, "Quarks", "q", [["u", "up"], ["d", "down"]], [["c", "charm"], ["t", "top"], ["s", "strange"], ["b", "bottom"]], "heavier quarks", "var(--pos)", 0);
-      family(yq + 32, "Leptons", "l", [["e⁻", "electron"], [sub("ν", "e"), "electron neutrino", 11, "ν", "neutrino"]], [["μ⁻", "muon"], ["τ⁻", "tau"], [sub("ν", "μ"), "muon neutrino", 11], [sub("ν", "τ"), "tau neutrino", 11]], "more leptons", "var(--neg)", 3);
+      s += plain(50, 150, "Quarks", "tm", 15, "start") + plain(50, 290, "Leptons", "tm", 15, "start");
+      s += tile(50, 162, 108, 96, "u", "up", "var(--pos)", A(0)) + tile(168, 162, 108, 96, "d", "down", "var(--pos)", A(1)) + tile(286, 162, 108, 96, "+4", "heavier quarks", "var(--faint)", A(2));
+      s += tile(50, 302, 108, 96, "e⁻", "electron", "var(--neg)", A(3)) + tile(168, 302, 108, 96, "ν", "neutrino", "var(--neg)", A(4)) + tile(286, 302, 108, 96, "+4", "more leptons", "var(--faint)", A(5));
       const P = .5 + .5 * Math.sin(t * 2);
       [["g", "gluon", "st", 460, 140], ["γ", "photon", "em", 590, 140], ["W", "W boson", "wk", 460, 250], ["Z", "Z boson", "wk", 590, 250]].forEach(([sym, n, k, x, y], i) =>
         s += `<rect x="${x - 6}" y="${y - 6}" width="132" height="108" rx="18" fill="url(#h-${k})" opacity="${.25 + .25 * P}"/>` + tile(x, y, 120, 96, sym, n, C[k], A(6 + i)));
       s += tile(460, 370, 250, 82, "G ?", "graviton: not in the standard model", "var(--gr)", A(10), true);
-      s += plain(400, 520, open.q || open.l ? "The heavier ones decay quickly, so everyday matter is just u, d and e⁻." : "Matter particles feel a force by exchanging a carrier particle.", "tm", 16);
+      s += plain(400, 520, "Matter particles feel a force by exchanging a carrier particle.", "tm", 16);
       return s;
     },
     skaters(t) {
@@ -551,7 +524,7 @@ svg text:not([fill]) { fill: var(--ink); }
       b: [`An atom is mostly empty space around a tiny nucleus. The nucleus is made of protons and neutrons, and each of those is made of three <b>quarks</b>.`, `As far as we know, electrons and quarks are not made of anything smaller.`],
       ev: [`<b>1911</b> · Rutherford fired alpha particles at gold foil. A few bounced straight back, revealing a tiny, dense nucleus.`, `<b>1968</b> · At SLAC in California, electrons fired at protons bounced off small hard points inside them: quarks.`] },
     { scene: "model", k: "The standard model", h: "Physics' list of <em>everything</em>",
-      b: [`The <b>standard model</b> sorts every known particle into two families:`, `<b>Matter particles:</b> quarks (inside protons and neutrons) and leptons, like the electron. Click a <b>+4</b> tile to see the rest.`, `<b>Force carriers:</b> particles passed between matter particles to create a force. These exchange particles are called <b>bosons</b>.`],
+      b: [`The <b>standard model</b> sorts every known particle into two families:`, `<b>Matter particles:</b> quarks (inside protons and neutrons) and leptons, like the electron.`, `<b>Force carriers:</b> particles passed between matter particles to create a force. These exchange particles are called <b>bosons</b>.`],
       ev: [`Since the 1970s the standard model has passed every experimental test. But it leaves out gravity.`] },
     { scene: "skaters", k: "Force by exchange", h: "A force is an <em>exchange</em>",
       b: [`Two skaters on ice throw a ball back and forth. Each throw and each catch pushes them apart, though they never touch.`, `In the standard model, two particles feel a force by exchanging a <b>carrier particle</b>, the way the skaters exchange the ball.`],
@@ -672,13 +645,12 @@ svg text:not([fill]) { fill: var(--ink); }
   const N = S.length;
   function frame(now) {
     const t = reduce ? 2.6 : (now - t0) / 1000;
-    hits = [];
     scene.innerHTML = mode === "slides" ? scenes[S[cur - 1].scene](t) : mode === "play" ? drawPlay(t) : "";
     if (!reduce && mode !== "quiz") raf = requestAnimationFrame(frame);
   }
   function restart() { cancelAnimationFrame(raf); t0 = performance.now(); raf = requestAnimationFrame(frame); }
   function show(n) {
-    cur = n; const s = S[n - 1]; open.q = open.l = 0;
+    cur = n; const s = S[n - 1];
     stage.dataset.slide = n;
     const kc = s.key ? `style="--k: var(--${s.key})"` : "";
     $("read").innerHTML = `<div class="fade" ${kc}><p class="kicker"><span class="dot"></span>${s.k}</p><h1>${s.h}</h1><div class="body">${s.b.map(p => `<p>${p}</p>`).join("")}</div>` +
@@ -698,13 +670,7 @@ svg text:not([fill]) { fill: var(--ink); }
   const next = () => cur === N ? setMode("play") : show(cur + 1), back = () => cur > 1 && show(cur - 1);
   $("next").onclick = next; $("back").onclick = back;
   $("ticks").onclick = e => { const b = e.target.closest("[data-go]"); if (b) show(+b.dataset.go); };
-  const hitAt = e => { const svg = $("svg"), m = svg.getScreenCTM(); if (!m || mode !== "slides") return null;
-    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
-    return hits.find(h => p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h) || null; };
-  $("svg").onclick = e => { if (mode !== "slides") return; const h = hitAt(e);
-    if (!h) return next();
-    open[h.key] = open[h.key] ? 0 : performance.now(); if (reduce) frame(performance.now()); };
-  $("svg").onmousemove = e => { $("svg").style.cursor = hitAt(e) ? "pointer" : ""; };
+  $("svg").onclick = () => { if (mode === "slides") next(); };
   $("flip").onclick = e => { e.stopPropagation(); attract = !attract; $("flip").textContent = attract ? "Show two electrons" : "Show + and − charges"; restart(); };
   document.addEventListener("keydown", e => {
     if (mode !== "slides" || e.target.tagName === "INPUT") return;
