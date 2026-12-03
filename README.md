@@ -10,6 +10,7 @@ Interactive science simulations for students, built as single self-contained HTM
 | Hooke's Law / Simple Harmonic Motion Virtual Lab: virtual version of the in-class spring lab (stretch and period data) | `hookes-law-shm-lab/` |
 | Adding Forces at Angles: animated step-by-step walkthrough of adding two Coulomb forces by components (SPH4U 3.3) | `forces-at-angles/` |
 | Electric Hills: step-by-step walkthrough of electric potential energy and potential as a gravity hill, negative charges, E = ΔV/d, point charges (SPH4U 3.5) | `electric-hills/` |
+| Force Carriers: slide show on the four fundamental forces, the standard model, exchange particles and their experimental evidence, gravity as curved space, explore mode and quick check (SPH4U 3.7) | `force-carriers/` |
 | Meadow Food Chain: producers and consumers, population changes, disease, energy pyramid | `food-chain/` |
 | Carbon Cycle Simulator (SNC1L 6.8): tap the carbon cycle, humans and CO₂, tap the nitrogen cycle | `carbon-cycle/` |
 | Water Cycle Simulator (SNC1L 6.9): follow a water drop, where Earth's water is stored | `water-cycle/` |
@@ -34,6 +35,12 @@ To put a sim on a D2L page: open the page's HTML editor, click the **</>** (Sour
 
 ```html
 <iframe src="https://bcaldwel-sudo.github.io/science-sims/right-hand-rules/" title="Right-Hand Rules" width="100%" height="650" style="border:0; max-width:1200px;" allow="fullscreen" allowfullscreen></iframe>
+```
+
+**Force Carriers**
+
+```html
+<iframe src="https://bcaldwel-sudo.github.io/science-sims/force-carriers/" title="Force Carriers" width="100%" height="650" style="border:0; max-width:1200px;" allow="fullscreen" allowfullscreen></iframe>
 ```
 
 **Circulation Lab**
