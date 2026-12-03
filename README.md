@@ -10,7 +10,7 @@ Interactive science simulations for students, built as single self-contained HTM
 | Hooke's Law / Simple Harmonic Motion Virtual Lab: virtual version of the in-class spring lab (stretch and period data) | `hookes-law-shm-lab/` |
 | Adding Forces at Angles: animated step-by-step walkthrough of adding two Coulomb forces by components (SPH4U 3.3) | `forces-at-angles/` |
 | Electric Hills: step-by-step walkthrough of electric potential energy and potential as a gravity hill, negative charges, E = ΔV/d, point charges (SPH4U 3.5) | `electric-hills/` |
-| Force Carriers: the four fundamental forces and their exchange particles, gravity as curved space, explore mode and quick check (SPH4U 3.7) | `force-carriers/` |
+| Force Carriers: slide show on the four fundamental forces, the standard model, exchange particles and their experimental evidence, gravity as curved space, explore mode and quick check (SPH4U 3.7) | `force-carriers/` |
 | Meadow Food Chain: producers and consumers, population changes, disease, energy pyramid | `food-chain/` |
 | Carbon Cycle Simulator (SNC1L 6.8): tap the carbon cycle, humans and CO₂, tap the nitrogen cycle | `carbon-cycle/` |
 | Water Cycle Simulator (SNC1L 6.9): follow a water drop, where Earth's water is stored | `water-cycle/` |
