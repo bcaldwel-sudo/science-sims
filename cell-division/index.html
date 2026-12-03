@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cell Cycle Lab</title>
+<style>
+/* Layout: culture dish left, results top-right, close-up bottom-right. Light mode only. */
+:root{
+  --bg:#eef2f6; --panel:#ffffff; --ink:#1f2a37; --muted:#5f6b7a; --line:#d6dde6;
+  --accent:#1d6fb8; --accent-soft:#e7f1fb;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:13px;overflow:hidden}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:8px;padding:8px;height:100%}
+.col{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 9px;min-width:0}
+.title{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h1{font-size:16px;margin:0}
+.sub{color:var(--muted);font-size:11.5px;line-height:1.3}
+h2{font-size:10.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin:0;font-weight:700}
+.stage{flex:1;position:relative;padding:0;overflow:hidden;min-height:120px}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.clock{position:absolute;left:8px;top:7px;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:999px;
+  padding:3px 11px;font-weight:700;font-variant-numeric:tabular-nums;font-size:13px;pointer-events:none}
+.tip{position:absolute;right:9px;top:9px;font-size:11px;color:var(--muted);pointer-events:none;text-align:right}
+.msg{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);background:#fff7ed;border:1px solid #f3b98a;color:#7c2d12;
+  border-radius:999px;padding:4px 12px;font-size:12px;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.row+.row{margin-top:5px}
+.lbl{font-size:12px;white-space:nowrap}
+input[type=range]{flex:1;min-width:60px;accent-color:var(--accent)}
+input[type=number]{width:58px;font:inherit;font-size:12.5px;padding:3px 4px;border:1px solid #c3ccd8;border-radius:6px;text-align:right;font-variant-numeric:tabular-nums}
+select{font:inherit;font-size:12.5px;padding:3px 4px;border:1px solid #c3ccd8;border-radius:6px;background:#fff}
+button{font:inherit;font-size:12.5px;border:1px solid #c3ccd8;background:#f7f9fc;color:var(--ink);
+  border-radius:8px;padding:4px 9px;cursor:pointer;line-height:1.15;white-space:nowrap}
+button:hover:not(:disabled){background:#eef4fb;border-color:#97aac2}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent-soft);border-color:#7fb0dd;color:#0f4c85;font-weight:700;min-width:78px}
+label.chk{display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;white-space:nowrap}
+label.chk input{accent-color:var(--accent);margin:0}
+.spacer{flex:1}
+.unit{font-size:11.5px;color:var(--muted)}
+
+.results{flex:1.1 1 0;display:flex;flex-direction:column;min-height:0}
+.closeup{flex:1 1 0;display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;gap:3px;flex-wrap:wrap}
+.tabs button{padding:3px 9px;font-size:12px;border-radius:7px}
+.tabs button.on{background:var(--accent-soft);border-color:var(--accent);color:#0f4c85;font-weight:700}
+.pane{flex:1;position:relative;min-height:0;margin-top:5px}
+.pane canvas{position:absolute;inset:0;width:100%;height:100%}
+.tablewrap{position:absolute;inset:0;overflow:auto;border:1px solid var(--line);border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+th,td{padding:3px 5px;text-align:right;border-bottom:1px solid #edf1f5;white-space:nowrap}
+th{position:sticky;top:0;background:#f5f8fb;font-size:11.5px;color:#334155}
+th:first-child,td:first-child{text-align:left}
+td.empty{text-align:center;color:var(--muted);padding:14px 6px;white-space:normal}
+.sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:3px;vertical-align:-1px}
+
+.cu-body{flex:1;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px;min-height:0;margin-top:5px}
+.cu-draw{position:relative;min-height:0;border:1px solid var(--line);border-radius:8px;background:#fbfcfe;overflow:hidden}
+.cu-draw canvas{position:absolute;inset:0;width:100%;height:100%}
+.cu-info{display:flex;flex-direction:column;gap:4px;min-height:0;overflow:auto}
+.wheelrow{display:flex;gap:8px;align-items:center}
+#wheel{width:74px;height:74px;flex:none}
+.phase-name{font-size:15px;font-weight:800;line-height:1.15}
+.phase-sub{font-size:11.5px;color:var(--muted)}
+.wheelrow>div{min-width:0}
+@media (max-width:900px){#wheel{width:54px;height:54px}.phase-name{font-size:13.5px}}
+.desc{font-size:12px;line-height:1.35}
+.facts{font-size:11.5px;color:#334155;line-height:1.35;border-top:1px solid #edf1f5;padding-top:3px}
+.nav{display:flex;gap:4px;align-items:center}
+.nav button{padding:2px 8px}
+.seg{display:inline-flex;border:1px solid #c3ccd8;border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:3px 8px;font-size:12px;background:#f7f9fc}
+.seg button+button{border-left:1px solid #c3ccd8}
+.seg button.on{background:var(--accent-soft);color:#0f4c85;font-weight:700}
+
+@media (max-height:600px){
+  .sub{display:none}
+  .card{padding:5px 8px}
+  .app{gap:6px;padding:6px}
+  .col{gap:6px}
+}
+@media (max-width:640px){
+  html,body{overflow:auto}
+  .app{grid-template-columns:1fr;height:auto}
+  .stage{height:360px;flex:none}
+  .results{height:300px;flex:none}
+  .closeup{height:330px;flex:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="col">
+    <div class="card title">
+      <h1>Cell Cycle Lab</h1>
+      <span class="sub">Start with one cell and watch it grow and divide into a colony.</span>
+    </div>
+    <div class="card stage" id="stage">
+      <canvas id="dish" aria-label="Culture dish with dividing cells"></canvas>
+      <div class="clock" id="clock">Hour 0.0 · 1 cell</div>
+      <div class="tip">Click a cell to look at it closely</div>
+      <div class="msg" id="msg" hidden></div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <button class="primary" id="playBtn">▶ Play</button>
+        <button id="stepBtn" title="Move ahead 10 minutes">+10 min</button>
+        <button id="resetBtn">↺ Reset</button>
+        <span class="spacer"></span>
+        <span class="lbl">Speed</span>
+        <select id="speedSel" aria-label="Speed">
+          <option value="1">Slow (1 h/s)</option>
+          <option value="3" selected>Medium (3 h/s)</option>
+          <option value="10">Fast (10 h/s)</option>
+        </select>
+      </div>
+      <div class="row">
+        <span class="lbl">Cycle length</span>
+        <input type="range" id="lenR" min="4" max="24" step="1" value="10" aria-label="Cycle length">
+        <input type="number" id="lenN" min="4" max="24" step="1" value="10" aria-label="Cycle length in hours">
+        <span class="unit">h</span>
+      </div>
+      <div class="row">
+        <span class="lbl">Run to hour</span>
+        <input type="number" id="toN" min="0" max="500" step="0.1" value="50" aria-label="Run to this hour">
+        <button id="toBtn">Go</button>
+        <span class="spacer"></span>
+        <label class="chk"><input type="checkbox" id="splitChk">Split interphase into G1, S, G2</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="card results">
+      <div class="row">
+        <div class="tabs" id="tabs">
+          <button data-tab="bar" class="on">Bar chart</button>
+          <button data-tab="table">Data table</button>
+          <button data-tab="graph">Growth graph</button>
+        </div>
+        <span class="spacer"></span>
+        <button id="recBtn" title="Add the current counts to the data table">Record data</button>
+      </div>
+      <div class="pane" id="paneBar">
+        <canvas id="bar" aria-label="Bar chart of cells in each phase"></canvas>
+      </div>
+      <div class="pane" id="paneTable" hidden>
+        <div class="tablewrap"><table id="tbl"></table></div>
+      </div>
+      <div class="pane" id="paneGraph" hidden>
+        <canvas id="graph" aria-label="Graph of total cells over time"></canvas>
+      </div>
+      <div class="row" style="margin-top:5px">
+        <label class="chk" id="numWrap"><input type="checkbox" id="numChk">Show numerical values</label>
+        <label class="chk" id="pctWrap" hidden><input type="checkbox" id="pctChk">Show as percent of total</label>
+        <span class="spacer"></span>
+        <button id="clearBtn" hidden>Clear table</button>
+      </div>
+    </div>
+
+    <div class="card closeup">
+      <div class="row">
+        <h2>Close-up</h2>
+        <div class="seg" id="modeSeg">
+          <button data-mode="cell" class="on">Selected cell</button>
+          <button data-mode="guide">Phase guide</button>
+        </div>
+        <span class="spacer"></span>
+        <label class="chk"><input type="checkbox" id="labChk">Labels</label>
+      </div>
+      <div class="cu-body">
+        <div class="cu-draw"><canvas id="big" aria-label="Close-up drawing of one cell"></canvas></div>
+        <div class="cu-info">
+          <div class="wheelrow">
+            <canvas id="wheel" width="148" height="148" aria-label="Cell cycle wheel"></canvas>
+            <div>
+              <div class="phase-name" id="phName">Interphase</div>
+              <div class="phase-sub" id="phSub"></div>
+              <div class="nav" id="guideNav" hidden>
+                <button id="prevBtn" aria-label="Previous phase">◀</button>
+                <button id="nextBtn" aria-label="Next phase">▶</button>
+              </div>
+            </div>
+          </div>
+          <div class="desc" id="phDesc"></div>
+          <div class="facts" id="phFacts"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== Model (deterministic: same settings and hour always give the same counts) ===== */
+const CAP = 200;          // the dish is full at 200 cells
+const R = 100, CR = 6.4;  // dish radius and cell radius (drawing units)
+const MAIN = [
+  {k:'I', n:'Interphase',  pct:80, c:'#4f7cac'},
+  {k:'P', n:'Prophase',    pct:8,  c:'#7c3aed'},
+  {k:'M', n:'Metaphase',   pct:4,  c:'#dc2626'},
+  {k:'A', n:'Anaphase',    pct:3,  c:'#e08600'},
+  {k:'T', n:'Telophase',   pct:3,  c:'#16a34a'},
+  {k:'C', n:'Cytokinesis', pct:2,  c:'#8b5a2b'}
+];
+const SUBS = [
+  {k:'G1', n:'G1 (gap 1)',       pct:40, c:'#93b7dc'},
+  {k:'S',  n:'S (DNA copying)',  pct:25, c:'#4f7cac'},
+  {k:'G2', n:'G2 (gap 2)',       pct:15, c:'#274c7a'}
+];
+const CUM = [80,88,92,95,98,100], SCUM = [40,65,80];
+
+function h01(n){
+  let x = Math.imul(n|0, 0x9E3779B1)>>>0;
+  x ^= x>>>15; x = Math.imul(x, 0x85EBCA77)>>>0;
+  x ^= x>>>13; x = Math.imul(x, 0xC2B2AE3D)>>>0;
+  x ^= x>>>16; return (x>>>0)/4294967296;
+}
+// Each cell's own cycle is 80% to 120% of the dish setting, fixed by the cell's family-tree number.
+function cycMin(id, L){ return Math.round(L*60*(0.8 + 0.4*h01(id))); }
+function mkCell(id, b, L, x, y){ return {id, b, c:cycMin(id, L), x, y, ang:h01(id*31+7)*Math.PI}; }
+function newCulture(L){ return {L, t:0, cells:[mkCell(1,0,L,0,0)], hist:[[0,1]], full:false}; }
+function stepMinute(cu){
+  if(cu.full) return [];
+  cu.t++;
+  const out = [], split = [];
+  for(const c of cu.cells){
+    if(cu.t - c.b >= c.c){
+      const dx = Math.cos(c.ang)*CR*0.75, dy = Math.sin(c.ang)*CR*0.75;
+      out.push(mkCell(c.id*2,   cu.t, cu.L, c.x-dx, c.y-dy));
+      out.push(mkCell(c.id*2+1, cu.t, cu.L, c.x+dx, c.y+dy));
+      split.push(c.id);
+    } else out.push(c);
+  }
+  cu.cells = out;
+  if(split.length){ cu.hist.push([cu.t, out.length]); if(out.length >= CAP) cu.full = true; }
+  return split;
+}
+function phaseOf(cell, t){
+  const age = t - cell.b, a = age*100, c = cell.c;
+  let i = 0; while(i < 5 && a >= CUM[i]*c) i++;
+  const lo = i ? CUM[i-1] : 0;
+  const p = Math.min(1, (a/c - lo)/(CUM[i]-lo));
+  let s = -1, sp = 0;
+  if(i === 0){ s = 0; while(s < 2 && a >= SCUM[s]*c) s++; const sl = s ? SCUM[s-1] : 0; sp = (a/c - sl)/(SCUM[s]-sl); }
+  return {i, p, s, sp, pI: i===0 ? p : 1, age};
+}
+function countPhases(cu){
+  const m = [0,0,0,0,0,0], s = [0,0,0];
+  for(const c of cu.cells){ const ph = phaseOf(c, cu.t); m[ph.i]++; if(ph.i===0) s[ph.s]++; }
+  return {m, s, total: cu.cells.length};
+}
+/* ===== end model ===== */
+
+const $ = id => document.getElementById(id);
+let L = 10, cu = newCulture(L), playing = false, speed = 3, acc = 0, target = null;
+let selId = 1, split = false, labels = false, mode = 'cell', tab = 'bar', showNums = false, showPct = false;
+let guideI = 0, guideT0 = performance.now();
+let records = [];
+
+const DESC = {
+  I:'The cell grows, carries out its normal jobs and makes a copy of each chromosome. The chromosomes are long, thin threads (chromatin), so they are hard to see. Cells spend most of their lives in this stage.',
+  G1:'Gap 1: the young cell grows bigger and builds new proteins and organelles.',
+  S:'Synthesis: the DNA in every chromosome is copied. Each chromosome now has two identical sister chromatids.',
+  G2:'Gap 2: the cell keeps growing and gets ready to divide. The centrosome has doubled.',
+  P:'The copied chromosomes coil up tightly and become short, thick X shapes you can see. The nuclear membrane breaks apart, and spindle fibres grow out from centrosomes at opposite ends of the cell.',
+  M:'Spindle fibres attach to every chromosome at its centromere and line the chromosomes up single file across the middle of the cell.',
+  A:'The sister chromatids are pulled apart at the centromere and move to opposite ends of the cell, so each end gets a complete set.',
+  T:'A new nuclear membrane forms around each set of chromosomes, and the chromosomes uncoil into thin threads again. The spindle breaks down and the cell starts to pinch in.',
+  C:'The cell membrane pinches in at the cleavage furrow until the cytoplasm splits, leaving two identical daughter cells. Each one starts the cycle again in interphase.'
+};
+
+/* ===== canvas helpers ===== */
+const DPR = () => Math.min(2, window.devicePixelRatio || 1);
+function fit(cv){
+  const r = cv.getBoundingClientRect(), d = DPR();
+  const w = Math.max(10, Math.round(r.width*d)), h = Math.max(10, Math.round(r.height*d));
+  if(cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
+  const ctx = cv.getContext('2d'); ctx.setTransform(d,0,0,d,0,0);
+  return {ctx, w:r.width, h:r.height};
+}
+function circ(ctx, x, y, r){ ctx.beginPath(); ctx.arc(x, y, Math.max(0.1,r), 0, Math.PI*2); }
+function ease(p){ p = Math.max(0, Math.min(1, p)); return p*p*(3-2*p); }
+function lerp(a, b, t){ return a + (b-a)*t; }
+
+/* Cell body as one or two overlapping circles: d = half-distance between centres, rr = radius (units of S) */
+function bodyGeom(ph){
+  const p = ph.p;
+  switch(ph.i){
+    case 0: return {d:0, rr:0.84 + 0.16*ph.pI};
+    case 1: case 2: return {d:0, rr:1};
+    case 3: return {d:0.18*p, rr:1 - 0.06*p};
+    case 4: return {d:0.18 + 0.27*p, rr:0.94 - 0.14*p};
+    default: return {d:0.45 + 0.25*p, rr:0.80 - 0.12*p};
+  }
+}
+function drawBody(ctx, d, rr, lw, fill, stroke){
+  const cs = d > 0 ? [-d, d] : [0];
+  ctx.fillStyle = stroke; for(const x of cs){ circ(ctx, x, 0, rr + lw/2); ctx.fill(); }
+  ctx.fillStyle = fill;   for(const x of cs){ circ(ctx, x, 0, rr - lw/2); ctx.fill(); }
+}
+
+/* ===== the dish ===== */
+const dishCv = $('dish');
+let dishView = {k:1, cx:0, cy:0};
+function relax(cells){
+  const n = cells.length, min = CR*2*0.94, m2 = min*min, lim = R - CR - 1.5;
+  for(let it = 0; it < 3; it++){
+    for(let i = 0; i < n; i++){
+      const a = cells[i];
+      for(let j = i+1; j < n; j++){
+        const b = cells[j];
+        let dx = b.x - a.x, dy = b.y - a.y, d2 = dx*dx + dy*dy;
+        if(d2 < m2){
+          let d = Math.sqrt(d2);
+          if(d < 1e-3){ dx = Math.cos(a.ang); dy = Math.sin(a.ang); d = 1; }
+          const push = (min - d)*0.25/d;
+          a.x -= dx*push; a.y -= dy*push; b.x += dx*push; b.y += dy*push;
+        }
+      }
+      const r = Math.hypot(a.x, a.y);
+      if(r > lim){ a.x *= lim/r; a.y *= lim/r; }
+    }
+  }
+}
+function drawSmallCell(ctx, cell, ph, x, y, r){
+  ctx.save(); ctx.translate(x, y); ctx.rotate(cell.ang);
+  const g = bodyGeom(ph), d = g.d*r, rr = g.rr*r;
+  drawBody(ctx, d, rr, Math.max(1, r*0.16), '#f8dbe5', '#c48ca1');
+  const dark = '#4c2f7a';
+  if(ph.i === 0){
+    ctx.fillStyle = '#8e6bbd'; circ(ctx, 0, 0, r*0.42*g.rr); ctx.fill();
+    ctx.fillStyle = dark; circ(ctx, r*0.1, -r*0.08, r*0.12); ctx.fill();
+  } else if(ph.i === 1){
+    ctx.globalAlpha = 1 - 0.7*ph.p; ctx.fillStyle = '#cdb8ea'; circ(ctx, 0, 0, r*0.48); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = dark; ctx.lineWidth = Math.max(1, r*0.12); ctx.lineCap = 'round';
+    const pts = [[-.2,-.18,.5],[.18,-.1,-.7],[-.12,.2,1.2],[.2,.2,-.1]];
+    for(const [px,py,a] of pts){ const l = r*0.16; ctx.beginPath(); ctx.moveTo(px*r - Math.sin(a)*l, py*r - Math.cos(a)*l); ctx.lineTo(px*r + Math.sin(a)*l, py*r + Math.cos(a)*l); ctx.stroke(); }
+  } else if(ph.i === 2){
+    ctx.strokeStyle = dark; ctx.lineWidth = Math.max(1.3, r*0.2); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, -r*0.5); ctx.lineTo(0, r*0.5); ctx.stroke();
+  } else if(ph.i === 3){
+    const xo = r*(0.08 + 0.42*ease(ph.p)), hh = r*(0.45 - 0.12*ph.p);
+    ctx.strokeStyle = dark; ctx.lineWidth = Math.max(1.2, r*0.16); ctx.lineCap = 'round';
+    for(const s of [-1,1]){ ctx.beginPath(); ctx.moveTo(s*xo - s*r*0.1, -hh); ctx.lineTo(s*xo, 0); ctx.lineTo(s*xo - s*r*0.1, hh); ctx.stroke(); }
+  } else {
+    const nx = ph.i === 4 ? g.d + 0.15 : g.d + 0.15*(1 - ph.p);
+    const nr = ph.i === 4 ? Math.max(0.14, 0.3*ph.p) : 0.3;
+    ctx.fillStyle = '#8e6bbd';
+    for(const s of [-1,1]){ circ(ctx, s*nx*r, 0, nr*r); ctx.fill(); }
+  }
+  ctx.restore();
+}
+function drawDish(){
+  const {ctx, w, h} = fit(dishCv);
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+  const top = 30, avail = Math.min(w - 12, h - top - 8);
+  const k = avail/2/(R + 5), cx = w/2, cy = top + (h - top)/2 - 2;
+  dishView = {k, cx, cy};
+  // dish
+  ctx.fillStyle = '#dfe6ee'; circ(ctx, cx, cy, (R + 5)*k); ctx.fill();
+  ctx.fillStyle = '#fdf9f4'; circ(ctx, cx, cy, (R + 1.5)*k); ctx.fill();
+  ctx.strokeStyle = '#b6c2d0'; ctx.lineWidth = 1.5; circ(ctx, cx, cy, (R + 5)*k); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(cx, cy, (R + 3.2)*k, Math.PI*1.1, Math.PI*1.45); ctx.stroke();
+  const r = CR*k;
+  let sel = null, selPh = null;
+  for(const c of cu.cells){
+    const ph = phaseOf(c, cu.t);
+    drawSmallCell(ctx, c, ph, cx + c.x*k, cy + c.y*k, r);
+    if(c.id === selId){ sel = c; selPh = ph; }
+  }
+  if(sel && mode === 'cell'){
+    const g = bodyGeom(selPh);
+    ctx.save(); ctx.strokeStyle = '#0b63c4'; ctx.lineWidth = 2.2; ctx.setLineDash([4,3]);
+    circ(ctx, cx + sel.x*k, cy + sel.y*k, (g.d + g.rr)*r + 4); ctx.stroke(); ctx.restore();
+  }
+}
+dishCv.addEventListener('click', e => {
+  const b = dishCv.getBoundingClientRect();
+  const x = (e.clientX - b.left - dishView.cx)/dishView.k, y = (e.clientY - b.top - dishView.cy)/dishView.k;
+  let best = null, bd = (CR*1.8)**2;
+  for(const c of cu.cells){ const d2 = (c.x - x)**2 + (c.y - y)**2; if(d2 < bd){ bd = d2; best = c; } }
+  if(best){ selId = best.id; setMode('cell'); }
+});
+
+/* ===== the close-up drawing ===== */
+const CHROMS = [ // two matching pairs (2n = 4): red came from one parent, blue from the other
+  {len:0.15, col:'#d23b57'}, {len:0.15, col:'#3567cf'},
+  {len:0.095, col:'#3567cf'}, {len:0.095, col:'#d23b57'}
+];
+const PRO_POS = [[-0.17,-0.13,0.5],[0.16,-0.06,-0.8],[-0.1,0.19,1.25],[0.17,0.2,-0.25]];
+const PLATE_Y = [-0.47, -0.10, 0.215, 0.475];
+
+function chromX(ctx, S, x, y, ang, len, w, col, alpha){
+  ctx.save(); ctx.translate(x*S, y*S); ctx.rotate(ang); ctx.globalAlpha = alpha;
+  ctx.strokeStyle = col; ctx.lineWidth = w*S; ctx.lineCap = 'round';
+  for(const s of [-1,1]){
+    ctx.beginPath(); ctx.moveTo(s*w*0.75*S, -len*S);
+    ctx.quadraticCurveTo(s*w*0.05*S, 0, s*w*0.75*S, len*S); ctx.stroke();
+  }
+  ctx.fillStyle = '#374151'; circ(ctx, 0, 0, w*0.42*S); ctx.fill();
+  ctx.restore();
+}
+function chromV(ctx, S, x, y, dir, len, w, col, alpha, open){
+  ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = col; ctx.lineWidth = w*S; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const tx = (x - dir*open*len)*S;
+  ctx.beginPath(); ctx.moveTo(tx, (y - len*0.85)*S);
+  ctx.quadraticCurveTo((x - dir*open*len*0.25)*S, (y - len*0.35)*S, x*S, y*S);
+  ctx.quadraticCurveTo((x - dir*open*len*0.25)*S, (y + len*0.35)*S, tx, (y + len*0.85)*S);
+  ctx.stroke();
+  ctx.fillStyle = '#374151'; circ(ctx, x*S, y*S, w*0.4*S); ctx.fill();
+  ctx.restore();
+}
+function thread(ctx, S, cx, cy, rad, seed, col, alpha, w, off){
+  ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, w*S); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  for(let k = 0; k <= 34; k++){
+    const th = seed*1.7 + k*0.47;
+    const rr = rad*(0.2 + 0.68*(0.5 + 0.5*Math.sin(seed*3.1 + k*0.83)));
+    const x = (cx + Math.cos(th)*rr + off)*S, y = (cy + Math.sin(th)*rr*0.95 + off)*S;
+    k ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+  }
+  ctx.stroke(); ctx.restore();
+}
+function centro(ctx, S, x, y, alpha){
+  ctx.save(); ctx.globalAlpha = alpha ?? 1; ctx.fillStyle = '#0f766e';
+  ctx.translate(x*S, y*S);
+  ctx.fillRect(-0.045*S, -0.014*S, 0.09*S, 0.028*S);
+  ctx.fillRect(-0.014*S + 0.03*S, -0.045*S + 0.025*S, 0.028*S, 0.09*S);
+  ctx.restore();
+}
+function fibre(ctx, S, x1, y1, x2, y2, alpha){
+  ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = '#64748b'; ctx.lineWidth = Math.max(0.8, 0.008*S);
+  ctx.beginPath(); ctx.moveTo(x1*S, y1*S); ctx.lineTo(x2*S, y2*S); ctx.stroke(); ctx.restore();
+}
+function aster(ctx, S, x, y, alpha){
+  for(let k = 0; k < 10; k++){ const a = k*Math.PI/5; fibre(ctx, S, x, y, x + Math.cos(a)*0.13, y + Math.sin(a)*0.13, alpha*0.8); }
+}
+function nucleus(ctx, S, x, y, r, alpha, dashed){
+  ctx.save(); ctx.globalAlpha = alpha;
+  ctx.fillStyle = '#efe6f8'; circ(ctx, x*S, y*S, r*S); ctx.fill();
+  ctx.strokeStyle = '#8a6bb8'; ctx.lineWidth = Math.max(1.2, 0.022*S);
+  if(dashed) ctx.setLineDash([0.06*S, 0.05*S]);
+  circ(ctx, x*S, y*S, r*S); ctx.stroke(); ctx.restore();
+}
+
+// returns label anchor points (in S units) for the phase
+function drawBig(ctx, S, ph){
+  const g = bodyGeom(ph), L = [];
+  drawBody(ctx, g.d*S, g.rr*S, Math.max(2, 0.035*S), '#fbe4ec', '#c48ca1');
+  L.push(['cell membrane', g.d + g.rr*0.72, g.rr*0.69]);
+  const p = ph.p;
+  if(ph.i === 0){
+    const nr = 0.42*g.rr, rep = ph.s >= 1 ? (ph.s === 1 ? ph.sp : 1) : 0;
+    nucleus(ctx, S, 0, 0, nr, 1);
+    CHROMS.forEach((c, k) => {
+      thread(ctx, S, 0, 0, nr*0.9, k + 1, c.col, 0.75, 0.012, 0);
+      if(rep > 0) thread(ctx, S, 0, 0, nr*0.9, k + 1, c.col, 0.75*rep, 0.012, 0.022);
+    });
+    ctx.fillStyle = '#6b4a99'; circ(ctx, 0.13*nr/0.42*S, -0.07*S, 0.075*S*g.rr); ctx.fill();
+    const cx0 = -0.27*g.rr, cy0 = -0.64*g.rr;
+    if(ph.s === 2 || (ph.s === 1 && ph.sp > 0.6)){ centro(ctx, S, cx0 - 0.09, cy0 + 0.02); centro(ctx, S, cx0 + 0.09, cy0 - 0.02); }
+    else centro(ctx, S, cx0, cy0);
+    L.push(['nucleus', -0.3*g.rr, 0.25*g.rr], ['nucleolus', 0.13*g.rr, -0.07], ['chromatin', 0.2*g.rr, 0.2*g.rr], ['centrosome', cx0, cy0], ['cytoplasm', -0.62*g.rr, 0.45*g.rr]);
+  } else if(ph.i === 1){
+    const e = ease(p);
+    const poles = [[lerp(-0.36, -0.82, e), lerp(-0.62, 0, e)], [lerp(-0.18, 0.82, e), lerp(-0.66, 0, e)]];
+    for(const [px, py] of poles){
+      aster(ctx, S, px, py, 0.3 + 0.7*e);
+      for(let k = -3; k <= 3; k++){
+        const a = Math.atan2(-py, -px) + k*0.17, len = 0.75*e;
+        fibre(ctx, S, px, py, px + Math.cos(a)*len, py + Math.sin(a)*len, 0.7);
+      }
+      centro(ctx, S, px, py);
+    }
+    nucleus(ctx, S, 0, 0, 0.42, 1 - 0.85*p, p > 0.25);
+    CHROMS.forEach((c, k) => thread(ctx, S, 0, 0, 0.38, k + 1, c.col, 0.6*(1 - p), 0.012, 0));
+    ctx.save(); ctx.globalAlpha = 1 - p; ctx.fillStyle = '#6b4a99'; circ(ctx, 0.13*S, -0.07*S, 0.075*S); ctx.fill(); ctx.restore();
+    CHROMS.forEach((c, k) => {
+      const [x, y, a] = PRO_POS[k];
+      chromX(ctx, S, x, y, a, c.len*(1.7 - 0.7*p), 0.03 + 0.035*p, c.col, Math.min(1, 0.3 + p));
+    });
+    L.push(['chromosome (2 chromatids)', PRO_POS[0][0], PRO_POS[0][1]], ['spindle fibres', poles[1][0] - 0.35*e, 0.08], ['centrosome', poles[0][0], poles[0][1]]);
+    if(p < 0.75) L.push(['nuclear membrane breaking down', -0.3, 0.29]);
+  } else if(ph.i === 2){
+    const q = ease(p/0.35);
+    const pol = [-0.82, 0.82];
+    for(const px of pol){
+      aster(ctx, S, px, 0, 1);
+      for(const k of [-0.3, -0.1, 0.1, 0.3]) fibre(ctx, S, px, 0, -px*0.25, k*0.9, 0.45);
+    }
+    const pos = CHROMS.map((c, k) => [lerp(PRO_POS[k][0], 0, q), lerp(PRO_POS[k][1], PLATE_Y[k], q), lerp(PRO_POS[k][2], 0, q)]);
+    pos.forEach(([x, y]) => { for(const px of pol) fibre(ctx, S, px, 0, x, y, 0.8); });
+    for(const px of pol) centro(ctx, S, px, 0);
+    CHROMS.forEach((c, k) => chromX(ctx, S, pos[k][0], pos[k][1], pos[k][2], c.len, 0.058, c.col, 1));
+    L.push(['chromosomes lined up in the middle', 0.02, PLATE_Y[3] + 0.1], ['centromere', pos[0][0], pos[0][1]], ['spindle fibre', -0.45, PLATE_Y[1]*0.5], ['centrosome', 0.82, 0]);
+  } else if(ph.i === 3){
+    const e = ease(p), pole = 0.82 + g.d;
+    for(const s of [-1,1]){
+      aster(ctx, S, s*pole, 0, 1);
+      fibre(ctx, S, s*pole, 0, -s*0.2, -0.12, 0.45); fibre(ctx, S, s*pole, 0, -s*0.2, 0.12, 0.45);
+    }
+    const pts = [];
+    CHROMS.forEach((c, k) => {
+      const y = PLATE_Y[k]*(1 - 0.3*e);
+      for(const s of [-1,1]){
+        const x = s*(0.035 + (0.5 + g.d - 0.035)*e);
+        fibre(ctx, S, s*pole, 0, x, y, 0.85);
+        pts.push([x, y, s, c]);
+      }
+    });
+    for(const s of [-1,1]) centro(ctx, S, s*pole, 0);
+    for(const [x, y, s, c] of pts) chromV(ctx, S, x, y, s, c.len, 0.034, c.col, 1, 0.25 + 0.5*e);
+    L.push(['chromatids pulled to opposite ends', pts[1][0], pts[1][1]], ['spindle fibre', -pole*0.55, -0.05], ['centrosome', pole, 0]);
+  } else {
+    const tel = ph.i === 4;
+    const nx = tel ? g.d + 0.15 : g.d + 0.15*(1 - p);
+    if(tel){
+      for(const s of [-1,1]){ fibre(ctx, S, s*(nx + 0.27), 0, -s*0.1, 0, 0.5*(1 - p)); }
+    }
+    for(const s of [-1,1]){
+      const nr = tel ? 0.24*Math.max(0.15, p) + 0.02 : 0.26;
+      nucleus(ctx, S, s*nx, 0, nr, tel ? Math.min(1, 0.25 + p) : 1, tel && p < 0.5);
+      CHROMS.forEach((c, k) => {
+        const ta = tel ? p : 1;
+        thread(ctx, S, s*nx, 0, nr*0.9, k + 1 + (s > 0 ? 7 : 0), c.col, 0.75*ta, 0.011, 0);
+        if(tel) chromV(ctx, S, s*nx, PLATE_Y[k]*0.5, s, c.len*(1 - 0.4*p), 0.032, c.col, 1 - p, 0.7);
+      });
+      if(!tel){ ctx.save(); ctx.globalAlpha = p; ctx.fillStyle = '#6b4a99'; circ(ctx, (s*nx + 0.07)*S, -0.05*S, 0.05*S); ctx.fill(); ctx.restore(); }
+      centro(ctx, S, s*(nx + 0.33), -0.1);
+    }
+    const fy = g.d < g.rr ? Math.sqrt(g.rr*g.rr - g.d*g.d) : 0;
+    if(tel) L.push(['new nuclear membrane forming', nx - 0.1, 0.22], ['cleavage furrow', 0, -fy], ['chromosomes uncoiling', -nx, PLATE_Y[3]*0.5]);
+    else L.push([fy > 0.02 ? 'cleavage furrow' : 'two daughter cells', fy > 0.02 ? 0 : -g.d, fy > 0.02 ? -fy : -g.rr*0.6], ['nucleus', nx - 0.1, 0.2]);
+  }
+  return L;
+}
+function drawLabels(ctx, S, cx, cy, w, h, L){
+  ctx.save(); ctx.font = '600 11px system-ui,-apple-system,Segoe UI,Roboto,sans-serif'; ctx.textBaseline = 'middle';
+  const used = [];
+  for(const [text, x, y] of L){
+    const px = cx + x*S, py = cy + y*S;
+    const right = x >= 0, tw = ctx.measureText(text).width + 8;
+    let ly = cy + (y >= 0 ? Math.max(y, 0.35) : Math.min(y, -0.35))*S*1.12;
+    let lx = right ? w - tw - 4 : 4;
+    ly = Math.max(10, Math.min(h - 10, ly));
+    for(let tries = 0; tries < 8; tries++){
+      const hit = used.find(u => u[0] === right && Math.abs(u[1] - ly) < 17);
+      if(!hit) break;
+      ly = hit[1] + (ly < h/2 ? -17 : 17);
+      if(ly < 10 || ly > h - 10){ ly = Math.max(10, Math.min(h - 10, ly)); break; }
+    }
+    used.push([right, ly]);
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(right ? lx : lx + tw, ly); ctx.stroke();
+    ctx.fillStyle = '#334155'; circ(ctx, px, py, 2.2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.93)'; ctx.fillRect(lx, ly - 8, tw, 16);
+    ctx.strokeStyle = '#cbd5e1'; ctx.strokeRect(lx + .5, ly - 7.5, tw - 1, 15);
+    ctx.fillStyle = '#1f2a37'; ctx.fillText(text, lx + 4, ly + 0.5);
+  }
+  ctx.restore();
+}
+
+/* ===== close-up panel ===== */
+const bigCv = $('big'), wheelCv = $('wheel');
+function guidePhase(){
+  const per = guideI === 0 ? 7000 : 4000;
+  const p = ((performance.now() - guideT0) % per)/per;
+  if(guideI === 0){
+    const a = p*80; let s = 0; while(s < 2 && a >= SCUM[s]) s++;
+    const sl = s ? SCUM[s-1] : 0;
+    return {i:0, p, s, sp:(a - sl)/(SCUM[s] - sl), pI:p};
+  }
+  return {i:guideI, p:Math.min(1, p*1.15), s:-1, sp:0, pI:1};
+}
+function phaseLabel(ph){
+  if(ph.i === 0 && split) return {name:'Interphase: ' + SUBS[ph.s].k, col:SUBS[ph.s].c, key:SUBS[ph.s].k};
+  return {name:MAIN[ph.i].n, col:MAIN[ph.i].c, key:MAIN[ph.i].k};
+}
+function chromFacts(ph){
+  if(ph.i === 0 && ph.s === 0) return 'Chromosomes in this cell: 4 (2 matching pairs, 2n = 4). Each has one DNA copy so far.';
+  if(ph.i === 0 && ph.s === 1) return 'Chromosomes in this cell: 4. The DNA is being copied right now.';
+  if(ph.i === 0 || ph.i === 1 || ph.i === 2) return 'Chromosomes in this cell: 4, each made of 2 sister chromatids (8 chromatids in all).';
+  if(ph.i === 3) return 'The 8 chromatids have separated: 4 are moving to each end of the cell.';
+  return 'Each new nucleus has 4 chromosomes, the same as the original cell.';
+}
+let lastInfoKey = '';
+function drawCloseup(){
+  let ph, cell = null;
+  if(mode === 'guide') ph = guidePhase();
+  else { cell = cu.cells.find(c => c.id === selId); if(!cell){ cell = cu.cells[0]; selId = cell.id; } ph = phaseOf(cell, cu.t); }
+  const {ctx, w, h} = fit(bigCv);
+  ctx.clearRect(0, 0, w, h);
+  const S = Math.min(w/3.0, h/2.3), cx = w/2, cy = h/2;
+  ctx.save(); ctx.translate(cx, cy);
+  const L = drawBig(ctx, S, ph);
+  ctx.restore();
+  if(labels) drawLabels(ctx, S, cx, cy, w, h, L);
+  // wheel
+  drawWheel(ph, cell);
+  // text
+  const pl = phaseLabel(ph);
+  let sub = '';
+  if(mode === 'cell'){
+    sub = `This cell: ${(ph.age/60).toFixed(1)} h old, divides at ${(cell.c/60).toFixed(1)} h`;
+  } else sub = 'Phase guide (animated)';
+  const facts = chromFacts(ph) + (mode === 'cell' ? ' Each cell’s own cycle is a little shorter or longer than the dish setting, like real cells.' : '');
+  const desc = (ph.i === 0 && split) ? DESC[pl.key] + ' ' + DESC.I.split('. ').slice(-1)[0] : DESC[MAIN[ph.i].k];
+  const key = pl.name + '|' + sub + '|' + facts + '|' + desc;
+  if(key !== lastInfoKey){
+    lastInfoKey = key;
+    $('phName').textContent = pl.name; $('phName').style.color = pl.col;
+    $('phSub').textContent = sub; $('phDesc').textContent = desc; $('phFacts').textContent = facts;
+  }
+}
+function drawWheel(ph, cell){
+  const ctx = wheelCv.getContext('2d'), W = wheelCv.width;
+  ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0, 0, W, W);
+  const c = W/2, r = W*0.4, lw = W*0.13;
+  const segs = split ? [...SUBS, ...MAIN.slice(1)] : MAIN;
+  let a0 = -Math.PI/2;
+  for(const s of segs){
+    const a1 = a0 + s.pct/100*Math.PI*2;
+    ctx.strokeStyle = s.c; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(c, c, r, a0 + 0.01, a1 - 0.01); ctx.stroke();
+    a0 = a1;
+  }
+  let frac;
+  if(cell) frac = (cu.t - cell.b)/cell.c;
+  else frac = (ph.i ? CUM[ph.i-1] : 0)/100 + ph.p*MAIN[ph.i].pct/100;
+  const a = -Math.PI/2 + frac*Math.PI*2;
+  ctx.fillStyle = '#111827'; circ(ctx, c + Math.cos(a)*r, c + Math.sin(a)*r, lw*0.62); ctx.fill();
+  ctx.fillStyle = '#fff'; circ(ctx, c + Math.cos(a)*r, c + Math.sin(a)*r, lw*0.3); ctx.fill();
+  ctx.fillStyle = '#5f6b7a'; ctx.font = `600 ${W*0.11}px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('cell', c, c - W*0.065); ctx.fillText('cycle', c, c + W*0.065);
+}
+
+/* ===== results ===== */
+const barCv = $('bar'), graphCv = $('graph');
+function niceStep(v){ const e = Math.pow(10, Math.floor(Math.log10(v/5))); for(const m of [1,2,5,10]) if(v/(m*e) <= 5) return m*e; return 10*e; }
+function catList(){ return split ? [...SUBS.map(s => ({...s, n:s.k})), ...MAIN.slice(1)] : MAIN; }
+function catValues(cnt){ return split ? [...cnt.s, ...cnt.m.slice(1)] : cnt.m; }
+function drawBar(){
+  const {ctx, w, h} = fit(barCv);
+  ctx.clearRect(0, 0, w, h);
+  const cnt = countPhases(cu), cats = catList(), vals = catValues(cnt);
+  const max = Math.max(10, ...vals), st = niceStep(max), ymax = Math.ceil(max/st)*st;
+  const l = 34, r = 6, t = 16, b = 22, pw = w - l - r, phh = h - t - b;
+  ctx.font = '11px system-ui,sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
+  for(let v = 0; v <= ymax + 1e-9; v += st){
+    const y = t + phh - v/ymax*phh;
+    ctx.strokeStyle = v ? '#e8edf3' : '#94a3b8'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(l, Math.round(y) + .5); ctx.lineTo(w - r, Math.round(y) + .5); ctx.stroke();
+    ctx.fillStyle = '#5f6b7a'; ctx.fillText(String(v), l - 5, y);
+  }
+  ctx.save(); ctx.translate(10, t + phh/2); ctx.rotate(-Math.PI/2); ctx.textAlign = 'center'; ctx.fillText('number of cells', 0, 0); ctx.restore();
+  const n = cats.length, slot = pw/n, bw = Math.min(46, slot*0.68);
+  ctx.textAlign = 'center';
+  cats.forEach((c, k) => {
+    const x = l + slot*k + slot/2, bh = vals[k]/ymax*phh;
+    ctx.fillStyle = c.c; ctx.fillRect(x - bw/2, t + phh - bh, bw, bh);
+    let name = c.n; ctx.font = '11px system-ui,sans-serif';
+    if(ctx.measureText(name).width > slot - 2) name = name.slice(0, 4) + '.';
+    ctx.fillStyle = '#334155'; ctx.textBaseline = 'top'; ctx.fillText(name, x, t + phh + 5);
+    if(showNums){ ctx.font = '700 12px system-ui,sans-serif'; ctx.textBaseline = 'bottom'; ctx.fillStyle = '#1f2a37'; ctx.fillText(String(vals[k]), x, t + phh - bh - 2); }
+  });
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'right'; ctx.font = '600 11.5px system-ui,sans-serif'; ctx.fillStyle = '#334155';
+  ctx.fillText(showNums ? `Total: ${cnt.total} cells` : `Total cells: ${cnt.total}`, w - r - 2, 8);
+}
+function drawGraph(){
+  const {ctx, w, h} = fit(graphCv);
+  ctx.clearRect(0, 0, w, h);
+  const hist = cu.hist, th = cu.t/60;
+  const xmax = Math.max(24, Math.ceil(th/12)*12), xst = niceStep(xmax);
+  const nmax = Math.max(10, hist[hist.length-1][1]), yst = niceStep(nmax), ymax = Math.ceil(nmax/yst)*yst;
+  const l = 38, r = 10, t = 10, b = 30, pw = w - l - r, ph = h - t - b;
+  const X = v => l + v/xmax*pw, Y = v => t + ph - v/ymax*ph;
+  ctx.font = '11px system-ui,sans-serif'; ctx.fillStyle = '#5f6b7a';
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for(let v = 0; v <= ymax + 1e-9; v += yst){ ctx.strokeStyle = v ? '#e8edf3' : '#94a3b8'; ctx.beginPath(); ctx.moveTo(l, Math.round(Y(v)) + .5); ctx.lineTo(w - r, Math.round(Y(v)) + .5); ctx.stroke(); ctx.fillText(v, l - 5, Y(v)); }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for(let v = 0; v <= xmax + 1e-9; v += xst){ ctx.strokeStyle = v ? '#e8edf3' : '#94a3b8'; ctx.beginPath(); ctx.moveTo(Math.round(X(v)) + .5, t); ctx.lineTo(Math.round(X(v)) + .5, t + ph); ctx.stroke(); ctx.fillText(v, X(v), t + ph + 3); }
+  ctx.fillText('time (hours)', l + pw/2, t + ph + 16);
+  ctx.save(); ctx.translate(10, t + ph/2); ctx.rotate(-Math.PI/2); ctx.textBaseline = 'middle'; ctx.fillText('total cells', 0, 0); ctx.restore();
+  ctx.strokeStyle = '#1d6fb8'; ctx.lineWidth = 2.2; ctx.lineJoin = 'round'; ctx.beginPath();
+  hist.forEach(([tm, n], k) => {
+    const x = X(tm/60);
+    if(k === 0) ctx.moveTo(x, Y(n)); else { ctx.lineTo(x, Y(hist[k-1][1])); ctx.lineTo(x, Y(n)); }
+  });
+  ctx.lineTo(X(th), Y(hist[hist.length-1][1])); ctx.stroke();
+  ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.font = '600 11.5px system-ui,sans-serif'; ctx.fillStyle = '#334155';
+  ctx.fillText(`Hour ${th.toFixed(1)}: ${cu.cells.length} cells`, w - r - 4, t + 3);
+}
+function renderTable(){
+  const cats = catList();
+  let html = '<thead><tr><th>Cycle</th><th>Hour</th><th>Total</th>' + cats.map(c => `<th title="${c.n}"><span class="sw" style="background:${c.c}"></span>${c.n.length > 6 && !split ? c.n.slice(0,5) + '.' : c.n}</th>`).join('') + '</tr></thead><tbody>';
+  if(!records.length) html += `<tr><td class="empty" colspan="${3 + cats.length}">No data yet. Pause at the hour you want, then press <b>Record data</b>.</td></tr>`;
+  for(const rec of records){
+    const vals = split ? [...rec.s, ...rec.m.slice(1)] : rec.m;
+    html += `<tr><td>${rec.L} h</td><td>${(rec.t/60).toFixed(1)}</td><td>${rec.total}</td>` + vals.map(v => `<td>${showPct ? (100*v/rec.total).toFixed(1) + '%' : v}</td>`).join('') + '</tr>';
+  }
+  $('tbl').innerHTML = html + '</tbody>';
+}
+
+/* ===== controls ===== */
+function setMsg(t){ const m = $('msg'); if(t){ m.textContent = t; m.hidden = false; } else m.hidden = true; }
+function updClock(){
+  const n = cu.cells.length;
+  $('clock').textContent = `Hour ${(cu.t/60).toFixed(1)} · ${n} cell${n === 1 ? '' : 's'}`;
+}
+function setPlaying(v){
+  playing = v && !cu.full; if(!playing) target = null;
+  $('playBtn').textContent = playing ? '❚❚ Pause' : '▶ Play';
+}
+function afterSteps(splitIds){
+  for(const id of splitIds) if(id === selId) selId = id*2;
+}
+function advance(mins){
+  let n = 0;
+  while(n < mins && !cu.full){ afterSteps(stepMinute(cu)); n++; }
+  if(cu.full){ setPlaying(false); setMsg(`The dish is full (${cu.cells.length} cells). Press Reset to start again.`); }
+}
+function reset(){
+  cu = newCulture(L); selId = 1; acc = 0; setPlaying(false); setMsg('');
+  updClock(); $('stepBtn').disabled = false;
+}
+function setLen(v){
+  v = Math.max(4, Math.min(24, Math.round(+v || 10)));
+  $('lenR').value = v; $('lenN').value = v;
+  if(v !== L){ L = v; const was = cu.t > 0; reset(); if(was) setMsg(`New cycle length (${L} h): the dish has been reset to one cell.`); }
+}
+$('lenR').addEventListener('input', e => setLen(e.target.value));
+$('lenN').addEventListener('change', e => setLen(e.target.value));
+$('playBtn').addEventListener('click', () => { if(cu.full) return; target = null; setPlaying(!playing); if(playing) setMsg(''); });
+$('stepBtn').addEventListener('click', () => { setPlaying(false); setMsg(''); advance(10); updClock(); });
+$('resetBtn').addEventListener('click', reset);
+$('speedSel').addEventListener('change', e => speed = +e.target.value);
+$('toBtn').addEventListener('click', () => {
+  const v = Math.round((+$('toN').value || 0)*60);
+  if(v <= cu.t){ setMsg(`It is already past hour ${(v/60).toFixed(1)}. Press Reset to start over.`); return; }
+  if(cu.full){ return; }
+  setMsg(''); setPlaying(true); target = v;
+});
+$('splitChk').addEventListener('change', e => { split = e.target.checked; renderTable(); lastInfoKey = ''; });
+$('numChk').addEventListener('change', e => showNums = e.target.checked);
+$('pctChk').addEventListener('change', e => { showPct = e.target.checked; renderTable(); });
+$('labChk').addEventListener('change', e => labels = e.target.checked);
+$('recBtn').addEventListener('click', () => {
+  const c = countPhases(cu);
+  const rec = {L, t:cu.t, total:c.total, m:c.m, s:c.s};
+  const i = records.findIndex(r => r.L === L && r.t === cu.t);
+  if(i >= 0) records[i] = rec; else records.push(rec);
+  renderTable();
+  const b = $('recBtn'); b.textContent = 'Recorded ✓'; setTimeout(() => b.textContent = 'Record data', 900);
+});
+$('clearBtn').addEventListener('click', () => { records = []; renderTable(); });
+document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => {
+  tab = b.dataset.tab;
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+  $('paneBar').hidden = tab !== 'bar'; $('paneTable').hidden = tab !== 'table'; $('paneGraph').hidden = tab !== 'graph';
+  $('numWrap').hidden = tab !== 'bar'; $('pctWrap').hidden = tab !== 'table'; $('clearBtn').hidden = tab !== 'table';
+}));
+function setMode(m){
+  mode = m; lastInfoKey = '';
+  document.querySelectorAll('#modeSeg button').forEach(x => x.classList.toggle('on', x.dataset.mode === m));
+  $('guideNav').hidden = m !== 'guide';
+  guideT0 = performance.now();
+}
+document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+$('prevBtn').addEventListener('click', () => { guideI = (guideI + 5) % 6; guideT0 = performance.now(); });
+$('nextBtn').addEventListener('click', () => { guideI = (guideI + 1) % 6; guideT0 = performance.now(); });
+
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(0.1, (now - last)/1000); last = now;
+  if(playing){
+    acc += dt*speed*60;
+    let steps = Math.floor(acc); acc -= steps;
+    if(target !== null && cu.t + steps >= target){ steps = target - cu.t; }
+    advance(Math.min(steps, 3000));
+    if(target !== null && cu.t >= target){ setPlaying(false); acc = 0; }
+    updClock();
+  }
+  relax(cu.cells);
+  drawDish();
+  if(tab === 'bar') drawBar(); else if(tab === 'graph') drawGraph();
+  drawCloseup();
+  requestAnimationFrame(frame);
+}
+renderTable(); updClock();
+for(let i = 0; i < 20; i++) relax(cu.cells);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
