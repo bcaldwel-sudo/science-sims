@@ -57,7 +57,7 @@ ol.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-directio
 @keyframes up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .fr { display: inline-flex; flex-direction: column; align-items: center; font-size: .86em; line-height: 1.1; vertical-align: middle; }
 .fr > span:first-child { border-bottom: 1.5px solid currentColor; padding: 0 3px 1px; } .fr > span:last-child { padding: 1px 3px 0; }
-.cw { color: var(--wave); } .cr { color: var(--ray); } .ca { color: var(--acc); } .cm { color: var(--warm); } b { font-weight: 700; }
+.cg { color: var(--muted); font-size: .92em; } .cw { color: var(--wave); } .cr { color: var(--ray); } .ca { color: var(--acc); } .cm { color: var(--warm); } b { font-weight: 700; }
 .nav { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
 .nav button { font: inherit; font-weight: 700; font-size: 15px; padding: 9px; border-radius: 10px; cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
 .nav button.go { background: var(--acc); border-color: var(--acc); color: var(--stage); }
@@ -407,17 +407,17 @@ svg text { font-family: var(--body); fill: var(--ink); }
     { t: "Longitudinal waves", c: "In a longitudinal wave, like sound, the medium moves back and forth along the direction of travel.",
       m: [`Medium vibrates <b>parallel</b> to the direction of travel`, `<b>Compression</b>: particles close together`, `<b>Rarefaction</b>: particles spread apart`, `<b><i>λ</i></b>: compression to compression`] },
     { t: "The wave equation v = fλ", c: "In one period a crest moves one wavelength. The source sets the frequency.",
-      m: [`<b><i>v</i> = <i>f</i><i>λ</i></b> for every wave`, `Ex 1: <i>λ</i> = ${fr("<i>v</i>", "<i>f</i>")} = ${fr("3.00×10⁸ m/s", "5.45×10¹⁴ Hz")} = <b>5.50×10⁻⁷ m</b>`, `Ex 2: <i>v</i> = (512 Hz)(0.680 m) = <b>348 m/s</b>`] },
+      m: [`<b><i>v</i> = <i>f</i><i>λ</i></b> for every wave`, `<span class="cg">Ex 1: green light in air, <i>f</i> = 5.45×10¹⁴ Hz, <i>v</i> = <i>c</i> = 3.00×10⁸ m/s. Find <i>λ</i>.</span><br><i>λ</i> = ${fr("<i>v</i>", "<i>f</i>")} = ${fr("3.00×10⁸ m/s", "5.45×10¹⁴ Hz")} = <b>5.50×10⁻⁷ m</b>`, `<span class="cg">Ex 2: sound, <i>λ</i> = 0.680 m, <i>f</i> = 512 Hz. Find <i>v</i>.</span><br><i>v</i> = (512 Hz)(0.680 m) = <b>348 m/s</b>`] },
     { t: "Index of refraction n = c/v", c: "Light is slower in water and glass. A larger n means slower light.",
-      m: [`<b><i>n</i> = ${fr("<i>c</i>", "<i>v</i>")}</b>, <i>c</i> = 3.00×10⁸ m/s`, `Ex 4: <i>v</i> = ${fr("<i>c</i>", "<i>n</i>")} = ${fr("3.00×10⁸ m/s", "1.33")} = <b>2.26×10⁸ m/s</b>`, `<i>n</i> has no units`] },
+      m: [`<b><i>n</i> = ${fr("<i>c</i>", "<i>v</i>")}</b>`, `<span class="cg">Ex 4: water, <i>n</i> = 1.33, <i>c</i> = 3.00×10⁸ m/s. Find <i>v</i>.</span><br><i>v</i> = ${fr("<i>c</i>", "<i>n</i>")} = ${fr("3.00×10⁸ m/s", "1.33")} = <b>2.26×10⁸ m/s</b>`, `<i>n</i> has no units`] },
     { t: "Refraction: glass into water", c: "The ray changes direction because its speed changes. Angles are measured from the normal.",
-      m: [`<b><i>n</i>₁ sin <i>θ</i>₁ = <i>n</i>₂ sin <i>θ</i>₂</b>`, `sin <i>θ</i>₂ = ${fr("(1.50)(sin 30.0°)", "1.33")} = 0.564`, `<i>θ</i>₂ = sin⁻¹(0.564) = <b>34.3°</b>`, `Faster in water, so it bends away from the normal`] },
+      m: [`<b><i>n</i>₁ sin <i>θ</i>₁ = <i>n</i>₂ sin <i>θ</i>₂</b>`, `<span class="cg">Ex 3: glass <i>n</i>₁ = 1.50 into water <i>n</i>₂ = 1.33, <i>θ</i>₁ = 30.0°. Find <i>θ</i>₂.</span>`, `sin <i>θ</i>₂ = ${fr("(1.50)(sin 30.0°)", "1.33")} = 0.564`, `<i>θ</i>₂ = sin⁻¹(0.564) = <b>34.3°</b>`, ] },
     { t: "Toward or away from the normal", c: "Slowing down bends the ray toward the normal. Speeding up bends it away.",
       m: [`Into larger <i>n</i> (slower): <b class="ca">toward</b> the normal`, `Into smaller <i>n</i> (faster): <b class="cm">away from</b> the normal`, `Along the normal (<i>θ</i>₁ = 0°): no bend`] },
     { t: "Wavefronts and rays", c: "Water waves slow down in shallow water. The wavefronts crowd together and the ray bends toward the normal.",
       m: [`<b>Wavefront</b>: a line along one crest`, `<b>Ray</b>: direction of travel, perpendicular to the wavefronts`, `Shallower: slower, <i>f</i> stays the same, so <i>λ</i> is shorter`] },
     { t: "One ratio for every wave", c: "One ratio links n, the angles, the speeds and the wavelengths.",
-      m: [`Ex 5: <i>λ</i>₁ = ${fr("<i>v</i>₁", "<i>f</i>")} = ${fr("38.0 cm/s", "10.0 Hz")} = <b>3.80 cm</b>`, `<i>λ</i>₂ = ${fr("28.0 cm/s", "10.0 Hz")} = <b>2.80 cm</b>`, `sin <i>θ</i>₂ = ${fr("(sin 30.0°)(28.0 cm/s)", "38.0 cm/s")} = 0.368`, `<i>θ</i>₂ = sin⁻¹(0.368) = <b>21.6°</b>`] },
+      m: [`<span class="cg">Ex 5: <i>f</i> = 10.0 Hz, <i>v</i>₁ = 38.0 cm/s, <i>v</i>₂ = 28.0 cm/s, <i>θ</i>₁ = 30.0°. Find <i>λ</i>₁, <i>λ</i>₂, <i>θ</i>₂.</span>`, `<i>λ</i>₁ = ${fr("<i>v</i>₁", "<i>f</i>")} = ${fr("38.0 cm/s", "10.0 Hz")} = <b>3.80 cm</b>`, `<i>λ</i>₂ = ${fr("28.0 cm/s", "10.0 Hz")} = <b>2.80 cm</b>`, `sin <i>θ</i>₂ = ${fr("(sin 30.0°)(28.0 cm/s)", "38.0 cm/s")} = 0.368`, `<i>θ</i>₂ = sin⁻¹(0.368) = <b>21.6°</b>`] },
     { t: "Dispersion in a prism", c: "Each colour has its own n in glass. Violet bends the most and red bends the least.",
       m: [`White light is a mix of all colours`, `Violet slows the most: largest <i>n</i>, bends most`, `Red: smallest <i>n</i>, bends least`, `<b>Dispersion</b>: white light spreads into colours (prisms, rainbows)`] },
     { t: "Mirages", c: "Hot air near the road bends light from the sky upward. You see the sky on the road, and it looks like water.",
