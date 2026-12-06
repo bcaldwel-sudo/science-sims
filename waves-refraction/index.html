@@ -381,8 +381,12 @@ svg text { font-family: var(--body); fill: var(--ink); }
       return s;
     } },
     // 11 interference of pulses
-    { still: 2.75, draw(t) {
-      const xa = 90, xb = 870, cx = 480, u = (t % 5.5) / 5.5, p = u + (.45 / TAU) * Math.sin(TAU * u), D = (xb - xa) / 2 + 70;
+    { still: 4.4, draw(t) {
+      // approach (slowing down), pause while the pulses overlap, then carry on
+      const IN = 3.0, HOLD = 3.4, OUT = 3.0, REST = .8, c = t % (IN + HOLD + OUT + REST);
+      const p = c < IN ? .5 * (1 - (1 - c / IN) ** 2) : c < IN + HOLD ? .5 : .5 + .5 * clamp01((c - IN - HOLD) / OUT) ** 2;
+      const hi = c < IN ? 0 : c < IN + HOLD ? Math.min(clamp01((c - IN) / .4), clamp01((IN + HOLD - c) / .3)) : 0;
+      const xa = 90, xb = 870, cx = 480, D = (xb - xa) / 2 + 70;
       const x1 = cx - D + 2 * D * p, x2 = cx + D - 2 * D * p, g = (x, c) => Math.exp(-(((x - c) / 30) ** 2));
       let s = "";
       [[290, 1, "Constructive: crest meets crest", "ta"], [462, -1, "Destructive: crest meets trough", "th"]].forEach(([y, sg, lab, cls]) => {
@@ -392,6 +396,19 @@ svg text { font-family: var(--body); fill: var(--ink); }
         s += path(p1, "var(--wave)", 2.5, 'stroke-dasharray="7 5"') + path(p2, "var(--acc)", 2.5, 'stroke-dasharray="7 5"');
         s += path(sum, "var(--ink)", 4.5);
         s += txt(xa, sg < 0 ? y - 92 : y - 120, lab, cls, 21, "start");
+        if (hi > 0) {
+          s += `<g opacity="${hi.toFixed(2)}">`;
+          if (sg > 0) {
+            s += path(sum.filter(q => Math.abs(q[0] - cx) < 80), "var(--acc)", 7);
+            s += dbl(cx - 70, y, cx - 70, y - A, "var(--wave)", 2, 10) + txt(cx - 82, y - A / 2 + 7, it("A"), "tw", 22, "end");
+            s += line(cx - 80, y - A, cx - 30, y - A, "var(--wave)", 1.5, 'stroke-dasharray="4 4"');
+            s += dbl(cx + 70, y, cx + 70, y - 2 * A, "var(--acc)", 2.5, 11) + txt(cx + 84, y - A + 7, `2${it("A")}: amplitude doubles`, "ta", 22, "start");
+          } else {
+            s += line(cx - 90, y, cx + 90, y, "var(--warm)", 7);
+            s += txt(cx + 100, y + 40, "amplitude 0: they cancel", "th", 22, "start");
+          }
+          s += `</g>`;
+        }
       });
       s += `<g transform="translate(600 140)">${line(0, 0, 34, 0, "var(--wave)", 2.5, 'stroke-dasharray="7 5"')}${txt(42, 6, "pulse 1", "tm", 16, "start")}
         ${line(120, 0, 154, 0, "var(--acc)", 2.5, 'stroke-dasharray="7 5"')}${txt(162, 6, "pulse 2", "tm", 16, "start")}
