@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Polarization and Electromagnetic Waves</title>
+<meta name="description" content="Step-by-step walkthrough: electromagnetic waves and the spectrum, c = fλ, the oscillating dipole antenna, polarizing filters, glare and sunglasses, and stressed plastic (SPH4U 4.5).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Same layout as Waves, Refraction and Dispersion (4.1): one screen, big animated picture on the left, steps + small math card on the right.
+   Dark board for the projector, light whiteboard look one click away. */
+:root {
+  --stage: #0d1822; --stage-grid: #15253a; --rail: #111f2b; --card: #172a3a; --ink: #eef4f8; --muted: #8ba3b8;
+  --line: #2a4256; --wave: #7cc7ff; --ray: #ffd166; --acc: #6ee7a0; --warm: #ff7a59; --med: rgba(124, 199, 255, .10); --med2: rgba(124, 199, 255, .20);
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+:root[data-look="light"] {
+  --stage: #f7f8f4; --stage-grid: #e7eae2; --rail: #ffffff; --card: #f0f3ec; --ink: #17212b; --muted: #5c6873;
+  --line: #d3d9cf; --wave: #1a5fc8; --ray: #a86f00; --acc: #12804b; --warm: #d0452a; --med: rgba(26, 95, 200, .07); --med2: rgba(26, 95, 200, .15);
+  color-scheme: light;
+}
+html, body { height: 100%; }
+body { margin: 0; background: var(--rail); color: var(--ink); font-family: var(--body); overflow: hidden;
+  padding-left: max(0px, env(safe-area-inset-left, 0px)); padding-right: max(0px, env(safe-area-inset-right, 0px)); }
+* { box-sizing: border-box; }
+.app { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) clamp(270px, 25vw, 360px); }
+
+.stage { position: relative; background: var(--stage); min-width: 0; min-height: 0; overflow: hidden; }
+.stage svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.title { position: absolute; left: 22px; top: 16px; font-family: var(--display); font-weight: 700; font-size: clamp(18px, 2.2vw, 30px); letter-spacing: -0.01em; pointer-events: none; }
+.title span { display: block; font-family: var(--body); font-weight: 400; font-size: 0.5em; color: var(--muted); letter-spacing: 0; margin-top: 2px; }
+.caption { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: max-content; max-width: 88%; text-align: center;
+  font-family: var(--display); font-weight: 700; font-size: clamp(16px, 1.85vw, 26px); padding: 9px 20px; border-radius: 14px;
+  background: color-mix(in srgb, var(--stage) 82%, transparent); border: 1px solid var(--line); text-wrap: balance; }
+
+.rail { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); padding: 12px 12px max(12px, env(safe-area-inset-bottom, 0px)); gap: 8px; }
+.railhead { display: flex; justify-content: space-between; align-items: center; }
+.railhead b { font-family: var(--display); font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.look { font: inherit; font-size: 12px; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+ol.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; overflow: auto; min-height: 0; flex: 1; counter-reset: s; }
+.steps button { width: 100%; text-align: left; font: inherit; font-size: clamp(13px, 1.05vw, 16px); color: var(--muted); background: none; border: 1px solid transparent;
+  border-radius: 9px; padding: 5px 8px 5px 36px; cursor: pointer; position: relative; line-height: 1.2; }
+.steps button::before { counter-increment: s; content: counter(s); position: absolute; left: 8px; top: 50%; transform: translateY(-50%);
+  width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+.steps button.done { color: var(--ink); }
+.steps button.done::before { background: var(--line); border-color: var(--line); color: var(--ink); }
+.steps button.on { color: var(--ink); background: var(--card); border-color: var(--line); font-weight: 700; }
+.steps button.on::before { background: var(--acc); border-color: var(--acc); color: var(--stage); }
+.math { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; min-height: 92px; font-variant-numeric: tabular-nums; }
+.math h3 { margin: 0 0 4px; font-family: var(--display); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.math .l { font-size: clamp(13px, 1.08vw, 16px); line-height: 1.5; display: block; opacity: 0; animation: up .45s ease-out forwards; }
+.math .l + .l { margin-top: 2px; }
+.math .l:nth-child(2) { animation-delay: .3s; } .math .l:nth-child(3) { animation-delay: .6s; } .math .l:nth-child(4) { animation-delay: .9s; } .math .l:nth-child(5) { animation-delay: 1.2s; }
+@keyframes up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.fr { display: inline-flex; flex-direction: column; align-items: center; font-size: .86em; line-height: 1.1; vertical-align: middle; }
+.fr > span:first-child { border-bottom: 1.5px solid currentColor; padding: 0 3px 1px; } .fr > span:last-child { padding: 1px 3px 0; }
+.cg { color: var(--muted); font-size: .92em; } .cw { color: var(--wave); } .cr { color: var(--ray); } .ca { color: var(--acc); } .cm { color: var(--warm); } b { font-weight: 700; }
+.nav { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+.nav button { font: inherit; font-weight: 700; font-size: 15px; padding: 9px; border-radius: 10px; cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.nav button.go { background: var(--acc); border-color: var(--acc); color: var(--stage); }
+.nav button:disabled { opacity: .4; cursor: default; }
+.keys { font-size: 11.5px; color: var(--muted); text-align: center; margin: -2px 0 0; }
+button:focus-visible { outline: 3px solid var(--ray); outline-offset: 2px; }
+@media (max-height: 700px) { .keys { display: none; } .steps button { padding-top: 4px; padding-bottom: 4px; } }
+
+svg text { font-family: var(--body); fill: var(--ink); }
+.grid path { stroke: var(--stage-grid); stroke-width: 1; fill: none; }
+.lbl { font-weight: 700; paint-order: stroke; stroke: var(--stage); stroke-width: 6px; stroke-linejoin: round; }
+.tm { fill: var(--muted); } .tw { fill: var(--wave); } .tr { fill: var(--ray); } .ta { fill: var(--acc); } .th { fill: var(--warm); }
+@media (max-width: 760px) {
+  body { overflow: auto; }
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: 62vh auto; height: auto; }
+  .rail { border-left: 0; border-top: 1px solid var(--line); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  ol.steps { flex: none; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="stage" id="stage" data-step="1">
+    <svg id="svg" viewBox="0 60 960 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Animated diagram"></svg>
+    <div class="title">Polarization and EM Waves<span>SPH4U 4.5</span></div>
+    <div class="caption" id="caption"></div>
+  </section>
+  <aside class="rail">
+    <div class="railhead"><b>Steps</b><button class="look" id="look" type="button">Light board</button></div>
+    <ol class="steps" id="steps"></ol>
+    <div class="math"><h3>The math</h3><div id="math"></div></div>
+    <div class="nav"><button id="back" type="button">Back</button><button id="next" type="button" class="go">Next</button></div>
+    <p class="keys">Arrow keys or space also work</p>
+  </aside>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const svg = $("svg");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const TAU = Math.PI * 2, rad = d => d * Math.PI / 180;
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const ease = u => u * u * (3 - 2 * u);
+
+  // ---------- drawing helpers (all in viewBox units)
+  const sub = (m, s, rest = "") => `${m}<tspan dy="6" font-size="70%">${s}</tspan><tspan dy="-6">${rest}</tspan>`;
+  const it = s => `<tspan font-style="italic">${s}</tspan>`;
+  const txt = (x, y, s, cls = "", size = 20, anchor = "middle", extra = "") =>
+    `<text class="lbl ${cls}" x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}" ${extra}>${s}</text>`;
+  const line = (x1, y1, x2, y2, col, w = 2, extra = "") =>
+    `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="${w}" stroke-linecap="round" ${extra}/>`;
+  function arrow(x1, y1, x2, y2, col, w = 4, h = 15) {
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return "";
+    const ux = (x2 - x1) / L, uy = (y2 - y1) / L, back = Math.min(h, L);
+    const ang = Math.atan2(uy, ux) * 180 / Math.PI;
+    return `<g>${line(x1, y1, x2 - ux * back * .8, y2 - uy * back * .8, col, w)}
+      <polygon points="0,0 ${-h},${-h * .42} ${-h},${h * .42}" fill="${col}" transform="translate(${x2.toFixed(1)} ${y2.toFixed(1)}) rotate(${ang.toFixed(1)})"/></g>`;
+  }
+  const dbl = (x1, y1, x2, y2, col, w = 2, h = 11) => arrow((x1 + x2) / 2, (y1 + y2) / 2, x1, y1, col, w, h) + arrow((x1 + x2) / 2, (y1 + y2) / 2, x2, y2, col, w, h);
+  const head = (x, y, ang, col, h = 15) => `<polygon points="0,0 ${-h},${-h * .42} ${-h},${h * .42}" fill="${col}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${ang.toFixed(1)})"/>`;
+  function grid() { let d = ""; for (let x = -200; x <= 1200; x += 40) d += `M${x} -200V900`; for (let y = -200; y <= 900; y += 40) d += `M-200 ${y}H1200`; return `<g class="grid"><path d="${d}"/></g>`; }
+  const path = (pts, col, w = 3, extra = "") => `<path d="${pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join("")}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${extra}/>`;
+  // angle arc around P from direction a1 to a2 (screen angles in degrees, measured from +x, y down)
+  function arc(P, r, a1, a2, col = "var(--ink)") {
+    const p1 = [P[0] + r * Math.cos(rad(a1)), P[1] + r * Math.sin(rad(a1))], p2 = [P[0] + r * Math.cos(rad(a2)), P[1] + r * Math.sin(rad(a2))];
+    return `<path d="M${p1[0].toFixed(1)} ${p1[1].toFixed(1)} A${r} ${r} 0 0 ${a2 > a1 ? 1 : 0} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}" fill="none" stroke="${col}" stroke-width="2"/>`;
+  }
+  // a point travelling along a polyline: returns the part drawn so far and the head position
+  function along(pts, f) {
+    const seg = []; let tot = 0;
+    for (let i = 1; i < pts.length; i++) { const L = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(L); tot += L; }
+    let want = tot * clamp01(f); const out = [pts[0]];
+    for (let i = 0; i < seg.length; i++) {
+      if (want >= seg[i]) { out.push(pts[i + 1]); want -= seg[i]; continue; }
+      const k = want / seg[i]; out.push([pts[i][0] + k * (pts[i + 1][0] - pts[i][0]), pts[i][1] + k * (pts[i + 1][1] - pts[i][1])]); break;
+    }
+    return out;
+  }
+
+  // ---------- a transverse wave: y = y0 - A sin(2π(x - x0)/λ - 2π·ph)
+  function sine(x0, x1, y0, A, lam, ph) { const p = []; for (let x = x0; x <= x1 + .1; x += 3) p.push([x, y0 - A * Math.sin(TAU * ((x - x0) / lam - ph))]); return p; }
+  const firstAt = (xa, x0, lam, off) => xa + (((x0 + lam * off - xa) % lam) + lam) % lam;
+
+  // ---------- 3D look: a plane perpendicular to the beam. y = up, z = in and out of the screen (drawn down-left)
+  const Z = [-0.5, 0.36];
+  const P3 = (cx, cy, y, z) => [cx + Z[0] * z, cy - y + Z[1] * z];
+  const pts = a => a.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+  let uid = 0;
+  // a polarizing filter seen from the side, transmission axis at phi degrees from vertical
+  function filt(cx, cy, h, w, phi, opts = {}) {
+    const id = "f" + (uid++), c = [P3(cx, cy, h, -w), P3(cx, cy, h, w), P3(cx, cy, -h, w), P3(cx, cy, -h, -w)];
+    const u = [Math.cos(rad(phi)), Math.sin(rad(phi))], n = [-u[1], u[0]], sp = opts.sp || 16, L = 3 * Math.max(h, w);
+    let s = `<defs><clipPath id="${id}"><polygon points="${pts(c)}"/></clipPath></defs>`;
+    s += `<polygon points="${pts(c)}" fill="var(--card)" fill-opacity=".82" stroke="${opts.hi ? "var(--acc)" : "var(--ink)"}" stroke-width="${opts.hi ? 3.5 : 2}"/>`;
+    s += `<g clip-path="url(#${id})">`;
+    for (let k = -14; k <= 14; k++) {
+      const o = [k * sp * n[0], k * sp * n[1]];
+      const a = P3(cx, cy, o[0] - L * u[0], o[1] - L * u[1]), b = P3(cx, cy, o[0] + L * u[0], o[1] + L * u[1]);
+      s += line(a[0], a[1], b[0], b[1], opts.hi ? "var(--acc)" : "var(--muted)", 1.6);
+    }
+    return s + "</g>";
+  }
+  // E-field double arrow in the plane at (cx, cy), at angle ang from vertical, half-length L
+  function evec(cx, cy, ang, L, col = "var(--wave)", w = 3, h = 12) {
+    if (L < 3) return "";
+    const d = [L * Math.cos(rad(ang)), L * Math.sin(rad(ang))], a = P3(cx, cy, -d[0], -d[1]), b = P3(cx, cy, d[0], d[1]);
+    return dbl(a[0], a[1], b[0], b[1], col, w, h);
+  }
+  // unpolarized light: E in many directions, changing all the time
+  function star(cx, cy, L, seed) {
+    let s = ""; const r = k => { const x = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+    for (let k = 0; k < 4; k++) s += evec(cx, cy, k * 45 + r(k) * 40, L * (.75 + .25 * r(k + 9)), "var(--wave)", 2.6, 10);
+    return s;
+  }
+  const brightOp = I => I <= .001 ? 0 : .15 + .85 * Math.pow(I, .6);
+  function beam(x1, x2, y, I, w = 8) {
+    if (I <= .001) return line(x1, y, x2, y, "var(--muted)", 2, 'stroke-dasharray="6 8"');
+    return line(x1, y, x2, y, "var(--ray)", w, `opacity="${brightOp(I).toFixed(2)}"`);
+  }
+  function meter(x, yb, h, I, label, cls = "tm") {
+    return `<rect x="${x - 12}" y="${yb - h}" width="24" height="${h}" rx="4" fill="none" stroke="var(--line)" stroke-width="2"/>` +
+      `<rect x="${x - 9}" y="${(yb - 3 - (h - 6) * I).toFixed(1)}" width="18" height="${((h - 6) * I).toFixed(1)}" rx="2" fill="var(--ray)"/>` +
+      txt(x, yb + 24, label, cls, 16);
+  }
+  // timeline with pauses: segs = [[seconds, from, to], ...], loops
+  function seq(t, segs) {
+    const tot = segs.reduce((a, s) => a + s[0], 0); let c = ((t % tot) + tot) % tot;
+    for (let i = 0; i < segs.length; i++) { const [d, a, b] = segs[i];
+      if (c <= d) { const u = clamp01(c / d); return { v: a + (b - a) * ease(u), i, u, hold: a === b }; } c -= d; }
+    const l = segs[segs.length - 1]; return { v: l[2], i: segs.length - 1, u: 1, hold: true };
+  }
+  const fade = (u, a = .12, b = .12) => Math.min(clamp01(u / a), clamp01((1 - u) / b));
+  const badge = (x, y, s, cls, op = 1, anchor = "middle") => `<g opacity="${op.toFixed(2)}">${txt(x, y, s, cls, 22, anchor)}</g>`;
+  const sup = s => `<tspan dy="-9" font-size="68%">${s}</tspan><tspan dy="9"></tspan>`;
+  const mast = (x, yb, H, W = 36) => {
+    let s = line(x - W / 2, yb, x, yb - H, "var(--ink)", 2.5) + line(x + W / 2, yb, x, yb - H, "var(--ink)", 2.5);
+    for (let k = 1; k < 7; k++) { const y = yb - H * k / 7, hw = W / 2 * (1 - k / 7), y2 = yb - H * (k + 1) / 7, hw2 = W / 2 * (1 - (k + 1) / 7);
+      s += line(x - hw, y, x + hw2, y2, "var(--muted)", 1.4) + line(x + hw, y, x - hw2, y2, "var(--muted)", 1.4) + line(x - hw, y, x + hw, y, "var(--muted)", 1.4); }
+    return s + line(x, yb - H, x, yb - H - 26, "var(--ink)", 3) + `<circle cx="${x}" cy="${yb - H - 28}" r="4" fill="var(--warm)"/>`;
+  };
+  const eye = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-26 0Q0 -20 26 0Q0 20 -26 0Z" fill="none" stroke="var(--ink)" stroke-width="2.2"/><circle r="8" fill="var(--ink)"/></g>`;
+  const sunIcon = (x, y, r = 30) => { let s = `<circle cx="${x}" cy="${y}" r="${r}" fill="var(--ray)" opacity=".9"/>`;
+    for (let k = 0; k < 12; k++) { const a = k * 30; s += line(x + (r + 8) * Math.cos(rad(a)), y + (r + 8) * Math.sin(rad(a)), x + (r + 20) * Math.cos(rad(a)), y + (r + 20) * Math.sin(rad(a)), "var(--ray)", 3); }
+    return s; };
+  const bulb = (x, y) => `<circle cx="${x}" cy="${y}" r="22" fill="var(--ray)" opacity=".9"/><circle cx="${x}" cy="${y}" r="30" fill="none" stroke="var(--ray)" stroke-width="2" opacity=".5"/>`;
+
+  // ---------- spectrum mapping (log scale, 10^4 m on the left to 10^-14 m on the right)
+  const SX = L => 80 + (4 - L) / 18 * 800;
+  const VIS = [Math.log10(7e-7), Math.log10(4e-7)];
+  const BANDS = [["radio", 4, 0], ["microwaves", 0, -3], ["infrared", -3, VIS[0]], ["", VIS[0], VIS[1]], ["UV", VIS[1], -8], ["X-rays", -8, -11], ["gamma rays", -11, -14]];
+  const bandOf = L => BANDS.find(b => L <= b[1] && L >= b[2]) || BANDS[6];
+  const rainbow = (id, x1, x2) => `<defs><linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="#e8322a"/><stop offset=".2" stop-color="#ff8c2a"/><stop offset=".38" stop-color="#ffe03a"/><stop offset=".55" stop-color="#3cc85a"/><stop offset=".75" stop-color="#2f7dff"/><stop offset="1" stop-color="#8a3cff"/></linearGradient></defs>`;
+
+  // ---------- photoelastic picture of a loaded plastic bar between crossed filters
+  const peCache = new Map();
+  function photoelastic(load) {
+    const key = Math.round(load * 60); if (peCache.has(key)) return peCache.get(key);
+    const W = 310, H = 80, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const g = cv.getContext("2d"), im = g.createImageData(W, H), Lf = key / 60;
+    const lam = [620, 540, 460];
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const u = (i + .5) / W, v = .5 - (j + .5) / H; // v up, -.5..+.5
+      const M = Math.max(0, Math.min(u - .08, .92 - u)) / .42;
+      const rTop = Math.hypot((u - .5) * 3.9, v - .5), r1 = Math.hypot((u - .08) * 3.9, v + .5), r2 = Math.hypot((u - .92) * 3.9, v + .5);
+      const d = Lf * (2300 * M * 2 * Math.abs(v) + 1100 * (.05 / (rTop + .05)) + 600 * (.05 / (r1 + .05) + .05 / (r2 + .05)));
+      const o = (j * W + i) * 4;
+      for (let c = 0; c < 3; c++) { const s = Math.sin(Math.PI * d / lam[c]); im.data[o + c] = Math.round(255 * Math.pow(s * s, .8) * .95 + 6); }
+      im.data[o + 3] = 255;
+    }
+    g.putImageData(im, 0, 0); const url = cv.toDataURL(); peCache.set(key, url); return url;
+  }
+
+  // ---------- scenes
+  const scenes = [
+    // 1 the EM wave: E up and down, B in and out, travelling at c
+    { still: 1.1, draw(t) {
+      const x0 = 120, x1 = 790, y0 = 320, A = 100, lam = 300, ph = .16 * t;
+      const E = x => A * Math.sin(TAU * ((x - x0) / lam - ph));
+      let s = "", hb = "", he = "";
+      for (let x = x0; x <= x1; x += 15) { const e = E(x), b = P3(x, y0, 0, e);
+        hb += line(x, y0, b[0], b[1], "var(--warm)", 1.3, 'opacity=".55"'); he += line(x, y0, x, y0 - e, "var(--wave)", 1.3, 'opacity=".6"'); }
+      const Bc = [], Ec = []; for (let x = x0; x <= x1 + .1; x += 3) { Bc.push(P3(x, y0, 0, E(x))); Ec.push([x, y0 - E(x)]); }
+      s += hb + path(Bc, "var(--warm)", 4, 'stroke-dasharray="10 6"');
+      s += arrow(80, y0, 890, y0, "var(--ink)", 2.5, 16) + txt(890, y0 + 34, `travels at ${it("c")}`, "", 20, "end");
+      s += he + path(Ec, "var(--wave)", 5);
+      const xc = firstAt(x0 + 40, x0, lam, .25 + ph);
+      if (xc + lam < x1) { const yb = y0 - A - 34;
+        s += line(xc, y0 - A - 8, xc, yb - 6, "var(--muted)", 1.5, 'stroke-dasharray="3 4"') + line(xc + lam, y0 - A - 8, xc + lam, yb - 6, "var(--muted)", 1.5, 'stroke-dasharray="3 4"');
+        s += dbl(xc + 2, yb, xc + lam - 2, yb, "var(--ink)", 2.2) + txt(xc + lam / 2, yb - 12, `wavelength ${it("λ")}`, "", 20); }
+      // legend
+      s += `<g transform="translate(560 120)">${line(0, 0, 40, 0, "var(--wave)", 5)}${txt(52, 7, `electric field ${it("E")} (up and down)`, "tw", 19, "start")}
+        ${line(0, 32, 40, 32, "var(--warm)", 4, 'stroke-dasharray="10 6"')}${txt(52, 39, `magnetic field ${it("B")} (in and out)`, "th", 19, "start")}</g>`;
+      // axes: all three perpendicular
+      const o = [150, 480], zb = P3(o[0], o[1], 0, 60);
+      s += arrow(o[0], o[1], o[0], o[1] - 60, "var(--wave)", 3, 12) + txt(o[0] + 10, o[1] - 60, it("E"), "tw", 20, "start");
+      s += arrow(o[0], o[1], zb[0], zb[1], "var(--warm)", 3, 12) + txt(zb[0] - 8, zb[1] + 4, it("B"), "th", 20, "end");
+      s += arrow(o[0], o[1], o[0] + 80, o[1], "var(--ink)", 3, 12) + txt(o[0] + 90, o[1] + 6, "travel", "", 18, "start");
+      s += txt(o[0] - 30, o[1] + 40, "all three perpendicular", "tm", 17, "start");
+      return s;
+    } },
+    // 2 the electromagnetic spectrum
+    { still: 5, draw(t) {
+      const q = seq(t, [[.6, 3.6, 3.6], [4, 3.6, -6.28], [3.2, -6.28, -6.28], [4, -6.28, -13.6], [1.4, -13.6, -13.6]]);
+      const L = q.v, onVis = q.i === 2, hv = onVis ? fade(q.u) : 0;
+      let s = rainbow("rb", 0, 1);
+      s += txt(80, 176, "longer wavelength, lower frequency", "", 18, "start") + txt(880, 176, "shorter wavelength, higher frequency", "", 18, "end");
+      s += arrow(420, 170, 540, 170, "var(--ink)", 2.5, 13);
+      BANDS.forEach(([n, a, b], k) => { const xa = SX(a), xb = SX(b);
+        s += `<rect x="${xa.toFixed(1)}" y="205" width="${(xb - xa).toFixed(1)}" height="56" fill="${n ? (k % 2 ? "var(--med2)" : "var(--med)") : "url(#rb)"}" stroke="var(--line)" stroke-width="1.5"/>`;
+        if (n) s += txt((xa + xb) / 2, 240, n, n === "microwaves" ? "" : "", n === "microwaves" ? 16 : 18); });
+      s += `<rect x="80" y="205" width="800" height="56" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+      [3, 0, -3, -6, -9, -12].forEach(e => { const x = SX(e); s += line(x, 261, x, 271, "var(--ink)", 2) + txt(x, 294, `10${sup(e < 0 ? "−" + (-e) : e)}`, "", 18); });
+      s += txt(880, 294, `${it("λ")} (m)`, "tm", 17, "end");
+      // visible zoom
+      const v1 = SX(VIS[0]), v2 = SX(VIS[1]), zx1 = 330, zx2 = 630, zy = 470;
+      s += `<g opacity="${(.4 + .6 * hv).toFixed(2)}">${line(v1, 261, zx1, zy, "var(--muted)", 1.5)}${line(v2, 261, zx2, zy, "var(--muted)", 1.5)}
+        <rect x="${zx1}" y="${zy}" width="${zx2 - zx1}" height="46" fill="url(#rb)" stroke="var(--ink)" stroke-width="${1.5 + 2 * hv}"/>
+        ${txt(zx1 - 12, zy + 30, "red 700 nm", "", 19, "end")}${txt(zx2 + 12, zy + 30, "violet 400 nm", "", 19, "start")}
+        ${txt((zx1 + zx2) / 2, zy + 76, "visible light: a tiny part of the spectrum", "", 19)}</g>`;
+      // sample wave whose wavelength shrinks (not to scale)
+      const lp = 5 * Math.pow(360 / 5, (L + 13.6) / 17.2), yw = 380;
+      const wv = []; for (let x = 140; x <= 820; x += Math.min(3, lp / 8)) wv.push([x, yw - 32 * Math.sin(TAU * (x - 140) / lp)]);
+      s += path(wv, onVis ? "var(--acc)" : "var(--wave)", 3);
+      s += txt(140, 334, "the same kind of wave, shrinking (not to scale)", "tm", 16, "start");
+      const xm = SX(L), bn = bandOf(L)[0] || "visible light";
+      s += line(xm, 192, xm, 274, "var(--acc)", 3.5) + head(xm, 204, 90, "var(--acc)", 14);
+      s += txt(Math.max(150, Math.min(810, xm)), 147, bn, "ta", 22);
+      return s;
+    } },
+    // 3 Example 1: c = f lambda for an FM radio wave
+    { still: 1, draw(t) {
+      const x0 = 170, x1 = 860, y0 = 330, A = 70, lam = 240, ph = .35 * t;
+      let s = line(60, 520, 900, 520, "var(--ink)", 2) + mast(120, 520, 300, 40);
+      s += line(x0, y0, x1, y0, "var(--muted)", 1.5, 'stroke-dasharray="8 7"');
+      s += path(sine(x0, x1, y0, A, lam, ph), "var(--wave)", 5);
+      const xc = firstAt(x0 + 280, x0, lam, .25 + ph), yb = y0 - A - 36;
+      if (xc + lam < x1) { s += line(xc, y0 - A - 8, xc, yb - 6, "var(--muted)", 1.5, 'stroke-dasharray="3 4"') + line(xc + lam, y0 - A - 8, xc + lam, yb - 6, "var(--muted)", 1.5, 'stroke-dasharray="3 4"');
+        s += dbl(xc + 2, yb, xc + lam - 2, yb, "var(--ink)", 2.2) + txt(xc + lam / 2, yb - 12, `${it("λ")} = 3.00 m`, "ta", 22); }
+      s += txt(150, 196, `${it("f")} = 9.99 × 10${sup("7")} Hz`, "", 20, "start") + txt(150, 220, "(99.9 MHz FM station)", "tm", 17, "start");
+      s += arrow(600, 450, 760, 450, "var(--ray)", 3, 14) + txt(600, 438, `${it("c")} = 3.00 × 10${sup("8")} m/s`, "tr", 20, "start");
+      // scale bar 1 m = 80 px
+      const sx = 560; s += line(sx, 492, sx + 240, 492, "var(--ink)", 2);
+      [0, 1, 2, 3].forEach(k => { s += line(sx + 80 * k, 484, sx + 80 * k, 500, "var(--ink)", 2) + txt(sx + 80 * k, 478, k + (k === 3 ? " m" : ""), "tm", 15); });
+      return s;
+    } },
+    // 4 the oscillating electric dipole (antenna)
+    { still: .2, draw(t) {
+      const M = 1.5, H = 1.4, P = M + H, n = Math.floor(t / P), r = t - n * P, hold = r < H;
+      const tau = hold ? n * .5 : n * .5 + .5 * ease((r - H) / M), q = Math.cos(TAU * tau), hl = hold ? fade(r / H, .15, .15) : 0;
+      const ax = 150, y0 = 330, lam = 300, A = 115, x0 = 345;
+      let s = "";
+      // antenna and AC source
+      s += line(ax, 160, ax, 312, "var(--ink)", 9) + line(ax, 348, ax, 500, "var(--ink)", 9);
+      s += `<circle cx="${ax}" cy="${y0}" r="17" fill="var(--stage)" stroke="var(--ink)" stroke-width="2.5"/><path d="M${ax - 9} ${y0}q4.5 -9 9 0t9 0" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`;
+      s += txt(ax + 26, y0 + 6, "AC", "tm", 16, "start");
+      // signs on each end
+      const sg = (y, v) => { const c = v > 0 ? "var(--warm)" : "var(--wave)", fs = 18 + 30 * Math.abs(v);
+        return Math.abs(v) < .05 ? "" : txt(ax + 30, y + fs * .35, v > 0 ? "+" : "−", v > 0 ? "th" : "tw", fs, "start"); };
+      s += sg(190, q) + sg(470, -q);
+      // electrons slosh toward the negative end
+      for (let k = 0; k < 7; k++) { const yy = 180 + k * 46 + (k > 2 ? 30 : 0) - q * 20; if (Math.abs(yy - y0) > 22) s += `<circle cx="${ax}" cy="${yy.toFixed(1)}" r="4" fill="var(--wave)" stroke="var(--stage)" stroke-width="1.5"/>`; }
+      s += dbl(ax - 40, 200, ax - 40, 460, "var(--muted)", 2, 10) + txt(ax - 48, 300, "charges", "tm", 16, "end") + txt(ax - 48, 320, "oscillate", "tm", 16, "end");
+      // the wave leaving the antenna: E vertical, B in and out
+      const Ew = x => -A * Math.cos(TAU * (tau - (x - x0) / lam));
+      const env = []; for (let x = x0; x <= 860; x += 3) env.push([x, y0 - Ew(x)]);
+      s += line(ax + 20, y0, 880, y0, "var(--muted)", 1.5) + path(env, "var(--wave)", 2, 'stroke-dasharray="6 6" opacity=".7"');
+      for (let x = x0 + 15; x <= 860; x += 25) { const e = Ew(x); if (Math.abs(e) > 6) s += arrow(x, y0, x, y0 - e, "var(--wave)", 2.6, 10); }
+      for (let x = x0 + 15; x <= 860; x += 25) { const e = Ew(x) / A, rr = 2 + 8 * Math.abs(e), yb = 490;
+        if (rr < 3) continue;
+        s += `<circle cx="${x}" cy="${yb}" r="${rr.toFixed(1)}" fill="none" stroke="var(--warm)" stroke-width="1.8"/>`;
+        s += e > 0 ? `<circle cx="${x}" cy="${yb}" r="${Math.max(1.5, rr * .28).toFixed(1)}" fill="var(--warm)"/>` :
+          line(x - rr * .62, yb - rr * .62, x + rr * .62, yb + rr * .62, "var(--warm)", 1.6) + line(x - rr * .62, yb + rr * .62, x + rr * .62, yb - rr * .62, "var(--warm)", 1.6); }
+      s += txt(880, 196, `${it("E")}: up and down, parallel to the antenna`, "tw", 18, "end");
+      s += txt(345, 528, `${it("B")}: in and out of the screen`, "th", 18, "start");
+      s += arrow(700, 136, 860, 136, "var(--ink)", 2.5, 13) + txt(690, 142, `travels at ${it("c")}`, "", 18, "end");
+      // the pause: who is + and who is - right now
+      if (hl > 0) { const top = q > 0;
+        s += `<g opacity="${hl.toFixed(2)}"><rect x="${ax - 22}" y="150" width="80" height="364" rx="14" fill="none" stroke="var(--acc)" stroke-width="3"/>
+          ${txt(ax + 64, 250, n === 0 || n % 2 === 0 ? "top end +" : "ends swapped:", "ta", 20, "start")}
+          ${txt(ax + 64, 274, n % 2 === 0 ? "bottom end −" : `top ${top ? "+" : "−"}, bottom ${top ? "−" : "+"}`, "ta", 20, "start")}</g>`; }
+      s += txt(860, 164, "(slowed way down)", "tm", 14, "end");
+      return s;
+    } },
+    // 5 where EM waves come from: accelerating charges
+    { still: 1.2, draw(t) {
+      const box = (x, y, title, subt) => `<rect x="${x}" y="${y}" width="410" height="215" rx="14" fill="none" stroke="var(--line)" stroke-width="1.5"/>` +
+        txt(x + 18, y + 30, title, "", 20, "start") + txt(x + 18, y + 200, subt, "tm", 16, "start");
+      const arcs = (cx, cy, k0, col = "var(--wave)") => { let o = ""; for (let k = 0; k < 4; k++) { const rr = 20 + ((k + (t * .7) % 1) * 30);
+        o += `<path d="M${(cx + rr * Math.cos(rad(-40))).toFixed(1)} ${(cy + rr * Math.sin(rad(-40))).toFixed(1)} A${rr.toFixed(1)} ${rr.toFixed(1)} 0 0 1 ${(cx + rr * Math.cos(rad(40))).toFixed(1)} ${(cy + rr * Math.sin(rad(40))).toFixed(1)}" fill="none" stroke="${col}" stroke-width="2.5" opacity="${(1 - (k + (t * .7) % 1) / 4).toFixed(2)}"/>`; } return o; };
+      const wig = (x1, y1, x2, y2, col, f = 1) => { const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, p = [];
+        for (let d = 0; d <= L - 14; d += 2) { const a = 7 * Math.sin(d / 7 * f - t * 6); p.push([x1 + ux * d - uy * a, y1 + uy * d + ux * a]); }
+        return path(p, col, 2.5) + head(x2, y2, Math.atan2(uy, ux) * 180 / Math.PI, col, 13); };
+      let s = box(55, 140, "Radio transmitter", "electrons pushed up and down in an antenna");
+      s += mast(330, 320, 120, 30) + arcs(330, 172, 0);
+      const q = Math.sin(t * 3); s += `<circle cx="330" cy="${(250 - 40 * q).toFixed(1)}" r="5" fill="var(--wave)"/>`;
+      s += box(495, 140, "Microwave emitter", "electrons oscillate in a small antenna");
+      s += `<rect x="560" y="210" width="110" height="80" rx="6" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/><path d="M670 225 L720 200 L720 300 L670 275" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+      s += line(640, 225, 640, 275, "var(--ink)", 4) + `<circle cx="640" cy="${(250 - 18 * Math.sin(t * 5)).toFixed(1)}" r="4.5" fill="var(--wave)"/>` + arcs(722, 250, 0);
+      s += box(55, 375, "X-ray tube", "fast electrons suddenly stopped");
+      s += `<ellipse cx="250" cy="475" rx="160" ry="55" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+      s += line(115, 450, 115, 500, "var(--ink)", 5) + txt(112, 528, "−", "tw", 18) + `<path d="M350 440 L382 440 L382 510 L350 510 Z" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/>` + txt(366, 528, "+", "th", 18);
+      const ph = (t * .8) % 1; for (let k = 0; k < 3; k++) { const f = (ph + k / 3) % 1, x = 125 + 225 * f * f; s += `<circle cx="${x.toFixed(1)}" cy="475" r="5" fill="var(--wave)"/>`; }
+      s += wig(352, 488, 300, 560, "var(--acc)", 1.6) + txt(225, 456, "electrons speed up →", "tm", 15);
+      s += box(495, 375, "Atoms", "an electron changes energy level: visible light");
+      [36, 62, 88].forEach(rr => { s += `<circle cx="630" cy="478" r="${rr}" fill="none" stroke="var(--muted)" stroke-width="1.5"/>`; });
+      s += `<circle cx="630" cy="478" r="9" fill="var(--warm)"/>`;
+      const c = (t * .45) % 1, jump = c > .45 && c < .6, ry = c < .45 ? 88 : c < .6 ? 88 - 26 * ease((c - .45) / .15) : 62, aE = rad(-30);
+      s += `<circle cx="${(630 + ry * Math.cos(aE)).toFixed(1)}" cy="${(478 + ry * Math.sin(aE)).toFixed(1)}" r="6" fill="var(--wave)"/>`;
+      if (c > .5) { const d = (c - .5) / .5; s += `<g opacity="${(1 - d * .6).toFixed(2)}">${wig(720 + 60 * d, 420 - 18 * d, 820 + 60 * d, 390 - 18 * d, "var(--ray)", 1.3)}</g>`; }
+      if (jump) s += txt(745, 470, "jump!", "ta", 16, "start");
+      return s;
+    } },
+    // 6 Example 2: microwaves from a vertical antenna, receiver lined up or not
+    { still: 1.5, draw(t) {
+      const q = seq(t, [[3.2, 0, 0], [1.6, 0, 90], [3.2, 90, 90], [1.6, 90, 0]]), phi = q.v, cphi = Math.cos(rad(phi));
+      const y0 = 340, x0 = 215, lam = 160, A = 80, ft = .7 * t;
+      let s = `<rect x="60" y="300" width="105" height="80" rx="6" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/>` + txt(112, 404, "emitter", "tm", 16);
+      s += line(190, 260, 190, 420, "var(--ink)", 6) + line(165, 340, 190, 340, "var(--ink)", 2);
+      s += `<circle cx="190" cy="${(340 - 50 * Math.sin(TAU * ft)).toFixed(1)}" r="5" fill="var(--wave)"/>` + txt(190, 244, "vertical antenna", "", 17);
+      const Ew = x => A * Math.sin(TAU * (ft - (x - x0) / lam));
+      const env = []; for (let x = x0; x <= 700; x += 3) env.push([x, y0 - Ew(x)]);
+      s += line(x0, y0, 720, y0, "var(--muted)", 1.5) + path(env, "var(--wave)", 2, 'stroke-dasharray="6 6" opacity=".7"');
+      for (let x = x0 + 10; x <= 700; x += 20) { const e = Ew(x); if (Math.abs(e) > 6) s += arrow(x, y0, x, y0 - e, "var(--wave)", 2.4, 9); }
+      const yb = 230;
+      s += dbl(260, yb + 225, 260 + lam, yb + 225, "var(--ink)", 2) + txt(260 + lam / 2, yb + 254, `${it("λ")} = 0.122 m`, "ta", 20);
+      s += txt(460, 200, `${it("f")} = 2.45 × 10${sup("9")} Hz`, "", 19) + txt(460, 224, `${it("c")} = 3.00 × 10${sup("8")} m/s`, "", 19);
+      // receiver rod turning from vertical into the screen
+      const rx = 790, R = 95;
+      const ring = []; for (let a = 0; a <= 360; a += 6) ring.push(P3(rx, y0, R * Math.cos(rad(a)), R * Math.sin(rad(a))));
+      s += path(ring, "var(--line)", 1.5, 'stroke-dasharray="4 5"');
+      const a = P3(rx, y0, R * cphi, R * Math.sin(rad(phi))), b = P3(rx, y0, -R * cphi, -R * Math.sin(rad(phi)));
+      const lined = q.i === 0, crossed = q.i === 2;
+      s += line(a[0], a[1], b[0], b[1], lined ? "var(--acc)" : "var(--ink)", 7);
+      for (let k = -2; k <= 2; k++) { const d = k * 30 + 18 * cphi * Math.sin(TAU * ft), p = P3(rx, y0, d * cphi, d * Math.sin(rad(phi))); s += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4.5" fill="var(--wave)" stroke="var(--stage)" stroke-width="1.5"/>`; }
+      s += txt(rx, 210, "receiving antenna", "", 17);
+      s += meter(890, 470, 200, cphi * cphi, "signal");
+      if (lined) s += badge(620, 530, "receiver vertical, lined up with E: strong signal", "ta", fade(q.u, .1, .1));
+      if (crossed) s += badge(620, 530, "receiver turned 90°: no signal", "th", fade(q.u, .1, .1));
+      s += txt(112, 428, "(slowed way down)", "tm", 14);
+      return s;
+    } },
+    // 7 unpolarized light through one polarizing filter
+    { still: .4, draw(t) {
+      const y0 = 330, fx = 470, seed = Math.floor(t * 5);
+      let s = bulb(90, y0) + beam(122, fx, y0, 1) + beam(fx, 880, y0, .5);
+      [200, 290, 380].forEach((x, k) => s += star(x, y0, 62, seed + k * 7));
+      s += filt(fx, y0, 120, 70, 0, { hi: true });
+      const ph = .9 * t;
+      [590, 690, 790].forEach(x => { s += evec(x, y0, 0, 62 * (.55 + .45 * Math.abs(Math.cos(TAU * (ph - x / 200))))); });
+      s += txt(270, 190, "unpolarized", "", 22) + txt(270, 216, "E in all directions (⟂ to travel)", "tm", 17);
+      s += txt(690, 190, "polarized", "", 22) + txt(690, 216, "E in one direction only", "tm", 17);
+      s += txt(fx, 506, "polarizing filter", "ta", 19) + txt(fx, 530, "transmission axis vertical", "ta", 17);
+      s += meter(270, 550, 80, 1, "full brightness") + meter(690, 550, 80, .5, "about half as bright");
+      return s;
+    } },
+    // 8 Example 3: analyzer at 0, 45 and 90 degrees
+    { still: 6, draw(t) {
+      const q = seq(t, [[3, 0, 0], [1.4, 0, 45], [3.2, 45, 45], [1.4, 45, 90], [3.2, 90, 90], [1.8, 90, 0]]);
+      const phi = q.v, y0 = 340, ax = 300, bx = 620, Ib = .5 * Math.cos(rad(phi)) ** 2, seed = Math.floor(t * 5);
+      let s = bulb(80, y0) + beam(110, ax, y0, 1) + beam(ax, bx, y0, .5) + beam(bx, 890, y0, Ib);
+      [165, 235].forEach((x, k) => s += star(x, y0, 50, seed + k * 5));
+      s += filt(ax, y0, 110, 62, 0);
+      [420, 520].forEach(x => s += evec(x, y0, 0, 50));
+      s += filt(bx, y0, 110, 62, phi, { hi: q.hold });
+      [740, 840].forEach(x => s += evec(x, y0, phi, 50 * Math.cos(rad(phi))));
+      if (Ib < .003) s += txt(790, 300, "no light", "th", 20);
+      s += txt(ax, 186, "filter A", "", 20) + txt(ax, 208, "axis vertical", "tm", 16);
+      s += txt(bx, 186, "filter B", "", 20) + txt(bx, 208, `axis at ${Math.round(phi)}°`, "tm", 16);
+      // face-on dial of B's axis
+      const dc = [bx + 150, 170]; s += `<circle cx="${dc[0]}" cy="${dc[1]}" r="34" fill="none" stroke="var(--line)" stroke-width="2"/>` + line(dc[0], dc[1] - 40, dc[0], dc[1] + 40, "var(--line)", 1.2, 'stroke-dasharray="3 4"');
+      s += line(dc[0] - 34 * Math.sin(rad(phi)), dc[1] + 34 * Math.cos(rad(phi)), dc[0] + 34 * Math.sin(rad(phi)), dc[1] - 34 * Math.cos(rad(phi)), "var(--acc)", 3.5) + txt(dc[0] + 46, dc[1] + 6, "B, face on", "tm", 15, "start");
+      s += meter(460, 560, 70, .5, "after A") + meter(780, 560, 70, Ib, "after B");
+      const msg = [["(a) parallel: it all passes", "ta"], null, ["(c) 45°: some passes, now at 45°", "ta"], null, ["(b) crossed: no light", "th"], null][q.i];
+      if (msg) s += badge(470, 140, msg[0], msg[1], fade(q.u, .1, .1));
+      return s;
+    } },
+    // 9 glare off water and polarizing sunglasses (Example 4)
+    { still: 1.6, draw(t) {
+      const q = seq(t, [[3.4, 0, 0], [1.4, 0, 90], [3.4, 90, 90], [1.4, 90, 0]]), phi = q.v, pass = .12 + .88 * Math.sin(rad(phi)) ** 2;
+      const R = [460, 470], S = [150, 190], Lc = [770, 230];
+      let s = `<rect x="40" y="${R[1]}" width="880" height="150" fill="var(--med2)"/>` + line(40, R[1], 920, R[1], "var(--ink)", 2.5) + txt(900, 505, "water", "tm", 18, "end");
+      s += sunIcon(S[0], S[1]);
+      s += arrow(S[0] + 30, S[1] + 26, R[0], R[1], "var(--ray)", 5, 18);
+      s += star(270, 300, 34, Math.floor(t * 5)) + txt(250, 380, "unpolarized", "", 19, "end");
+      const dx = Lc[0] - R[0], dy = Lc[1] - R[1];
+      s += arrow(R[0], R[1], Lc[0] - dx * .1, Lc[1] - dy * .1, "var(--ray)", 5, 18);
+      [.32, .48, .64].forEach(f => s += `<circle cx="${(R[0] + dx * f + 22).toFixed(1)}" cy="${(R[1] + dy * f + 18).toFixed(1)}" r="6.5" fill="var(--wave)"/>`);
+      s += evec(R[0] + dx * .5 - 24, R[1] + dy * .5 - 20, 0, 13, "var(--wave)", 2, 7);
+      s += txt(620, 440, "glare: mostly horizontal", "", 19, "start") + txt(620, 462, "(parallel to the water)", "tm", 17, "start");
+      // the lens and what gets through
+      s += line(Lc[0] + 30, Lc[1] - 10, 880, Lc[1] - 30, "var(--ray)", 5, `opacity="${brightOp(pass * .9).toFixed(2)}"`) + eye(900, Lc[1] - 34, .9);
+      s += `<g transform="translate(${Lc[0] + 14} ${Lc[1] - 6})"><defs><clipPath id="lens"><ellipse rx="38" ry="48"/></clipPath></defs><ellipse rx="38" ry="48" fill="var(--card)" stroke="var(--ink)" stroke-width="2.5"/>
+        <g clip-path="url(#lens)" transform="rotate(${phi.toFixed(1)})">${[-30, -18, -6, 6, 18, 30].map(x => line(x, -60, x, 60, "var(--muted)", 1.8)).join("")}</g></g>`;
+      s += txt(Lc[0] + 14, 158, "polarizing sunglasses", "", 18);
+      s += `<g transform="translate(60 505)"><circle r="6.5" fill="var(--wave)"/>${txt(14, 6, "= E in and out of the screen (horizontal)", "tm", 16, "start")}</g>`;
+      s += `<ellipse cx="${R[0]}" cy="${R[1] + 4}" rx="70" ry="10" fill="var(--ray)" opacity="${(.15 + .6 * pass).toFixed(2)}"/>`;
+      if (q.i === 0) s += badge(700, 120, "axis vertical: glare blocked", "ta", fade(q.u, .1, .1));
+      if (q.i === 2) s += badge(700, 120, "head tilted 90°: glare comes back", "th", fade(q.u, .1, .1));
+      return s;
+    } },
+    // 10 stressed plastic between crossed filters
+    { still: 6.5, draw(t) {
+      const q = seq(t, [[2.6, 0, 0], [3, 0, 1], [4.4, 1, 1], [1.6, 1, 0]]), load = q.v;
+      const y0 = 185; let s = bulb(110, y0) + beam(140, 290, y0, 1, 5) + beam(290, 470, y0, .5, 5);
+      s += filt(290, y0, 46, 26, 0, { sp: 9 }) + `<rect x="456" y="${y0 - 38}" width="34" height="76" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/>` + filt(660, y0, 46, 26, 90, { sp: 9 });
+      s += beam(490, 660, y0, .5, 5) + (load > .05 ? beam(660, 820, y0, .3 * load, 5) : beam(660, 820, y0, 0)) + eye(850, y0, .8);
+      s += txt(290, 128, "polarizer", "tm", 16) + txt(473, 128, "plastic", "tm", 16) + txt(660, 128, "analyzer (crossed)", "tm", 16);
+      // the plastic, face on
+      const X = 170, Y = 300, W = 620, H = 160;
+      s += `<image href="${photoelastic(load)}" x="${X}" y="${Y}" width="${W}" height="${H}" preserveAspectRatio="none"/>`;
+      s += `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+      [X + .08 * W, X + .92 * W].forEach(x => s += `<polygon points="${x},${Y + H} ${x - 16},${Y + H + 26} ${x + 16},${Y + H + 26}" fill="var(--muted)"/>`);
+      if (load > .02) s += arrow(X + W / 2, Y - 18 - 60 * load, X + W / 2, Y - 2, "var(--warm)", 4, 15) + txt(X + W / 2 + 16, Y - 22, "push", "th", 17, "start");
+      if (q.i === 0) s += badge(480, 540, "no stress: dark (filters crossed)", "tm", fade(q.u, .1, .1));
+      if (q.i === 2) { const op = fade(q.u, .1, .1);
+        s += `<g opacity="${op.toFixed(2)}"><circle cx="${X + W / 2}" cy="${Y + 6}" r="34" fill="none" stroke="var(--acc)" stroke-width="3"/><circle cx="${X + .08 * W}" cy="${Y + H - 6}" r="30" fill="none" stroke="var(--acc)" stroke-width="3"/><circle cx="${X + .92 * W}" cy="${Y + H - 6}" r="30" fill="none" stroke="var(--acc)" stroke-width="3"/>
+          ${txt(480, 540, "bands crowd where the stress is greatest", "ta", 22)}</g>`; }
+      return s;
+    } },
+  ];
+
+  const fr = (a, b) => `<span class="fr"><span>${a}</span><span>${b}</span></span>`;
+  const STEPS = [
+    { t: "Electromagnetic waves", c: "Light is an electric field and a magnetic field oscillating together. It needs no medium, so it crosses empty space.",
+      m: [`<b class="cw"><i>E</i></b> ⟂ <b class="cm"><i>B</i></b> ⟂ direction of travel: a <b>transverse</b> wave`, `No medium needed: travels through a vacuum`, `Speed in a vacuum: <b><i>c</i> = 3.00×10⁸ m/s</b>`] },
+    { t: "The electromagnetic spectrum", c: "Radio waves to gamma rays: all the same kind of wave, all at speed c. Only the frequency and wavelength change.",
+      m: [`radio, microwaves, infrared, <b>visible</b>, UV, X-rays, gamma rays`, `Visible: red <b>700 nm</b> to violet <b>400 nm</b>`, `Longer <i>λ</i> = lower <i>f</i>; shorter <i>λ</i> = higher <i>f</i>`] },
+    { t: "Example 1: c = fλ", c: "An FM station at 99.9 MHz sends out radio waves 3.00 m long.",
+      m: [`<b><i>c</i> = <i>f</i><i>λ</i></b>`, `<span class="cg">Ex 1: <i>f</i> = 9.99×10⁷ Hz, <i>c</i> = 3.00×10⁸ m/s. Find <i>λ</i>.</span>`, `<i>λ</i> = ${fr("<i>c</i>", "<i>f</i>")} = ${fr("3.00×10⁸ m/s", "9.99×10⁷ Hz")} = <b>3.00 m</b>`] },
+    { t: "The oscillating dipole", c: "AC pushes charges up and down the antenna. The ends swap every half cycle, and the changing fields travel away at c.",
+      m: [`EM waves come only from <b>accelerating charges</b>`, `Changing <i>E</i> makes changing <i>B</i> makes changing <i>E</i> …`, `Wave <i>f</i> = <b>same</b> as the charges' <i>f</i>`, `<i>E</i> of the wave is <b>parallel to the antenna</b>: polarized`] },
+    { t: "Where EM waves come from", c: "Every EM wave starts with accelerating charges.",
+      m: [`Radio: electrons in an antenna`, `Microwaves: an oscillating antenna in the emitter`, `X-rays: fast electrons suddenly stopped`, `Atoms: an electron changing energy level gives off visible light`] },
+    { t: "Example 2: microwave antenna", c: "The microwaves have the antenna's frequency, and their E field is vertical, like the antenna.",
+      m: [`<span class="cg">Ex 2: vertical antenna, charges oscillate 2.45×10⁹ times per second, <i>c</i> = 3.00×10⁸ m/s.</span>`, `(a) <i>f</i> = <b>2.45×10⁹ Hz</b> (same as the charges)`, `(b) <i>λ</i> = ${fr("3.00×10⁸ m/s", "2.45×10⁹ Hz")} = <b>0.122 m</b>`, `(c) <i>E</i> is <b>vertical</b>; the receiver should be <b>vertical</b> too`] },
+    { t: "Polarized and unpolarized light", c: "A polarizing filter passes only the light whose E field lines up with its transmission axis.",
+      m: [`<b>Unpolarized</b>: <i>E</i> in all directions ⟂ to travel`, `<b>Polarized</b>: <i>E</i> in one direction only`, `One filter: polarized, <b>about half as bright</b>`, `Only transverse waves can be polarized: light is transverse`] },
+    { t: "Example 3: turning the analyzer", c: "Filter B (the analyzer) tests the polarized light. Watch the brightness as it turns.",
+      m: [`<span class="cg">Ex 3: A is vertical. B at (a) 0°, (b) 90°, (c) 45°.</span>`, `(a) <b>parallel</b>: all of it passes, still vertical`, `(b) <b>crossed</b>: no light`, `(c) <b>45°</b>: some passes, dimmer, now polarized at 45°`] },
+    { t: "Example 4: glare and sunglasses", c: "Glare off water is mostly horizontal. Sunglasses with a vertical axis block it.",
+      m: [`<span class="cg">Ex 4: polarizing sunglasses on a sunny lake.</span>`, `(a) Glare is mostly <b>horizontal</b> (parallel to the water)`, `(b) Lens axis must be <b>vertical</b>`, `(c) Tilt 90°: axis is horizontal, <b>glare comes back</b>`] },
+    { t: "Stressed plastic, LCDs, 3D glasses", c: "Stress in clear plastic turns the polarization, by a different amount for each colour.",
+      m: [`Between crossed filters: <b>bands of colour</b>`, `Bands crowd where the <b>stress is greatest</b> (finding weak spots)`, `Also used in <b>LCD screens</b> and <b>3D movie glasses</b>`] },
+  ];
+
+  // ---------- run
+  let step = 1, t0 = performance.now(), raf = 0;
+  const N = STEPS.length;
+  function frame(now) {
+    const t = reduce ? scenes[step - 1].still : (now - t0) / 1000;
+    svg.innerHTML = grid() + scenes[step - 1].draw(t);
+    if (!reduce) raf = requestAnimationFrame(frame);
+  }
+  function show(n) {
+    step = n; t0 = performance.now(); cancelAnimationFrame(raf);
+    const S = STEPS[n - 1];
+    $("stage").dataset.step = n;
+    $("caption").textContent = S.c;
+    $("math").innerHTML = S.m.map(l => `<div class="l">${l}</div>`).join("");
+    $("steps").innerHTML = STEPS.map((s, i) => `<li><button type="button" data-go="${i + 1}" class="${i + 1 === n ? "on" : i + 1 < n ? "done" : ""}" ${i + 1 === n ? 'aria-current="step"' : ""}>${s.t}</button></li>`).join("");
+    $("back").disabled = n === 1; $("next").textContent = n === N ? "Start over" : "Next";
+    raf = requestAnimationFrame(frame);
+  }
+  const next = () => show(step === N ? 1 : step + 1), back = () => step > 1 && show(step - 1);
+  $("next").onclick = next; $("back").onclick = back;
+  $("steps").onclick = e => { const b = e.target.closest("[data-go]"); if (b) show(+b.dataset.go); };
+  $("stage").onclick = next;
+  document.addEventListener("keydown", e => {
+    if (e.target.tagName === "BUTTON" && (e.key === " " || e.key === "Enter")) return;
+    if (["ArrowRight", "ArrowDown", "PageDown", " "].includes(e.key)) { e.preventDefault(); next(); }
+    if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) { e.preventDefault(); back(); }
+  });
+  let light = false;
+  try { light = localStorage.getItem("faa-look") === "light"; } catch (e) {}
+  const applyLook = () => { document.documentElement.dataset.look = light ? "light" : "dark"; $("look").textContent = light ? "Dark board" : "Light board"; };
+  $("look").onclick = () => { light = !light; applyLook(); try { localStorage.setItem("faa-look", light ? "light" : "dark"); } catch (e) {} };
+  applyLook();
+  const q = +new URLSearchParams(location.search).get("step"); show(q >= 1 && q <= N ? q : 1);
+})();
+</script>
+</body>
+</html>
