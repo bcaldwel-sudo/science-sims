@@ -435,25 +435,7 @@ svg text { font-family: var(--body); fill: var(--ink); }
       if (msg) s += badge(470, 140, msg[0], msg[1], fade(q.u, .1, .1));
       return s;
     } },
-    // 9 Example 4: a third filter between crossed filters
-    { still: 6.6, draw(t) {
-      const q = seq(t, [[3.2, 0, 0], [1.6, 0, 1], [4.2, 1, 1], [1.4, 1, 0]]), sIn = q.v, k = clamp01((sIn - .75) / .25);
-      const y0 = 350, ax = 250, mx = 490, cx = 730, seed = Math.floor(t * 5);
-      const Im = .5 * (1 - k) + .25 * k, Ic = .125 * k;
-      let s = bulb(70, y0) + beam(100, ax, y0, 1) + beam(ax, mx, y0, .5) + beam(mx, cx, y0, Im) + beam(cx, 890, y0, Ic);
-      [140, 200].forEach((x, j) => s += star(x, y0, 44, seed + j * 3));
-      s += filt(ax, y0, 105, 58, 0) + filt(cx, y0, 105, 58, 90);
-      s += evec(370, y0, 0, 46);
-      s += k > .01 ? evec(610, y0, 45, 46 * Math.SQRT1_2) : evec(610, y0, 0, 46);
-      if (Ic > .001) s += evec(820, y0, 90, 46 * .5 * k); else s += txt(810, 312, "no light", "th", 20);
-      s += `<g transform="translate(0 ${(-360 * (1 - sIn)).toFixed(1)})">${filt(mx, y0, 105, 58, 45, { hi: q.i === 2 })}${txt(mx, 222, "third filter, 45°", "ta", 18)}</g>`;
-      s += txt(ax, 494, "vertical", "tm", 17) + txt(cx, 494, "horizontal", "tm", 17);
-      s += meter(850, 500, 60, Ic * 4, "out");
-      if (q.i === 0) s += badge(470, 535, "crossed filters: no light gets through", "th", fade(q.u, .1, .1));
-      if (q.i === 2) s += badge(470, 535, "now some light gets through!", "ta", fade(q.u, .1, .1));
-      return s;
-    } },
-    // 10 glare off water and polarizing sunglasses (Example 5)
+    // 9 glare off water and polarizing sunglasses (Example 4)
     { still: 1.6, draw(t) {
       const q = seq(t, [[3.4, 0, 0], [1.4, 0, 90], [3.4, 90, 90], [1.4, 90, 0]]), phi = q.v, pass = .12 + .88 * Math.sin(rad(phi)) ** 2;
       const R = [460, 470], S = [150, 190], Lc = [770, 230];
@@ -477,7 +459,7 @@ svg text { font-family: var(--body); fill: var(--ink); }
       if (q.i === 2) s += badge(700, 120, "head tilted 90°: glare comes back", "th", fade(q.u, .1, .1));
       return s;
     } },
-    // 11 stressed plastic between crossed filters
+    // 10 stressed plastic between crossed filters
     { still: 6.5, draw(t) {
       const q = seq(t, [[2.6, 0, 0], [3, 0, 1], [4.4, 1, 1], [1.6, 1, 0]]), load = q.v;
       const y0 = 185; let s = bulb(110, y0) + beam(140, 290, y0, 1, 5) + beam(290, 470, y0, .5, 5);
@@ -516,10 +498,8 @@ svg text { font-family: var(--body); fill: var(--ink); }
       m: [`<b>Unpolarized</b>: <i>E</i> in all directions ⟂ to travel`, `<b>Polarized</b>: <i>E</i> in one direction only`, `One filter: polarized, <b>about half as bright</b>`, `Only transverse waves can be polarized: light is transverse`] },
     { t: "Example 3: turning the analyzer", c: "Filter B (the analyzer) tests the polarized light. Watch the brightness as it turns.",
       m: [`<span class="cg">Ex 3: A is vertical. B at (a) 0°, (b) 90°, (c) 45°.</span>`, `(a) <b>parallel</b>: all of it passes, still vertical`, `(b) <b>crossed</b>: no light`, `(c) <b>45°</b>: some passes, dimmer, now polarized at 45°`] },
-    { t: "Example 4: three filters", c: "Crossed filters block everything, until a 45° filter goes between them.",
-      m: [`<span class="cg">Ex 4: vertical and horizontal filters, then a 45° filter between them.</span>`, `The 45° filter passes part of the vertical light, now at <b>45°</b>`, `45° light is not ⟂ to the last filter, so <b>part of it passes</b>`, `Each filter passes only the part lined up with its axis`] },
-    { t: "Example 5: glare and sunglasses", c: "Glare off water is mostly horizontal. Sunglasses with a vertical axis block it.",
-      m: [`<span class="cg">Ex 5: polarizing sunglasses on a sunny lake.</span>`, `(a) Glare is mostly <b>horizontal</b> (parallel to the water)`, `(b) Lens axis must be <b>vertical</b>`, `(c) Tilt 90°: axis is horizontal, <b>glare comes back</b>`] },
+    { t: "Example 4: glare and sunglasses", c: "Glare off water is mostly horizontal. Sunglasses with a vertical axis block it.",
+      m: [`<span class="cg">Ex 4: polarizing sunglasses on a sunny lake.</span>`, `(a) Glare is mostly <b>horizontal</b> (parallel to the water)`, `(b) Lens axis must be <b>vertical</b>`, `(c) Tilt 90°: axis is horizontal, <b>glare comes back</b>`] },
     { t: "Stressed plastic, LCDs, 3D glasses", c: "Stress in clear plastic turns the polarization, by a different amount for each colour.",
       m: [`Between crossed filters: <b>bands of colour</b>`, `Bands crowd where the <b>stress is greatest</b> (finding weak spots)`, `Also used in <b>LCD screens</b> and <b>3D movie glasses</b>`] },
   ];
