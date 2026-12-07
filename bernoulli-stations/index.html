@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bernoulli Stations Lab</title>
+<style>
+:root{
+  --navy:#0B1630; --ink:#1B2333; --card:#EEF2F8; --cream:#FFF4E3;
+  --amber:#F4A43A; --amberDk:#B86F0E; --teal:#2A9D8F; --coral:#E4572E;
+  --blue:#2F6FDE; --purple:#7B5EA7; --grey:#6B7486; --line:#D5DCE8;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#fff;color:var(--ink);font-family:Calibri,Carlito,"Segoe UI",Arial,sans-serif;font-size:15px}
+h1,.eq{font-family:Cambria,Caladea,Georgia,"Times New Roman",serif}
+body{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+header{flex:none;background:var(--navy);color:#fff;padding:7px 16px;display:flex;align-items:center;gap:14px;
+  background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:24px 24px}
+header .kicker{font-size:12px;letter-spacing:.12em;color:var(--amber);font-weight:700;white-space:nowrap}
+header h1{margin:0;font-size:21px;font-weight:700;white-space:nowrap}
+header .eqs{margin-left:auto;font-family:Cambria,Georgia,serif;font-size:16px;color:#E6EBF5;white-space:nowrap}
+header .eqs b{color:var(--amber)}
+nav{flex:none;display:flex;gap:5px;padding:7px 8px 0;flex-wrap:wrap}
+nav button{flex:1 1 0;min-width:96px;padding:4px 6px;font-size:14px;line-height:1.15;text-align:left;display:flex;gap:6px;align-items:center}
+nav button .n{flex:none;width:22px;height:22px;border-radius:50%;background:var(--card);color:var(--navy);display:flex;align-items:center;justify-content:center;font-size:13px}
+nav button.on .n{background:var(--amber);color:var(--navy)}
+nav button .done{margin-left:auto;color:var(--teal);font-size:13px}
+nav button.on .done{color:#9FE3D8}
+.app{flex:1;min-height:0;display:flex;gap:8px;padding:8px}
+.stage{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;position:relative;background:#fff}
+canvas{display:block;position:absolute;left:0;top:0;touch-action:none}
+.panel{width:340px;flex:none;display:flex;flex-direction:column;gap:6px;min-height:0;overflow-y:auto}
+.card{border:1px solid var(--line);border-radius:12px;padding:7px 10px;background:#fff}
+.card.pred{background:var(--cream);border-color:#F3D3A2}
+.card.ans{background:#E4F4F1;border-color:#A9D9D1;display:none}
+h2{font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--grey);margin:0 0 4px;font-weight:700}
+.card.pred h2{color:var(--amberDk)}
+.card.ans h2{color:#14564E}
+.intro{font-size:14.5px;line-height:1.3;margin:0}
+.q{font-weight:700;font-size:14.5px;margin:0 0 4px;line-height:1.25}
+.opts{display:flex;flex-direction:column;gap:4px}
+.opts button{text-align:left;font-weight:400;padding:4px 8px;font-size:14px;line-height:1.2;border-width:2px;border-color:#D9C19A;background:#fff;color:var(--ink)}
+.opts button .l{font-weight:700;margin-right:4px;color:var(--amberDk)}
+.opts button.on{border-color:var(--amberDk);background:#FBE3BE;color:var(--ink)}
+.opts.locked button{cursor:default}
+.opts.locked button:not(.on){opacity:.45}
+.lockrow{display:flex;gap:6px;align-items:center;margin-top:6px}
+.lockrow .msg{font-size:13px;color:#6B4206;line-height:1.2}
+button{font:inherit;font-weight:700;border-radius:9px;border:2px solid var(--navy);background:#fff;color:var(--navy);padding:4px 10px;cursor:pointer}
+button.on{background:var(--navy);color:#fff}
+button.go{background:var(--amberDk);border-color:var(--amberDk);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+.ctl.off{opacity:.4;pointer-events:none}
+.lab{font-weight:700;font-size:14px;margin:4px 0 2px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{flex:1 1 auto;padding:3px 6px;font-size:13.5px}
+.slider .top{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-top:4px}
+.slider label{font-weight:700;white-space:nowrap}
+.slider output{font-family:Cambria,Georgia,serif;font-size:17px;font-weight:700;color:var(--navy);white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--teal);height:22px;margin:0}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;margin-top:4px}
+.toggle input{width:17px;height:17px;margin:0;accent-color:var(--navy)}
+.ro{background:var(--card);border-radius:9px;padding:3px 9px;border-left:5px solid var(--teal);display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-top:4px}
+.ro .k{font-size:14px;color:#404858;font-weight:700}
+.ro .v{font-family:Cambria,Georgia,serif;font-size:19px;font-weight:700;white-space:nowrap}
+ol.qs{margin:0;padding-left:20px;font-size:14px;line-height:1.3}
+ol.qs li{margin-bottom:3px}
+.ans p{margin:0 0 4px;font-size:14px;line-height:1.3}
+.note{font-size:12.5px;color:var(--grey);line-height:1.3;margin-top:4px}
+@media (max-width:1100px){ header .eqs{display:none} nav button{min-width:70px;font-size:13px} nav button .t{display:none} nav button .n{width:26px;height:26px} }
+@media (max-width:900px), (max-height:560px){
+  body{height:auto;overflow:auto}
+  .app{flex-direction:column}
+  .stage{flex:none;height:62vw;min-height:280px;max-height:560px}
+  .panel{width:auto;overflow:visible}
+  nav button .t{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <span class="kicker">SPH4C · BERNOULLI</span>
+  <h1>Bernoulli Stations Lab</h1>
+  <div class="eqs">Fast-moving fluid → <b>low</b> pressure &nbsp;·&nbsp; slow or still fluid → <b>higher</b> pressure</div>
+</header>
+<nav id="tabs"></nav>
+<div class="app">
+  <div class="stage" id="stage"><canvas id="cv"></canvas></div>
+  <div class="panel">
+    <section class="card"><h2 id="stTitle">Station</h2><p class="intro" id="stIntro"></p></section>
+    <section class="card pred">
+      <h2>1 · Predict first</h2>
+      <p class="q" id="pq"></p>
+      <div class="opts" id="opts"></div>
+      <div class="lockrow"><button class="go" id="lock">Lock in my prediction</button><span class="msg" id="lockMsg"></span></div>
+    </section>
+    <section class="card ctl" id="ctlCard">
+      <h2>2 · Try it and observe</h2>
+      <div id="ctls"></div>
+      <div id="reads"></div>
+    </section>
+    <section class="card ctl" id="lookCard">
+      <h2>3 · Look closer</h2>
+      <label class="toggle"><input type="checkbox" id="showP"><span>Show pressure (low / high) and the pushes</span></label>
+      <label class="toggle"><input type="checkbox" id="slow"><span>Slow motion</span></label>
+    </section>
+    <section class="card">
+      <h2>4 · Explain on your sheet</h2>
+      <ol class="qs" id="qs"></ol>
+    </section>
+    <section class="card ans" id="ansCard"><h2>Teacher answers</h2><div id="ans"></div></section>
+    <section class="card">
+      <label class="toggle"><input type="checkbox" id="teacher"><span>Show answers (teacher)</span></label>
+      <div class="note">Air is shown as moving dashes: longer, darker dashes = faster air. Water is blue.</div>
+    </section>
+  </div>
+</div>
+<script>
+"use strict";
+/* ================= helpers ================= */
+const $=s=>document.querySelector(s);
+const W=1000,H=600;
+const C={navy:"#0B1630",ink:"#1B2333",card:"#EEF2F8",cream:"#FFF4E3",amber:"#F4A43A",amberDk:"#B86F0E",teal:"#2A9D8F",coral:"#E4572E",blue:"#2F6FDE",purple:"#7B5EA7",grey:"#6B7486",line:"#D5DCE8",water:"#CFE3FA",waterDk:"#5B8FD6"};
+const lerp=(a,b,t)=>a+(b-a)*t, clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), rnd=(a,b)=>a+Math.random()*(b-a);
+const D2R=Math.PI/180;
+let ctx, T=0;
+
+function arrow(x1,y1,x2,y2,col,w=5,label,lpos){
+  const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy); if(L<4)return;
+  const ux=dx/L,uy=dy/L,h=Math.min(18,L*.6)+w;
+  ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=w;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2-ux*h*.8,y2-uy*h*.8);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-ux*h-uy*h*.55,y2-uy*h+ux*h*.55);ctx.lineTo(x2-ux*h+uy*h*.55,y2-uy*h-ux*h*.55);ctx.closePath();ctx.fill();
+  if(label){const p=lpos||{x:x2,y:y2,a:"center"};text(label,p.x,p.y,14,col,p.a||"center",true);}
+}
+function text(s,x,y,size=15,col=C.ink,align="center",bold=false,font="Calibri,Carlito,'Segoe UI',Arial,sans-serif"){
+  ctx.font=(bold?"700 ":"")+size+"px "+font;ctx.fillStyle=col;ctx.textAlign=align;ctx.textBaseline="middle";ctx.fillText(s,x,y);
+}
+function pill(s,x,y,kind){ // kind: "low" | "high"
+  ctx.font="700 15px Calibri,Carlito,'Segoe UI',Arial,sans-serif";
+  const w=ctx.measureText(s).width+18,h=24;
+  ctx.fillStyle=kind==="low"?"#DCE7FB":"#FDEBCD";ctx.strokeStyle=kind==="low"?C.blue:C.amberDk;ctx.lineWidth=2;
+  rr(x-w/2,y-h/2,w,h,12);ctx.fill();ctx.stroke();
+  text(s,x,y+1,15,kind==="low"?"#1C3F8A":"#6B4206","center",true);
+}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function caption(s){text(s,W/2,H-16,15,C.grey,"center");}
+/* air particle drawn as a dash; speed in px/s */
+function dash(x,y,vx,vy,ref){
+  const sp=Math.hypot(vx,vy); if(sp<1)return;
+  const k=clamp(sp/ref,0,1.6), L=4+10*k;
+  ctx.strokeStyle=k>1?"#0F5A51":k>.55?C.teal:"#8FCFC6";ctx.lineWidth=2.2;
+  ctx.beginPath();ctx.moveTo(x-vx/sp*L/2,y-vy/sp*L/2);ctx.lineTo(x+vx/sp*L/2,y+vy/sp*L/2);ctx.stroke();
+}
+/* complex numbers for the wing and the spinning ball */
+const cx=(re,im)=>({re,im});
+const cadd=(a,b)=>cx(a.re+b.re,a.im+b.im), csub=(a,b)=>cx(a.re-b.re,a.im-b.im);
+const cmul=(a,b)=>cx(a.re*b.re-a.im*b.im,a.re*b.im+a.im*b.re);
+const cdiv=(a,b)=>{const d=b.re*b.re+b.im*b.im||1e-12;return cx((a.re*b.re+a.im*b.im)/d,(a.im*b.re-a.re*b.im)/d);};
+const cabs=a=>Math.hypot(a.re,a.im), cexpi=t=>cx(Math.cos(t),Math.sin(t));
+function csqrt(a){const r=cabs(a),re=Math.sqrt(Math.max(0,(r+a.re)/2)),im=Math.sign(a.im||1)*Math.sqrt(Math.max(0,(r-a.re)/2));return cx(re,im);}
+
+/* ============ pressure shading grid (cached) ============ */
+function shadeGrid(key,cp){ // cp(x,y) returns pressure coefficient or null (inside a body)
+  if(shadeGrid.key===key) {ctx.drawImage(shadeGrid.cv,0,0);return;}
+  const g=document.createElement("canvas");g.width=W;g.height=H;const c=g.getContext("2d");const s=10;
+  for(let y=0;y<H;y+=s)for(let x=0;x<W;x+=s){
+    const v=cp(x+s/2,y+s/2); if(v===null)continue;
+    if(v<-.03){const t=clamp(-v/1.6,0,1);c.fillStyle=`rgb(${Math.round(lerp(255,150,t))},${Math.round(lerp(255,185,t))},${Math.round(lerp(255,245,t))})`;}
+    else if(v>.03){const t=clamp(v/.9,0,1);c.fillStyle=`rgb(255,${Math.round(lerp(255,214,t))},${Math.round(lerp(255,160,t))})`;}
+    else continue;
+    c.fillRect(x,y,s,s);
+  }
+  shadeGrid.key=key;shadeGrid.cv=g;ctx.drawImage(g,0,0);
+}
+
+/* ================= stations ================= */
+const blowCtl=(label="Blow strength")=>({type:"slider",key:"blow",label,min:0,max:100,step:1,fmt:v=>v===0?"off":v+" %"});
+
+const ST=[];
+
+/* ---------- 1. Paper lift ---------- */
+ST.push({
+  name:"Paper lift",
+  intro:"Hold a paper strip under your bottom lip so it hangs down. Blow hard straight out, over the top of the strip.",
+  pq:"What will the paper strip do when you blow over the top of it?",
+  opts:["It will be blown down, away from the air.","It will rise up, into the stream of air.","It will not move."],
+  qs:["What did the strip do? Was your prediction right?","Where is the air moving fastest? Where is the pressure lowest?","Which way is the strip pushed, and by what?"],
+  ans:["<b>Prediction:</b> B. The strip rises up into the air stream.","<b>Explain:</b> The air over the top moves fast, so its pressure is low. The still air under the strip has higher pressure and pushes the strip up. This is how a wing gets lift."],
+  ctls:[blowCtl()],
+  s:{blow:0,lift:0},
+  init(){this.p=[];},
+  hinge:{x:236,y:318},
+  strip(){ // points along the strip
+    const s=this.s,L=330,amax=(88-80*s.lift)*D2R,pts=[];let x=this.hinge.x,y=this.hinge.y;pts.push({x,y});
+    const n=30;for(let i=1;i<=n;i++){const a=amax*Math.pow(i/n,1.25)+Math.sin(T*14+i*.5)*.03*(s.blow/100)*(i/n);x+=Math.cos(a)*L/n;y+=Math.sin(a)*L/n;pts.push({x,y});}
+    return pts;
+  },
+  step(dt){
+    const s=this.s,b=s.blow/100,tgt=clamp((b-.08)/.7,0,1)*.97;
+    s.lift+= (tgt-s.lift)*Math.min(1,dt*2.5);
+    const pts=this.strip();this.pts=pts;
+    if(b>0) for(let k=0;k<Math.round(55*b*dt*6);k++) this.p.push({x:240,y:300+rnd(-5,5),vy:rnd(-12,12),age:0});
+    const v0=520*b;
+    for(const q of this.p){
+      q.age+=dt; const sp=v0*Math.max(.25,1-(q.x-240)/1500); q.vx=sp;
+      q.x+=sp*dt; q.y+=q.vy*dt*(.4+b);
+      // follow the top of the strip
+      for(let i=1;i<pts.length;i++) if(pts[i].x>=q.x&&pts[i-1].x<q.x){const t=(q.x-pts[i-1].x)/(pts[i].x-pts[i-1].x||1),yy=lerp(pts[i-1].y,pts[i].y,t)-5; if(q.y>yy-2&&q.y<yy+60) {q.y=yy-2-Math.abs(q.vy)*.15;} break;}
+    }
+    this.p=this.p.filter(q=>q.x<W&&q.age<4);
+  },
+  draw(showP){
+    const s=this.s,pts=this.pts||this.strip(),b=s.blow/100;
+    // head
+    ctx.fillStyle="#F4DCC3";ctx.strokeStyle="#8A6A50";ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(120,90);ctx.bezierCurveTo(210,80,236,170,226,240);ctx.lineTo(248,262);ctx.lineTo(228,270);
+    ctx.quadraticCurveTo(240,286,236,296);ctx.quadraticCurveTo(250,304,236,316);ctx.quadraticCurveTo(232,350,190,380);ctx.lineTo(120,400);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle=C.ink;ctx.beginPath();ctx.arc(196,200,6,0,7);ctx.fill();
+    text("you",150,250,15,"#8A6A50","center",true);
+    if(showP){
+      const m=pts[18];pill("LOW pressure (fast air)",m.x+40,m.y-60,"low");
+      pill("HIGHER pressure (still air)",m.x-10,Math.max(m.y+90,430),"high");
+      const f=clamp(s.lift,0,1)*55+(b>0?10:0);
+      if(b>0)[10,17,24].forEach(i=>{const p=pts[i],q=pts[i+1],dx=q.x-p.x,dy=q.y-p.y,l=Math.hypot(dx,dy),nx=dy/l,ny=-dx/l;arrow(p.x-nx*(f+12),p.y-ny*(f+12),p.x-nx*6,p.y-ny*6,C.blue,4);});
+    }
+    for(const q of this.p) dash(q.x,q.y,q.vx,0,400);
+    // strip
+    ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#8C96A8";ctx.lineWidth=9;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
+    ctx.strokeStyle="#FFFFFF";ctx.lineWidth=5;ctx.stroke();
+    text("paper strip",pts[30].x+8,pts[30].y+(s.lift>.6?-22:6),15,C.grey,"left",true);
+    caption(b===0?"Drag Blow strength to start blowing.":"Side view. Air leaves your lips and flows over the top of the strip.");
+  }
+});
+
+/* ---------- 2. Rolling cans ---------- */
+ST.push({
+  name:"Rolling cans",
+  intro:"Two empty cans sit on straws (rollers) about 2 cm apart. Blow through a straw into the gap between them. This is the view from above.",
+  pq:"What will the cans do when you blow into the gap?",
+  opts:["They will be pushed apart.","They will roll toward each other.","They will not move."],
+  qs:["What did the cans do?","Where is the air moving fastest? Where is the pressure lowest?","Explain why the cans moved, using the words fast, low and pushed."],
+  ans:["<b>Prediction:</b> B. The cans roll toward each other.","<b>Explain:</b> The fast air in the gap has low pressure. The still air on the outside of each can has higher pressure and pushes the cans together (same idea as the two sheets of paper)."],
+  ctls:[blowCtl(),{type:"btn",label:"↺ Reset the cans",fn(st){st.s.gap=42;st.s.v=0;}}],
+  reads(st){return [["Gap between the cans",(st.s.gap/21).toFixed(1)+" cm"]];},
+  s:{blow:0,gap:42,v:0},
+  init(){this.p=[];},
+  step(dt){
+    const s=this.s,b=s.blow/100;
+    if(b>0&&s.gap>5){s.v+=900*b*b*dt;}
+    s.v-=s.v*Math.min(1,dt*(b>0?0.8:2.5));
+    s.gap=Math.max(4,s.gap-s.v*dt); if(s.gap<=4)s.v=0;
+    if(b>0) for(let k=0;k<Math.round(60*b*dt*6);k++) this.p.push({x:500+rnd(-3,3),y:470,vx:0,age:0,f:rnd(-1,1)});
+    const g=s.gap;
+    for(const q of this.p){
+      q.age+=dt; let vy=-480*b;
+      if(q.y>230&&q.y<370){q.x=500+q.f*Math.max(1,g/2-3);vy*=clamp(1.2*42/Math.max(g,10),1,2.2);}
+      else if(q.y<=230){vy*=Math.max(.35,1-(230-q.y)/350);q.vx+=q.f*90*dt;q.x+=q.vx*dt;}
+      else q.x=500+q.f*Math.min(12,1+(470-q.y)*.12);
+      q.vy=vy;q.y+=vy*dt;
+    }
+    this.p=this.p.filter(q=>q.y>0&&q.age<4);
+  },
+  draw(showP){
+    const s=this.s,b=s.blow/100,R=70,xl=500-R-s.gap/2,xr=500+R+s.gap/2;
+    // rollers
+    for(let i=0;i<9;i++){const x=290+i*52.5;ctx.fillStyle="#FBE6C4";ctx.strokeStyle="#D9A75A";ctx.lineWidth=2;rr(x-5,180,10,240,5);ctx.fill();ctx.stroke();}
+    text("straws as rollers",262,440,14,C.amberDk,"center",true);
+    if(showP){pill("LOW",500,300,"low");pill("HIGHER",xl-R-70,250,"high");pill("HIGHER",xr+R+70,250,"high");
+      if(b>0){arrow(xl-R-95,300,xl-R-6,300,C.blue,5);arrow(xr+R+95,300,xr+R+6,300,C.blue,5);}}
+    for(const [x,lab] of [[xl,"can"],[xr,"can"]]){
+      ctx.fillStyle="#E9EDF3";ctx.strokeStyle="#7B8496";ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,300,R,0,7);ctx.fill();ctx.stroke();
+      ctx.strokeStyle="#B7BFCC";ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,300,R-12,0,7);ctx.stroke();
+      ctx.fillStyle="#C6CDD8";rr(x-16,280,32,22,8);ctx.fill();text(lab,x,345,14,C.grey,"center",true);
+    }
+    for(const q of this.p) dash(q.x,q.y,q.vx||0,q.vy||-1,420);
+    // straw from below
+    ctx.fillStyle="#fff";ctx.strokeStyle=C.coral;ctx.lineWidth=2;rr(492,470,16,90,4);ctx.fill();ctx.stroke();
+    ctx.strokeStyle="#F2A48E";for(let y=478;y<552;y+=14){ctx.beginPath();ctx.moveTo(493,y);ctx.lineTo(507,y+6);ctx.stroke();}
+    text("your straw",518,540,14,C.coral,"left",true);
+    caption("View from above. "+(b===0?"Drag Blow strength to blow into the gap.":"Air rushes through the gap between the cans."));
+  }
+});
+
+/* ---------- 3. Floating ball ---------- */
+ST.push({
+  name:"Floating ball",
+  intro:"A hair dryer (cool setting) points straight up. A ping-pong ball floats in the air stream. Then slowly tilt the dryer.",
+  pq:"When you tilt the dryer a little, what will the ball do?",
+  opts:["It falls out of the air stream right away.","It stays in the tilted air stream.","It is blown higher and flies away."],
+  qs:["What did the ball do when you tilted the dryer? At what tilt did it fall out?","Did it fall out at a smaller or larger tilt when the dryer was set lower?","Explain why the ball stays in the air stream."],
+  ans:["<b>Prediction:</b> B. The ball stays in the stream, even when it is tilted a fair bit.","<b>Observe:</b> At 100 % it falls out past about 40°; at lower settings it falls out at a smaller tilt (about 25° at 50 %).","<b>Explain:</b> If the ball drifts toward the edge, the fast air in the stream has lower pressure than the still air outside. The higher pressure outside pushes the ball back into the stream. A stronger stream gives a bigger push, so it can hold the ball at a bigger tilt."],
+  ctls:[blowCtl("Dryer speed"),{type:"slider",key:"tilt",label:"Tilt",min:0,max:60,step:1,fmt:v=>v+"°"},{type:"btn",label:"↺ Put the ball back",fn(st){st.s.mode="float";st.place(true);}}],
+  reads(st){const s=st.s;return [["Ball",s.mode==="float"?(s.blow<30?"sitting on the dryer":"floating in the stream"):"fell out!"],["Largest tilt before it falls",s.blow<30?"–":Math.round(st.crit())+"°"]];},
+  s:{blow:0,tilt:0,mode:"float",bx:500,by:460,vx:0,vy:0},
+  N:{x:500,y:440},
+  init(){this.p=[];this.place(true);},
+  crit(){return 10+30*this.s.blow/100;},
+  target(){const s=this.s,b=s.blow/100,th=s.tilt*D2R,d={x:Math.sin(th),y:-Math.cos(th)},n={x:Math.cos(th),y:Math.sin(th)};
+    if(b<.3) return {x:this.N.x+d.x*30,y:this.N.y+d.y*30,on:false};
+    const h=90+260*(b-.3)/.7,off=14*clamp(s.tilt/this.crit(),0,1);
+    return {x:this.N.x+d.x*h+n.x*off,y:this.N.y+d.y*h+n.y*off,on:true};},
+  place(now){const t=this.target();if(now){this.s.bx=t.x;this.s.by=t.y;this.s.vx=this.s.vy=0;}},
+  step(dt){
+    const s=this.s,b=s.blow/100,th=s.tilt*D2R,d={x:Math.sin(th),y:-Math.cos(th)};
+    if(s.mode==="float"){
+      const t=this.target();
+      if(t.on&&s.tilt>this.crit()+.01){s.mode="fall";s.vx=Math.cos(th)*160;s.vy=-40;}
+      else{const bob=t.on?Math.sin(T*5)*3*b:0;s.bx+=(t.x+bob*d.x-s.bx)*Math.min(1,dt*4);s.by+=(t.y+bob*d.y-s.by)*Math.min(1,dt*4);}
+    }
+    if(s.mode==="fall"){s.vy+=900*dt;s.bx+=s.vx*dt;s.by+=s.vy*dt;if(s.by>560){s.by=560;s.vy*=-.35;s.vx*=.7;if(Math.abs(s.vy)<40)s.vy=0;}if(s.bx>975)s.bx=975,s.vx*=-.5;}
+    const nx=this.N.x+d.x*12,ny=this.N.y+d.y*12;
+    if(b>0) for(let k=0;k<Math.round(70*b*dt*6);k++) this.p.push({u:0,w:rnd(-1,1),age:0});
+    const Rb=26;
+    for(const q of this.p){
+      q.age+=dt;const sp=560*b*Math.max(.3,1-q.u/700);q.u+=sp*dt;
+      const half=16+q.u*.18;let x=nx+d.x*q.u+Math.cos(th)*q.w*half,y=ny+d.y*q.u+Math.sin(th)*q.w*half;
+      const dx=x-s.bx,dy=y-s.by,r=Math.hypot(dx,dy);if(r<Rb+4){x=s.bx+dx/r*(Rb+4);y=s.by+dy/r*(Rb+4);}
+      q.x=x;q.y=y;q.vx=d.x*sp;q.vy=d.y*sp;
+    }
+    this.p=this.p.filter(q=>q.u<620&&q.age<4);
+  },
+  draw(showP){
+    const s=this.s,b=s.blow/100,th=s.tilt*D2R,n={x:Math.cos(th),y:Math.sin(th)},d={x:Math.sin(th),y:-Math.cos(th)};
+    ctx.strokeStyle=C.line;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,586);ctx.lineTo(W,586);ctx.stroke();
+    if(showP&&b>=.3&&s.mode==="float"){
+      pill("LOW (fast air)",s.bx-d.x*0+(-n.x)*95,s.by-n.y*95-40,"low");
+      pill("HIGHER (still air)",s.bx+n.x*175,s.by+n.y*175-40,"high");
+      const push=20+40*clamp(s.tilt/this.crit(),0,1);
+      arrow(s.bx+n.x*(30+push+20),s.by+n.y*(30+push+20),s.bx+n.x*30,s.by+n.y*30,C.blue,5,"pushes the ball back in",{x:s.bx+n.x*(50+push),y:s.by+n.y*(50+push)+24,a:"left"});
+      arrow(s.bx,s.by+30,s.bx,s.by+85,C.coral,4,"gravity",{x:s.bx+8,y:s.by+95,a:"left"});
+    }
+    for(const q of this.p) dash(q.x,q.y,q.vx,q.vy,420);
+    // dryer
+    ctx.save();ctx.translate(this.N.x,this.N.y);ctx.rotate(th);
+    ctx.fillStyle="#4A5368";rr(-22,0,44,40,6);ctx.fill();ctx.fillStyle="#6B7486";rr(-46,34,92,46,14);ctx.fill();
+    ctx.fillStyle="#4A5368";rr(-14,70,28,60,6);ctx.fill();ctx.restore();
+    text("hair dryer",this.N.x-95,this.N.y+60,14,C.grey,"center",true);
+    // ball
+    ctx.fillStyle="#FFFFFF";ctx.strokeStyle=C.amberDk;ctx.lineWidth=3;ctx.beginPath();ctx.arc(s.bx,s.by,26,0,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#FDEBCD";ctx.beginPath();ctx.arc(s.bx-8,s.by-8,8,0,7);ctx.fill();
+    caption(s.mode==="fall"?"The ball fell out. Click ↺ Put the ball back.":b<.3?"Turn the dryer up to at least 30 % to float the ball.":"Now drag Tilt slowly. Watch the ball.");
+  }
+});
+
+/* ---------- 4. Funnel and ball ---------- */
+ST.push({
+  name:"Funnel and ball",
+  intro:"A ping-pong ball sits in a funnel. Blow hard through the narrow end. Then try it with the funnel turned upside down.",
+  pq:"When you blow hard through the funnel, what will the ball do?",
+  opts:["It will be blown out of the funnel.","It will stay in the funnel, even upside down.","It will float above the funnel."],
+  qs:["Could you blow the ball out? What happened upside down?","Where is the air moving fastest? Where is the pressure lowest?","Explain why the ball stays in the funnel."],
+  ans:["<b>Prediction:</b> B. You can't blow the ball out. Upside down, the ball stays in while you blow and falls out when you stop.","<b>Explain:</b> The air rushes fast through the narrow gap between the ball and the funnel, so the pressure there is low. The still air on the other side of the ball has higher pressure and pushes the ball into the funnel."],
+  ctls:[{type:"seg",key:"down",label:"Funnel",opts:[[0,"Mouth up"],[1,"Upside down"]],fn(st){st.s.ball="in";st.s.held=st.s.down?1:0;st.s.vy=0;}},blowCtl(),
+        {type:"btn",label:"👆 Let go of the ball",show:st=>st.s.down&&st.s.held,fn(st){st.s.held=0;}},
+        {type:"btn",label:"↺ Put the ball back",show:st=>st.s.ball!=="in",fn(st){st.s.ball="in";st.s.held=st.s.down?1:0;st.s.vy=0;}}],
+  reads(st){const s=st.s;return [["Ball",s.ball==="in"?(s.held?"held by your finger":"stays in the funnel"):"fell out!"]];},
+  s:{blow:0,down:0,ball:"in",held:0,off:0,vy:0},
+  ac:88,R:60,
+  init(){this.p=[];},
+  wall(a){return a<0?12:12+a*Math.tan(35*D2R);},
+  scr(a,r){const s=this.s;return s.down?{x:500+r,y:130+a}:{x:500+r,y:440-a};},
+  step(dt){
+    const s=this.s,b=s.blow/100;
+    if(s.ball==="in"&&s.down&&!s.held&&b<.25){s.ball="fall";s.off=0;s.vy=0;}
+    if(s.ball==="fall"){s.vy+=900*dt;s.off+=s.vy*dt;if(130+this.ac+s.off>520){s.off=520-130-this.ac;s.vy=0;s.ball="floor";}}
+    if(b>0) for(let k=0;k<Math.round(70*b*dt*6);k++) this.p.push({a:-105,f:rnd(0,1),sg:Math.random()<.5?-1:1,age:0});
+    const ballIn=s.ball==="in";
+    for(const q of this.p){
+      q.age+=dt;let lo=0,hi=this.wall(q.a)-3;
+      if(ballIn&&Math.abs(q.a-this.ac)<this.R){lo=Math.sqrt(this.R*this.R-(q.a-this.ac)**2)+3;}
+      if(q.a>250) {hi=this.wall(250)+(q.a-250)*1.2;}
+      const gap=Math.max(6,hi-lo),sp=520*b*clamp(Math.pow(20/gap,.55),.35,1.35);
+      q.sp=sp;q.a+=sp*dt;q.r=q.sg*(lo+q.f*Math.max(0,hi-lo));
+    }
+    this.p=this.p.filter(q=>q.a<330&&q.age<4);
+  },
+  draw(showP){
+    const s=this.s,b=s.blow/100,dn=s.down,A=250;
+    ctx.strokeStyle=C.line;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,586);ctx.lineTo(W,586);ctx.stroke();
+    const ballA=this.ac+(dn?s.off:0),bp=this.scr(ballA,0);
+    if(showP&&s.ball==="in"&&b>0){
+      const g=this.scr(this.ac,this.R+12);pill("LOW (fast air in the gap)",g.x+150,g.y,"low");
+      const o=this.scr(this.ac-this.R-70,0);pill("HIGHER (still air)",o.x+(dn?0:0),dn?bp.y+this.R+70:bp.y-this.R-70,"high");
+      const y1=dn?bp.y+this.R+48:bp.y-this.R-48,y2=dn?bp.y+this.R+4:bp.y-this.R-4;
+      arrow(bp.x,y1,bp.x,y2,C.blue,5);
+    }
+    // funnel
+    ctx.fillStyle="#F1F4F8";ctx.strokeStyle="#7B8496";ctx.lineWidth=4;ctx.lineJoin="round";
+    const L=[this.scr(-110,-12),this.scr(0,-12),this.scr(A,-this.wall(A))],Rr=[this.scr(-110,12),this.scr(0,12),this.scr(A,this.wall(A))];
+    for(const side of [L,Rr]){ctx.beginPath();side.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();}
+    for(const q of this.p){const p=this.scr(q.a,q.r);dash(p.x,p.y,0,(dn?1:-1)*q.sp,420);}
+    // ball
+    ctx.fillStyle="#FFFFFF";ctx.strokeStyle=C.amberDk;ctx.lineWidth=3;ctx.beginPath();ctx.arc(bp.x,bp.y,this.R,0,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#FDEBCD";ctx.beginPath();ctx.arc(bp.x-18,bp.y-18,16,0,7);ctx.fill();
+    if(dn&&s.held&&s.ball==="in"){ctx.fillStyle="#F4DCC3";ctx.strokeStyle="#8A6A50";ctx.lineWidth=3;rr(bp.x-22,bp.y+this.R-6,44,80,20);ctx.fill();ctx.stroke();text("finger",bp.x+34,bp.y+this.R+40,14,"#8A6A50","left",true);}
+    const st=this.scr(-110,0);text("you blow here",st.x+30,st.y+(dn?12:-12),14,C.grey,"left",true);
+    caption(s.ball!=="in"?"The ball fell out. Click ↺ Put the ball back.":dn&&s.held?"Start blowing, then click Let go of the ball.":b===0?"Drag Blow strength to blow through the funnel.":"Side view. Air enters the narrow end and rushes around the ball.");
+  }
+});
+
+/* ---------- 5. Venturi tube ---------- */
+ST.push({
+  name:"Venturi tube",
+  intro:"Water flows from left to right through a pipe with a narrow part. Open tubes stand on the pipe at A, B and C. The higher the water in a tube, the higher the pressure in the pipe below it.",
+  pq:"With the water flowing, which tube will have the LOWEST water level?",
+  opts:["Tube A, before the narrow part","Tube B, in the narrow part","All three will be the same.","Tube C, after the narrow part"],
+  qs:["Record the speed and the water height at A, B and C for one flow setting.","How many times faster is the water in the narrow part? Compare it with how many times narrower the pipe is.","Fix the sentence on your sheet."],
+  ans:["<b>Prediction:</b> B. The narrow part has the fastest water and the lowest pressure, so tube B is lowest.","<b>Observe (½ width, 1.00 m/s):</b> A 1.00 m/s, 50.0 cm · B 2.00 m/s, 34.7 cm · C 1.00 m/s, 47.0 cm. Half the width → 2 times faster. One-third the width → 3 times faster.","<b>Explain:</b> The same amount of water passes every point each second, so it must move faster where the pipe is narrow. Faster water has lower pressure. C is a little lower than A because of friction in the pipe (4.7)."],
+  ctls:[{type:"slider",key:"flow",label:"Water speed in the wide part",min:0,max:100,step:5,fmt:v=>(v/100).toFixed(2)+" m/s"},
+        {type:"seg",key:"k",label:"Narrow part",opts:[[2,"½ the width"],[3,"⅓ the width"]]}],
+  reads(st){const r=st.vals();return [["A: speed · height",r.vA.toFixed(2)+" m/s · "+(r.hA*100).toFixed(1)+" cm"],["B: speed · height",r.vB.toFixed(2)+" m/s · "+(r.hB*100).toFixed(1)+" cm"],["C: speed · height",r.vA.toFixed(2)+" m/s · "+(r.hC*100).toFixed(1)+" cm"]];},
+  s:{flow:0,k:2,hA:.5,hB:.5,hC:.5},
+  y0:430,ww:66,
+  init(){this.p=[];},
+  w(x){const n=this.ww/this.s.k;if(x<360||x>640)return x<360?lerp(this.ww,n,x<300?0:(1-Math.cos(Math.PI*(x-300)/60))/2):lerp(n,this.ww,x>700?1:(1-Math.cos(Math.PI*(x-640)/60))/2);return n;},
+  vals(){const s=this.s,vA=s.flow/100,vB=vA*s.k,g=9.81;return {vA,vB,hA:.5,hB:.5-(vB*vB-vA*vA)/(2*g),hC:.5-.03*vA*vA};},
+  step(dt){
+    const s=this.s,v=this.vals();
+    const e=Math.min(1,dt*3.5);s.hA+=(v.hA-s.hA)*e;s.hB+=(v.hB-s.hB)*e;s.hC+=(v.hC-s.hC)*e;
+    const sp=v.vA*160;
+    if(sp>0) for(let k=0;k<Math.round(sp*dt*0.9);k++) this.p.push({x:40,e:rnd(-.92,.92)});
+    for(const q of this.p){q.v=sp*this.ww/this.w(q.x);q.x+=q.v*dt;q.y=this.y0+q.e*this.w(q.x);}
+    this.p=this.p.filter(q=>q.x<W-30);
+  },
+  draw(showP){
+    const s=this.s,y0=this.y0,K=450,v=this.vals();
+    // pipe water
+    const top=[],bot=[];for(let x=40;x<=W-30;x+=10){top.push({x,y:y0-this.w(x)});bot.push({x,y:y0+this.w(x)});}
+    ctx.fillStyle=C.water;ctx.beginPath();top.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));for(let i=bot.length-1;i>=0;i--)ctx.lineTo(bot[i].x,bot[i].y);ctx.closePath();ctx.fill();
+    // tubes
+    const tubes=[["A",200,s.hA],["B",500,s.hB],["C",800,s.hC]];
+    for(const [lab,x,h] of tubes){
+      const yt=y0-this.w(x),yw=y0-h*K;
+      ctx.fillStyle="#fff";ctx.fillRect(x-13,60,26,yt-60);
+      ctx.fillStyle=C.water;ctx.fillRect(x-13,Math.min(yw,yt),26,yt-Math.min(yw,yt)+2);
+      ctx.strokeStyle=C.waterDk;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-13,Math.min(yw,yt));ctx.lineTo(x+13,Math.min(yw,yt));ctx.stroke();
+      ctx.strokeStyle="#7B8496";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x-14,60);ctx.lineTo(x-14,yt);ctx.moveTo(x+14,60);ctx.lineTo(x+14,yt);ctx.stroke();
+      // ruler
+      ctx.strokeStyle=C.grey;ctx.lineWidth=1;ctx.fillStyle=C.grey;
+      for(let cm=0;cm<=60;cm+=2){const yy=y0-cm/100*K;if(yy<60||yy>yt)continue;ctx.beginPath();ctx.moveTo(x+18,yy);ctx.lineTo(x+(cm%10?24:30),yy);ctx.stroke();if(cm%10===0)text(cm+"",x+34,yy,11,C.grey,"left");}
+      text(lab,x,40,20,C.navy,"center",true,"Cambria,Georgia,serif");
+      text((h*100).toFixed(1)+" cm",x-20,Math.min(yw,yt)-12,14,C.waterDk,"right",true);
+    }
+    // pipe walls
+    ctx.strokeStyle="#7B8496";ctx.lineWidth=4;ctx.lineJoin="round";
+    for(const side of [top,bot]){ctx.beginPath();let pen=false;side.forEach(p=>{const gapT=tubes.some(t=>side===top&&Math.abs(p.x-t[1])<14);if(gapT){pen=false;return;}pen?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);pen=true;});ctx.stroke();}
+    for(const q of this.p) dash(q.x,q.y,q.v,0,240);
+    text("heights measured from the centre of the pipe",W-40,y0+this.ww+46,13,C.grey,"right");
+    if(showP&&v.vA>0){pill("HIGH pressure (slow)",200,y0+this.ww+28,"high");pill("LOW pressure (fast)",500,y0+this.ww+28,"low");}
+    caption(v.vA===0?"Drag the water speed to start the flow. With no flow, all three tubes read the same.":"Side view. Water flows left to right.");
+  }
+});
+
+/* ---------- 6. Straw sprayer ---------- */
+ST.push({
+  name:"Straw sprayer",
+  intro:"Half a straw stands upright in a cup of water. With a second straw, blow fast straight across the top of the upright straw.",
+  pq:"What will the water in the upright straw do?",
+  opts:["It will be pushed down by the air.","It will rise up the straw, and may spray out.","Nothing will happen."],
+  qs:["What happened to the water? How did blowing harder change it?","Where is the pressure lowest? What pushes the water up the straw?","Name a real device that works this way."],
+  ans:["<b>Prediction:</b> B. Water climbs the straw; blow hard enough and it sprays out as a mist.","<b>Explain:</b> Fast air across the top lowers the pressure there. Normal air pressure on the water in the cup is now higher, so it pushes water up the straw. The air stream breaks the water into drops.","<b>Devices:</b> spray bottle / perfume atomizer, paint sprayer, old carburetor."],
+  ctls:[blowCtl()],
+  reads(st){const r=st.rise();return [["Water rise",r>=4?"4.0 cm: spraying!":r.toFixed(1)+" cm"]];},
+  s:{blow:0,h:0},
+  rise(){const b=this.s.blow/100;return Math.min(4,6*b*b);},
+  init(){this.p=[];this.drops=[];},
+  step(dt){
+    const s=this.s,b=s.blow/100;s.h+=(this.rise()-s.h)*Math.min(1,dt*3);
+    if(b>0) for(let k=0;k<Math.round(70*b*dt*6);k++) this.p.push({x:512,y:268+rnd(-5,5),vy:rnd(-10,10),age:0});
+    for(const q of this.p){q.age+=dt;q.vx=560*b*Math.max(.3,1-(q.x-512)/900);q.x+=q.vx*dt;q.y+=q.vy*dt;}
+    this.p=this.p.filter(q=>q.x<W&&q.age<3);
+    if(s.h>3.95&&b>0) for(let k=0;k<3;k++) this.drops.push({x:552,y:282+rnd(-3,3),vx:rnd(200,420)*b,vy:rnd(-30,20),age:0});
+    for(const d of this.drops){d.age+=dt;d.vy+=180*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;}
+    this.drops=this.drops.filter(d=>d.x<W&&d.y<H&&d.age<2.5);
+  },
+  draw(showP){
+    ctx.save();ctx.translate(0,-45);const s=this.s,b=s.blow/100,sx=552,top=282,wl=430,cmpx=37;
+    // cup
+    ctx.fillStyle=C.water;ctx.beginPath();ctx.moveTo(452,wl);ctx.lineTo(652,wl);ctx.lineTo(640,575);ctx.lineTo(464,575);ctx.closePath();ctx.fill();
+    ctx.strokeStyle="#7B8496";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(440,360);ctx.lineTo(464,577);ctx.lineTo(640,577);ctx.lineTo(664,360);ctx.stroke();
+    ctx.strokeStyle=C.waterDk;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(452,wl);ctx.lineTo(652,wl);ctx.stroke();
+    // upright straw with water
+    const hpx=s.h*cmpx*(wl-top)/(4*cmpx);
+    ctx.fillStyle="#fff";ctx.fillRect(sx-9,top,18,wl-top);
+    ctx.fillStyle=C.water;ctx.fillRect(sx-9,wl-hpx,18,hpx+120);
+    ctx.strokeStyle=C.coral;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(sx-10,top);ctx.lineTo(sx-10,545);ctx.moveTo(sx+10,top);ctx.lineTo(sx+10,545);ctx.stroke();
+    // ruler for rise
+    ctx.strokeStyle=C.grey;ctx.lineWidth=1;for(let c=0;c<=4;c++){const y=wl-c*(wl-top)/4;ctx.beginPath();ctx.moveTo(sx+18,y);ctx.lineTo(sx+30,y);ctx.stroke();text(c+" cm",sx+34,y,12,C.grey,"left");}
+    // blowing straw
+    ctx.fillStyle="#fff";ctx.strokeStyle=C.coral;ctx.lineWidth=2.5;rr(160,258,352,20,5);ctx.fill();ctx.stroke();
+    text("you blow here",170,238,14,C.coral,"left",true);
+    for(const q of this.p) dash(q.x,q.y,q.vx,0,420);
+    ctx.fillStyle=C.waterDk;for(const d of this.drops){ctx.beginPath();ctx.arc(d.x,d.y,2.6,0,7);ctx.fill();}
+    if(showP&&b>0){pill("LOW pressure",sx+70,224,"low");pill("normal air pressure (higher)",330,390,"high");
+      [480,620].forEach(x=>arrow(x,wl-70,x,wl-6,C.blue,5));arrow(sx-30,wl-8,sx-30,wl-60-hpx*.3,C.blue,3);text("water pushed up",sx-40,wl-80-hpx*.3,13,C.blue,"right",true);}
+    ctx.restore();
+    caption(b===0?"Drag Blow strength. Blow across the top of the upright straw.":s.h>3.95?"The water reaches the top and the air stream sprays it out as a mist.":"Side view. Blow harder to make the water climb higher.");
+  }
+});
+
+/* ---------- 7. Curveball (spinning ball, ideal flow with circulation) ---------- */
+const BALL={x:400,y:225,R:62};
+ST.push({
+  name:"Curveball",
+  intro:"Top view of a pitch. The ball moves to the LEFT, so the air rushes past it from left to right. Give the ball spin, then click Throw!",
+  pq:"The ball spins clockwise (as seen from above). Which way will it curve?",
+  opts:["Toward the top of the screen","Toward the bottom of the screen","It will go straight."],
+  qs:["Which way did the clockwise ball curve? The counterclockwise ball?","On which side of the ball is the air fastest? Where is the pressure lowest?","Explain the curve using Bernoulli's principle."],
+  ans:["<b>Prediction:</b> A. Clockwise spin curves toward the top of the screen; counterclockwise curves toward the bottom; no spin goes straight.","<b>Explain:</b> On one side the spinning surface moves the same way as the air rushing past, so the air there is faster and the pressure is lower. On the other side the air is slowed: higher pressure. The ball is pushed toward the low-pressure side."],
+  ctls:[{type:"slider",key:"spin",label:"Spin",min:-100,max:100,step:10,fmt:v=>v===0?"none":(v>0?"clockwise ":"counterclockwise ")+Math.abs(v)+" %"},
+        {type:"btn",label:"⚾ Throw!",fn(st){st.s.throwT=0;st.trail=[];}}],
+  s:{spin:60,throwT:-1,ang:0},
+  init(){this.p=[];this.trail=[];},
+  Gam(){return this.s.spin/100*2.6*Math.PI;}, // < 4π keeps stagnation points on the ball
+  vel(x,y){const X=(x-BALL.x)/BALL.R,Y=-(y-BALL.y)/BALL.R;const z=cx(X,Y);if(cabs(z)<1)return null;
+    const w=cadd(csub(cx(1,0),cdiv(cx(1,0),cmul(z,z))),cdiv(cx(0,this.Gam()/(2*Math.PI)),z));return {x:w.re,y:w.im};}, // screen: vy = +Im(w) because screen y is down and v_math = -Im(w)
+  step(dt){
+    const sp=150,s=this.s;s.ang+=s.spin/100*8*dt;
+    for(let k=0;k<Math.round(dt*110);k++) this.p.push({x:8,y:rnd(14,420)});
+    const adv=q=>{const v1=this.vel(q.x,q.y);if(!v1){q.dead=true;return;}const v2=this.vel(q.x+v1.x*sp*dt/2,q.y+v1.y*sp*dt/2)||v1;q.x+=v2.x*sp*dt;q.y+=v2.y*sp*dt;q.vx=v2.x*sp;q.vy=v2.y*sp;};
+    for(const q of this.p)adv(q);
+    this.p=this.p.filter(q=>!q.dead&&q.x<W&&q.y>0&&q.y<440);
+    if(this.p.length>360)this.p.splice(0,this.p.length-360);
+    if(s.throwT>=0){s.throwT+=dt/1.4;const t=Math.min(1,s.throwT);this.trail.push(this.pos(t));if(s.throwT>=1.6)s.throwT=-2;}
+  },
+  pos(t){return {x:lerp(900,110,t),y:525-this.s.spin/100*55*t*t};},
+  draw(showP){
+    const s=this.s,G=this.Gam();
+    if(showP){ctx.save();ctx.beginPath();ctx.rect(0,0,W,440);ctx.clip();shadeGrid("b"+s.spin,(x,y)=>{if(y>440)return 0;const v=this.vel(x,y);return v?1-(v.x*v.x+v.y*v.y):null;});ctx.restore();}
+    for(const q of this.p) dash(q.x,q.y,q.vx,q.vy,170);
+    // ball with seams
+    ctx.fillStyle="#fff";ctx.strokeStyle=C.ink;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(BALL.x,BALL.y,BALL.R,0,7);ctx.fill();ctx.stroke();
+    ctx.save();ctx.translate(BALL.x,BALL.y);ctx.rotate(s.ang);ctx.strokeStyle=C.coral;ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.arc(-BALL.R*1.25,0,BALL.R*.95,-.75,.75);ctx.stroke();ctx.beginPath();ctx.arc(BALL.R*1.25,0,BALL.R*.95,Math.PI-.75,Math.PI+.75);ctx.stroke();ctx.restore();
+    if(s.spin){const r=BALL.R+16,cw=s.spin>0,a0=cw?-2.2:-0.94,a1=cw?-0.94:-2.2;ctx.strokeStyle=C.navy;ctx.lineWidth=3;ctx.beginPath();ctx.arc(BALL.x,BALL.y,r,Math.min(a0,a1),Math.max(a0,a1));ctx.stroke();
+      const e=a1,ex=BALL.x+Math.cos(e)*r,ey=BALL.y+Math.sin(e)*r,tx=cw?-Math.sin(e):Math.sin(e),ty=cw?Math.cos(e):-Math.cos(e);
+      ctx.fillStyle=C.navy;ctx.beginPath();ctx.moveTo(ex+tx*12,ey+ty*12);ctx.lineTo(ex-ty*7,ey+tx*7);ctx.lineTo(ex+ty*7,ey-tx*7);ctx.closePath();ctx.fill();
+      text(cw?"clockwise spin":"counterclockwise spin",BALL.x-BALL.R-14,BALL.y-BALL.R-6,14,C.navy,"right",true);}
+    text("ball moves this way ←",BALL.x,BALL.y+BALL.R+22,14,C.grey,"center",true);
+    if(showP&&s.spin){const up=s.spin>0;pill("LOW pressure (fast)",BALL.x+190,up?BALL.y-BALL.R-10:BALL.y+BALL.R+10,"low");pill("HIGHER pressure (slow)",BALL.x+190,up?BALL.y+BALL.R+10:BALL.y-BALL.R-10,"high");
+      const len=25+40*Math.abs(s.spin)/100;arrow(BALL.x+BALL.R+30,BALL.y,BALL.x+BALL.R+30,BALL.y+(up?-1:1)*(len+10),C.blue,5,"push",{x:BALL.x+BALL.R+40,y:BALL.y+(up?-1:1)*(len/2+5),a:"left"});}
+    // pitch strip
+    ctx.fillStyle="#EAF3E6";ctx.fillRect(0,445,W,H-445);ctx.strokeStyle=C.line;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,445);ctx.lineTo(W,445);ctx.stroke();
+    text("PITCH, SEEN FROM ABOVE",16,462,12,C.grey,"left",true);
+    ctx.setLineDash([6,6]);ctx.strokeStyle="#9AA3B2";ctx.beginPath();ctx.moveTo(110,525);ctx.lineTo(900,525);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle="#fff";ctx.strokeStyle=C.grey;ctx.beginPath();ctx.moveTo(80,512);ctx.lineTo(100,512);ctx.lineTo(108,525);ctx.lineTo(100,538);ctx.lineTo(80,538);ctx.closePath();ctx.fill();ctx.stroke();
+    text("home plate",60,560,13,C.grey,"center",true);
+    ctx.fillStyle="#D9C7A8";ctx.beginPath();ctx.ellipse(915,525,28,18,0,0,7);ctx.fill();text("pitcher",915,560,13,C.grey,"center",true);
+    if(this.trail.length>1){ctx.strokeStyle=C.teal;ctx.lineWidth=3;ctx.beginPath();this.trail.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();const p=this.trail[this.trail.length-1];ctx.fillStyle="#fff";ctx.strokeStyle=C.ink;ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,8,0,7);ctx.fill();ctx.stroke();}
+  }
+});
+
+/* ---------- 8. Airplane wing (Joukowski airfoil, ideal flow with the Kutta condition) ---------- */
+const WING={sc:96,ox:470,oy:300};
+ST.push({
+  name:"Airplane wing",
+  intro:"Air flows past a wing in a wind tunnel. Change the shape and the tilt (angle of attack). Click Release a smoke puff to send a line of smoke at the wing.",
+  pq:"A line of smoke reaches the front of the wing. Which smoke gets to the back edge first?",
+  opts:["The smoke going over the top","The smoke going under the bottom","They get there at the same time."],
+  qs:["Which smoke reached the back edge first? Was your prediction right?","Where is the pressure low? Which way is the wing pushed?","Look behind the wing. Which way is the air turned? Use Newton's 3rd law.","What happens with the flat wing at 0°? With the spoiler?"],
+  ans:["<b>Prediction:</b> A. The air over the top gets to the back edge first, so it does NOT have to “meet up” with the air underneath (equal-transit myth).","<b>Explain:</b> The shape and tilt make the air over the top move faster: low pressure above, higher pressure below, so the wing is pushed up (lift). The wing also turns the air downward; by Newton's 3rd law the air pushes the wing up.","<b>Flat wing:</b> no lift at 0°, lift when it is tilted (paper airplane). <b>Spoiler:</b> curved side down, fast air underneath, pushed DOWN (downforce)."],
+  ctls:[{type:"seg",key:"shape",label:"Shape",opts:[["wing","Curved wing"],["flat","Flat wing"],["spoiler","Spoiler (upside down)"]]},
+        {type:"slider",key:"aoa",label:"Tilt (angle of attack)",min:-5,max:15,step:1,fmt:v=>v+"°"},
+        {type:"slider",key:"spd",label:"Air speed",min:0,max:100,step:5,fmt:v=>v+" %"},
+        {type:"btn",label:"💨 Release a smoke puff",fn(st){st.puff();}}],
+  reads(st){const L=st.lift();return [[L<-.005?"Downforce (push down)":"Lift (push up)",Math.abs(L)<.005?"none":Math.round(Math.abs(L)*100)+" %"]];},
+  s:{shape:"wing",aoa:5,spd:60},
+  init(){this.p=[];this.m=[];},
+  geo(){const s=this.s;const mu=s.shape==="flat"?cx(-.06,0):cx(-.09,.1);const R=cabs(csub(cx(1,0),mu));return {mu,R,beta:Math.atan2(mu.im,1-mu.re),a:s.aoa*D2R,flip:s.shape==="spoiler"};},
+  lift(){const g=this.geo(),U=this.s.spd/100;const v=U*U*Math.sin(g.a+g.beta)/(Math.sin(20*D2R+Math.atan2(.1,1.09)));return (g.flip?-1:1)*v;},
+  toBody(x,y,g){let X=(x-WING.ox)/WING.sc,Y=-(y-WING.oy)/WING.sc;if(g.flip)Y=-Y;const z=cmul(cx(X,Y),cexpi(g.a));return z;}, // body frame: wing fixed, air comes at angle a
+  zeta(z,g){const r=csqrt(csub(cmul(z,z),cx(4,0)));const z1=cmul(cadd(z,r),cx(.5,0)),z2=cmul(csub(z,r),cx(.5,0));const d1=cabs(csub(z1,g.mu)),d2=cabs(csub(z2,g.mu));return d1>=d2?{zt:z1,d:d1}:{zt:z2,d:d2};},
+  vel(x,y,g){ // returns screen velocity (px per unit time, for U=1) or null if inside
+    const z=this.toBody(x,y,g),Z=this.zeta(z,g);if(Z.d<g.R*1.002)return null;
+    const zm=csub(Z.zt,g.mu),Gam=4*Math.PI*g.R*Math.sin(g.a+g.beta);
+    let dF=csub(cexpi(-g.a),cdiv(cmul(cx(g.R*g.R,0),cexpi(g.a)),cmul(zm,zm)));
+    dF=cadd(dF,cdiv(cx(0,Gam/(2*Math.PI)),zm));
+    const dz=csub(cx(1,0),cdiv(cx(1,0),cmul(Z.zt,Z.zt)));let w=cdiv(dF,dz);
+    if(cabs(dz)<.03)w=cx(1,0);
+    let u=w.re,v=-w.im; // body frame velocity
+    const c=Math.cos(g.a),s=Math.sin(g.a);let ux=u*c+v*s,uy=-u*s+v*c; // rotate back to screen frame (math y up)
+    if(g.flip)uy=-uy;
+    const sp=Math.hypot(ux,uy);if(sp>3.2){ux*=3.2/sp;uy*=3.2/sp;}
+    return {x:ux,y:-uy};
+  },
+  puff(){const g=this.geo();this.m=[];for(let i=0;i<=34;i++){const y=WING.oy-170+i*10;this.m.push({x:150,y,i,dead:false});}},
+  step(dt){
+    const g=this.geo(),U=this.s.spd/100,sp=170*U;
+    if(sp>0) for(let k=0;k<Math.round(U*dt*120);k++) this.p.push({x:8,y:rnd(14,H-40)});
+    const adv=(q)=>{const v1=this.vel(q.x,q.y,g);if(!v1){q.dead=true;return;}const hx=q.x+v1.x*sp*dt/2,hy=q.y+v1.y*sp*dt/2;const v2=this.vel(hx,hy,g)||v1;q.x+=v2.x*sp*dt;q.y+=v2.y*sp*dt;q.vx=v2.x*sp;q.vy=v2.y*sp;};
+    for(const q of this.p) adv(q);
+    this.p=this.p.filter(q=>!q.dead&&q.x<W&&q.y>0&&q.y<H);
+    if(this.p.length>420)this.p.splice(0,this.p.length-420);
+    for(const q of this.m) if(!q.dead&&q.x<W+50) adv(q);
+  },
+  draw(showP){
+    const g=this.geo(),U=this.s.spd/100;
+    if(showP&&U>0){
+      shadeGrid("w"+this.s.shape+this.s.aoa,(x,y)=>{const v=this.vel(x,y,g);return v?1-(v.x*v.x+v.y*v.y):null;});
+    }
+    for(const q of this.p) dash(q.x,q.y,q.vx,q.vy,190*U+1);
+    // wing outline
+    ctx.fillStyle="#C9D1DE";ctx.strokeStyle=C.navy;ctx.lineWidth=2.5;ctx.beginPath();
+    for(let i=0;i<=120;i++){const t=i/120*2*Math.PI;const zt=cadd(g.mu,cmul(cx(g.R,0),cexpi(t)));const z=cadd(zt,cdiv(cx(1,0),zt));
+      const rot=cmul(z,cexpi(-g.a));let X=rot.re,Y=rot.im;if(g.flip)Y=-Y;const sx=WING.ox+X*WING.sc,sy=WING.oy-Y*WING.sc;i?ctx.lineTo(sx,sy):ctx.moveTo(sx,sy);}
+    ctx.closePath();ctx.fill();ctx.stroke();
+    // smoke puff
+    if(this.m.length){ctx.strokeStyle=C.amberDk;ctx.lineWidth=2.5;ctx.beginPath();let prev=null;
+      for(const q of this.m){if(q.dead){prev=null;continue;}if(prev&&Math.hypot(q.x-prev.x,q.y-prev.y)<60)ctx.lineTo(q.x,q.y);else ctx.moveTo(q.x,q.y);prev=q;}ctx.stroke();
+      ctx.fillStyle=C.amber;for(const q of this.m)if(!q.dead){ctx.beginPath();ctx.arc(q.x,q.y,3.5,0,7);ctx.fill();}}
+    const L=this.lift(),te=this.toScreenTE(g);
+    if(Math.abs(L)>.01&&U>0){
+      const len=24+150*Math.min(1.2,Math.abs(L));
+      arrow(WING.ox,WING.oy-(L>0?24:-24),WING.ox,WING.oy-(L>0?1:-1)*(24+len),C.blue,6,L>0?"lift: air pushes the wing up":"downforce: air pushes the spoiler down",{x:WING.ox+14,y:WING.oy-(L>0?1:-1)*(24+len)+(L>0?6:-6),a:"left"});
+      const dl=30+70*Math.min(1.2,Math.abs(L));
+      arrow(te.x+20,te.y,te.x+20+dl*.9,te.y+(L>0?1:-1)*dl*.6,C.teal,5,L>0?"air turned down":"air turned up",{x:te.x+30+dl*.9,y:te.y+(L>0?1:-1)*(dl*.6+16),a:"left"});
+    }
+    if(showP&&U>0){const up=L>=0;pill(up?"LOW pressure":"HIGHER pressure",WING.ox-60,WING.oy-110,up?"low":"high");pill(up?"HIGHER pressure":"LOW pressure",WING.ox-60,WING.oy+105,up?"high":"low");}
+    caption(U===0?"Turn up the air speed.":this.s.shape==="spoiler"?"Spoiler: the curved side faces down, like on the back of a race car.":"Side view. Air flows left to right.");
+  },
+  toScreenTE(g){const z=cmul(cx(2,0),cexpi(-g.a));let Y=z.im;if(g.flip)Y=-Y;return {x:WING.ox+z.re*WING.sc,y:WING.oy-Y*WING.sc};}
+});
+
+/* ================= UI ================= */
+const cv=$("#cv"),stage=$("#stage");ctx=cv.getContext("2d");
+let cur=0,scale=1,offX=0,offY=0;
+ST.forEach(st=>{st.s0=JSON.parse(JSON.stringify(st.s));st.pick=-1;st.locked=false;st.init();});
+const tabs=$("#tabs");
+tabs.innerHTML=ST.map((st,i)=>`<button data-i="${i}"><span class="n">${i+1}</span><span class="t">${st.name}</span><span class="done"></span></button>`).join("");
+tabs.onclick=e=>{const b=e.target.closest("button");if(!b)return;go(+b.dataset.i);};
+function go(i){cur=i;shadeGrid.key=null;location.hash="s"+(i+1);build();}
+function teacher(){return $("#teacher").checked;}
+function build(){
+  const st=ST[cur];
+  tabs.querySelectorAll("button").forEach((b,i)=>{b.classList.toggle("on",i===cur);b.querySelector(".done").textContent=ST[i].locked?"✓":"";});
+  $("#stTitle").textContent=`Station ${cur+1} · ${st.name}`;$("#stIntro").textContent=st.intro;$("#pq").textContent=st.pq;
+  const L="ABCD";
+  $("#opts").innerHTML=st.opts.map((o,i)=>`<button data-i="${i}" class="${st.pick===i?"on":""}"><span class="l">${L[i]}</span>${o}</button>`).join("");
+  $("#opts").classList.toggle("locked",st.locked);
+  $("#lock").style.display=st.locked?"none":"";$("#lock").disabled=st.pick<0;
+  $("#lockMsg").textContent=st.locked?`Locked in: ${L[st.pick]}. Now test it and write what you see.`:(st.pick<0?"Pick A, B or C first.":"");
+  const live=st.locked||teacher();
+  $("#ctlCard").classList.toggle("off",!live);$("#lookCard").classList.toggle("off",!live);
+  $("#qs").innerHTML=st.qs.map(q=>`<li>${q}</li>`).join("");
+  $("#ans").innerHTML=st.ans.map(a=>`<p>${a}</p>`).join("");$("#ansCard").style.display=teacher()?"block":"none";
+  // controls
+  const box=$("#ctls");box.innerHTML="";
+  st.ctls.forEach((c,ci)=>{
+    if(c.show&&!c.show(st))return;
+    if(c.type==="slider"){box.insertAdjacentHTML("beforeend",`<div class="slider"><div class="top"><label for="c${ci}">${c.label}</label><output id="o${ci}"></output></div><input type="range" id="c${ci}" min="${c.min}" max="${c.max}" step="${c.step}" value="${st.s[c.key]}"></div>`);
+      const inp=box.querySelector("#c"+ci),out=box.querySelector("#o"+ci);out.textContent=c.fmt(st.s[c.key]);
+      inp.oninput=()=>{st.s[c.key]=+inp.value;out.textContent=c.fmt(st.s[c.key]);shadeGrid.key=null;if(c.fn)c.fn(st);refresh();};}
+    else if(c.type==="seg"){box.insertAdjacentHTML("beforeend",`<div class="lab">${c.label}</div><div class="seg" id="c${ci}">${c.opts.map(([v,l])=>`<button data-v="${v}" class="${st.s[c.key]==v?"on":""}">${l}</button>`).join("")}</div>`);
+      box.querySelector("#c"+ci).onclick=e=>{const b=e.target.closest("button");if(!b)return;const v=b.dataset.v;st.s[c.key]=isNaN(+v)?v:+v;shadeGrid.key=null;if(c.fn)c.fn(st);if(st.p)st.p=[];if(st.m)st.m=[];build();};}
+    else if(c.type==="btn"){box.insertAdjacentHTML("beforeend",`<div class="row"><button id="c${ci}">${c.label}</button></div>`);box.querySelector("#c"+ci).onclick=()=>{c.fn(st);build();};}
+  });
+  refresh();
+}
+let lastReads="",lastShow="";
+function refresh(){
+  const st=ST[cur];
+  const r=st.reads?st.reads(st):[];const h=r.map(([k,v])=>`<div class="ro"><span class="k">${k}</span><span class="v">${v}</span></div>`).join("");
+  if(h!==lastReads){$("#reads").innerHTML=h;lastReads=h;}
+  const sh=st.ctls.map(c=>c.show?(c.show(st)?1:0):1).join("");if(lastShow&&sh!==lastShow){lastShow=sh;build();return;}lastShow=sh;
+}
+$("#opts").onclick=e=>{const st=ST[cur];if(st.locked)return;const b=e.target.closest("button");if(!b)return;st.pick=+b.dataset.i;build();};
+$("#lock").onclick=()=>{const st=ST[cur];if(st.pick<0)return;st.locked=true;build();};
+$("#teacher").onchange=build;
+$("#showP").onchange=()=>{shadeGrid.key=null;};
+
+function resize(){
+  const r=stage.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);cv.style.width=r.width+"px";cv.style.height=r.height+"px";
+  scale=Math.min(r.width/W,r.height/H);offX=(r.width-W*scale)/2;offY=(r.height-H*scale)/2;
+  ctx.setTransform(dpr*scale,0,0,dpr*scale,dpr*offX,dpr*offY);shadeGrid.key=null;
+}
+new ResizeObserver(resize).observe(stage);
+let last=performance.now(),fr=0;
+function loop(now){
+  let dt=Math.min(.05,(now-last)/1000);last=now;if($("#slow").checked)dt*=.25;T+=dt;
+  const st=ST[cur];st.step(dt);
+  const dpr=window.devicePixelRatio||1;
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle="#fff";ctx.fillRect(0,0,cv.width,cv.height);ctx.restore();
+  ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();
+  st.draw($("#showP").checked&&(st.locked||teacher()));
+  ctx.restore();
+  if((++fr)%6===0)refresh();
+  requestAnimationFrame(loop);
+}
+const h=/^#s(\d)$/.exec(location.hash);go(h?clamp(+h[1]-1,0,ST.length-1):0);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
