@@ -43,6 +43,18 @@ To put a sim on a D2L page: open the page's HTML editor, click the **</>** (Sour
 <iframe src="https://bcaldwel-sudo.github.io/science-sims/waves-refraction/" title="Waves, Refraction and Dispersion" width="100%" height="650" style="border:0; max-width:1200px;" allow="fullscreen" allowfullscreen></iframe>
 ```
 
+**Diffraction and Two-Point Interference**
+
+```html
+<iframe src="https://bcaldwel-sudo.github.io/science-sims/diffraction-interference/" title="Diffraction and Two-Point Interference" width="100%" height="650" style="border:0; max-width:1200px;" allow="fullscreen" allowfullscreen></iframe>
+```
+
+**Young's Double Slit and Diffraction Gratings**
+
+```html
+<iframe src="https://bcaldwel-sudo.github.io/science-sims/double-slit/" title="Young's Double Slit and Diffraction Gratings" width="100%" height="650" style="border:0; max-width:1200px;" allow="fullscreen" allowfullscreen></iframe>
+```
+
 **Thin-Film Interference**
 
 ```html
