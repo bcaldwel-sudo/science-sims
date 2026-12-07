@@ -455,7 +455,7 @@ svg text { font-family: var(--body); fill: var(--ink); }
       let s = `<rect x="${xa}" y="${y0}" width="${xb - xa}" height="60" fill="var(--med2)"/>`;
       let p = `M${xa} ${y0}`; for (let x = xa; x < xb; x += 24) p += `H${x + 12}V${y0 + 8}H${x + 24}V${y0}`;
       s += `<path d="${p}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`;
-      s += txt(xb, y0 + 46, "CD surface: tracks about 1.6 μm apart (drawn much bigger)", "tm", 15, "end");
+      s += txt(xb, y0 + 46, "CD surface: evenly spaced tracks (drawn much bigger)", "tm", 15, "end");
       s += line(P[0], y0 - 4, P[0], 150, "var(--muted)", 1.5, 'stroke-dasharray="7 6"');
       const R = 330, A = [P[0] - R * Math.sin(rad(ti)), y0 - R * Math.cos(rad(ti))];
       s += path(along([A, P], f1), WHITE(), 6) + txt(A[0] - 4, A[1] - 12, "white light", "", 19, "start");
