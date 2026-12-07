@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Young's Double Slit and Diffraction Gratings</title>
+<meta name="description" content="Step-by-step walkthrough: Young's double-slit experiment, coherent light, nodal lines, path difference d sin θ, fringe spacing Lλ/d with sliders, diffraction gratings, white-light spectra and CDs (SPH4U 4.3).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Same layout as Electric Hills: one screen, big animated picture on the left, steps + small math card on the right.
+   Dark board for the projector, light whiteboard look one click away. */
+:root {
+  --stage: #0d1822; --stage-grid: #15253a; --rail: #111f2b; --card: #172a3a; --ink: #eef4f8; --muted: #8ba3b8;
+  --line: #2a4256; --wave: #7cc7ff; --ray: #ffd166; --acc: #6ee7a0; --warm: #ff7a59; --med: rgba(124, 199, 255, .10); --med2: rgba(124, 199, 255, .20);
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+:root[data-look="light"] {
+  --stage: #f7f8f4; --stage-grid: #e7eae2; --rail: #ffffff; --card: #f0f3ec; --ink: #17212b; --muted: #5c6873;
+  --line: #d3d9cf; --wave: #1a5fc8; --ray: #a86f00; --acc: #12804b; --warm: #d0452a; --med: rgba(26, 95, 200, .07); --med2: rgba(26, 95, 200, .15);
+  color-scheme: light;
+}
+html, body { height: 100%; }
+body { margin: 0; background: var(--rail); color: var(--ink); font-family: var(--body); overflow: hidden;
+  padding-left: max(0px, env(safe-area-inset-left, 0px)); padding-right: max(0px, env(safe-area-inset-right, 0px)); }
+* { box-sizing: border-box; }
+.app { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) clamp(270px, 25vw, 360px); }
+
+.stage { position: relative; background: var(--stage); min-width: 0; min-height: 0; overflow: hidden; }
+.stage svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.title { position: absolute; left: 22px; top: 16px; font-family: var(--display); font-weight: 700; font-size: clamp(18px, 2.2vw, 30px); letter-spacing: -0.01em; pointer-events: none; }
+.title span { display: block; font-family: var(--body); font-weight: 400; font-size: 0.5em; color: var(--muted); letter-spacing: 0; margin-top: 2px; }
+.caption { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: max-content; max-width: 88%; text-align: center;
+  font-family: var(--display); font-weight: 700; font-size: clamp(16px, 1.85vw, 26px); padding: 9px 20px; border-radius: 14px;
+  background: color-mix(in srgb, var(--stage) 82%, transparent); border: 1px solid var(--line); text-wrap: balance; }
+
+.rail { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); padding: 12px 12px max(12px, env(safe-area-inset-bottom, 0px)); gap: 8px; }
+.railhead { display: flex; justify-content: space-between; align-items: center; }
+.railhead b { font-family: var(--display); font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.look { font: inherit; font-size: 12px; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+ol.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; overflow: auto; min-height: 0; flex: 1; counter-reset: s; }
+.steps button { width: 100%; text-align: left; font: inherit; font-size: clamp(13px, 1.05vw, 16px); color: var(--muted); background: none; border: 1px solid transparent;
+  border-radius: 9px; padding: 5px 8px 5px 36px; cursor: pointer; position: relative; line-height: 1.2; }
+.steps button::before { counter-increment: s; content: counter(s); position: absolute; left: 8px; top: 50%; transform: translateY(-50%);
+  width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+.steps button.done { color: var(--ink); }
+.steps button.done::before { background: var(--line); border-color: var(--line); color: var(--ink); }
+.steps button.on { color: var(--ink); background: var(--card); border-color: var(--line); font-weight: 700; }
+.steps button.on::before { background: var(--acc); border-color: var(--acc); color: var(--stage); }
+.math { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; min-height: 92px; font-variant-numeric: tabular-nums; }
+.math h3 { margin: 0 0 4px; font-family: var(--display); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.math .l { font-size: clamp(13px, 1.08vw, 16px); line-height: 1.5; display: block; opacity: 0; animation: up .45s ease-out forwards; }
+.math .l + .l { margin-top: 2px; }
+.math .l:nth-child(2) { animation-delay: .3s; } .math .l:nth-child(3) { animation-delay: .6s; } .math .l:nth-child(4) { animation-delay: .9s; } .math .l:nth-child(5) { animation-delay: 1.2s; }
+@keyframes up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.fr { display: inline-flex; flex-direction: column; align-items: center; font-size: .86em; line-height: 1.1; vertical-align: middle; }
+.fr > span:first-child { border-bottom: 1.5px solid currentColor; padding: 0 3px 1px; } .fr > span:last-child { padding: 1px 3px 0; }
+.cg { color: var(--muted); font-size: .92em; } .cw { color: var(--wave); } .cr { color: var(--ray); } .ca { color: var(--acc); } .cm { color: var(--warm); } b { font-weight: 700; }
+.nav { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+.nav button { font: inherit; font-weight: 700; font-size: 15px; padding: 9px; border-radius: 10px; cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.nav button.go { background: var(--acc); border-color: var(--acc); color: var(--stage); }
+.nav button:disabled { opacity: .4; cursor: default; }
+.keys { font-size: 11.5px; color: var(--muted); text-align: center; margin: -2px 0 0; }
+button:focus-visible { outline: 3px solid var(--ray); outline-offset: 2px; }
+.ctl { position: absolute; left: 50%; top: 60%; transform: translateX(-50%); width: min(560px, 86%); display: grid; gap: 6px; padding: 10px 14px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: clamp(13px, 1.1vw, 16px); }
+.ctl[hidden] { display: none; }
+.ctl label { display: grid; grid-template-columns: 9.5em 1fr 5.6em; align-items: center; gap: 10px; }
+.ctl input { width: 100%; accent-color: var(--acc); }
+.ctl output { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
+.ctl button { justify-self: center; font: inherit; font-size: 13px; color: var(--ink); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; cursor: pointer; }
+@media (max-height: 700px) { .keys { display: none; } .steps button { padding-top: 4px; padding-bottom: 4px; } }
+
+svg text { font-family: var(--body); fill: var(--ink); }
+.grid path { stroke: var(--stage-grid); stroke-width: 1; fill: none; }
+.lbl { font-weight: 700; paint-order: stroke; stroke: var(--stage); stroke-width: 6px; stroke-linejoin: round; }
+.tm { fill: var(--muted); } .tw { fill: var(--wave); } .tr { fill: var(--ray); } .ta { fill: var(--acc); } .th { fill: var(--warm); }
+@media (max-width: 760px) {
+  body { overflow: auto; }
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: 62vh auto; height: auto; }
+  .rail { border-left: 0; border-top: 1px solid var(--line); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  ol.steps { flex: none; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="stage" id="stage" data-step="1">
+    <svg id="svg" viewBox="0 60 960 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Animated diagram"></svg>
+    <div class="title">Young's Double Slit and Gratings<span>SPH4U 4.3</span></div>
+    <div class="ctl" id="ctl" hidden>
+      <label><span>wavelength <i>λ</i></span><input id="sl-l" type="range" min="400" max="700" step="2" value="482"><output id="ro-l"></output></label>
+      <label><span>slits to screen <i>L</i></span><input id="sl-L" type="range" min="1" max="3" step="0.05" value="2"><output id="ro-L"></output></label>
+      <label><span>slit spacing <i>d</i></span><input id="sl-d" type="range" min="0.1" max="0.3" step="0.005" value="0.15"><output id="ro-d"></output></label>
+      <button type="button" id="ex3">Example 3 values</button>
+    </div>
+    <div class="caption" id="caption"></div>
+  </section>
+  <aside class="rail">
+    <div class="railhead"><b>Steps</b><button class="look" id="look" type="button">Light board</button></div>
+    <ol class="steps" id="steps"></ol>
+    <div class="math"><h3>The math</h3><div id="math"></div></div>
+    <div class="nav"><button id="back" type="button">Back</button><button id="next" type="button" class="go">Next</button></div>
+    <p class="keys">Arrow keys or space also work</p>
+  </aside>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const svg = $("svg");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const TAU = Math.PI * 2, rad = d => d * Math.PI / 180;
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const ease = u => u * u * (3 - 2 * u);
+
+  // ---------- drawing helpers (all in viewBox units)
+  const sub = (m, s, rest = "") => `${m}<tspan dy="6" font-size="70%">${s}</tspan><tspan dy="-6">${rest}</tspan>`;
+  const it = s => `<tspan font-style="italic">${s}</tspan>`;
+  const txt = (x, y, s, cls = "", size = 20, anchor = "middle", extra = "") =>
+    `<text class="lbl ${cls}" x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}" ${extra}>${s}</text>`;
+  const line = (x1, y1, x2, y2, col, w = 2, extra = "") =>
+    `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="${w}" stroke-linecap="round" ${extra}/>`;
+  function arrow(x1, y1, x2, y2, col, w = 4, h = 15) {
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return "";
+    const ux = (x2 - x1) / L, uy = (y2 - y1) / L, back = Math.min(h, L);
+    const ang = Math.atan2(uy, ux) * 180 / Math.PI;
+    return `<g>${line(x1, y1, x2 - ux * back * .8, y2 - uy * back * .8, col, w)}
+      <polygon points="0,0 ${-h},${-h * .42} ${-h},${h * .42}" fill="${col}" transform="translate(${x2.toFixed(1)} ${y2.toFixed(1)}) rotate(${ang.toFixed(1)})"/></g>`;
+  }
+  const dbl = (x1, y1, x2, y2, col, w = 2, h = 11) => arrow((x1 + x2) / 2, (y1 + y2) / 2, x1, y1, col, w, h) + arrow((x1 + x2) / 2, (y1 + y2) / 2, x2, y2, col, w, h);
+  const head = (x, y, ang, col, h = 15) => `<polygon points="0,0 ${-h},${-h * .42} ${-h},${h * .42}" fill="${col}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${ang.toFixed(1)})"/>`;
+  function grid() { let d = ""; for (let x = -200; x <= 1200; x += 40) d += `M${x} -200V900`; for (let y = -200; y <= 900; y += 40) d += `M-200 ${y}H1200`; return `<g class="grid"><path d="${d}"/></g>`; }
+  const path = (pts, col, w = 3, extra = "") => `<path d="${pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join("")}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${extra}/>`;
+  // angle arc around P from direction a1 to a2 (screen angles in degrees, measured from +x, y down)
+  function arc(P, r, a1, a2, col = "var(--ink)") {
+    const p1 = [P[0] + r * Math.cos(rad(a1)), P[1] + r * Math.sin(rad(a1))], p2 = [P[0] + r * Math.cos(rad(a2)), P[1] + r * Math.sin(rad(a2))];
+    return `<path d="M${p1[0].toFixed(1)} ${p1[1].toFixed(1)} A${r} ${r} 0 0 ${a2 > a1 ? 1 : 0} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}" fill="none" stroke="${col}" stroke-width="2"/>`;
+  }
+  // a point travelling along a polyline: returns the part drawn so far and the head position
+  function along(pts, f) {
+    const seg = []; let tot = 0;
+    for (let i = 1; i < pts.length; i++) { const L = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(L); tot += L; }
+    let want = tot * clamp01(f); const out = [pts[0]];
+    for (let i = 0; i < seg.length; i++) {
+      if (want >= seg[i]) { out.push(pts[i + 1]); want -= seg[i]; continue; }
+      const k = want / seg[i]; out.push([pts[i][0] + k * (pts[i + 1][0] - pts[i][0]), pts[i][1] + k * (pts[i + 1][1] - pts[i][1])]); break;
+    }
+    return out;
+  }
+
+  // ---------- a transverse wave: y = y0 - A sin(2π(x - x0)/λ - 2π·ph)
+  function sine(x0, x1, y0, A, lam, ph) { const p = []; for (let x = x0; x <= x1 + .1; x += 3) p.push([x, y0 - A * Math.sin(TAU * ((x - x0) / lam - ph))]); return p; }
+  const firstAt = (xa, x0, lam, off) => xa + (((x0 + lam * off - xa) % lam) + lam) % lam;
+
+  // a stacked fraction centred on x (baseline of the bar at y)
+  const sfrac = (x, y, a, b, cls = "", size = 22) => line(x - size * 1.1, y, x + size * 1.1, y, "var(--ink)", 2) + txt(x, y - size * .35, a, cls, size) + txt(x, y + size * 1.05, b, cls, size);
+
+  // ---------- light helpers
+  const isLight = () => document.documentElement.dataset.look === "light";
+  // approximate colour of a wavelength in nm (darker on the light board so it still shows on white)
+  function wl(nm) {
+    let r = 0, g = 0, b = 0;
+    if (nm < 440) { r = (440 - nm) / 60; b = 1; } else if (nm < 490) { g = (nm - 440) / 50; b = 1; }
+    else if (nm < 510) { g = 1; b = (510 - nm) / 20; } else if (nm < 580) { r = (nm - 510) / 70; g = 1; }
+    else if (nm < 645) { r = 1; g = (645 - nm) / 65; } else r = 1;
+    const k = nm < 420 ? .35 + .65 * (nm - 380) / 40 : nm > 680 ? .35 + .65 * (750 - nm) / 70 : 1, dim = isLight() ? .78 : 1;
+    const c = v => Math.round(255 * dim * Math.pow(Math.max(0, v * k), .8));
+    return `rgb(${c(r)},${c(g)},${c(b)})`;
+  }
+  const RED = () => wl(650), WHITE = () => isLight() ? "var(--ink)" : "#f4f1e8";
+  // a screen seen face-on: dark strip, brightness I(pos) in 0..1
+  function strip(x, y, w, h, I, col, vertical = true, n = 160) {
+    let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#05080c"/>`;
+    for (let i = 0; i < n; i++) {
+      const u = (i + .5) / n, v = clamp01(I(vertical ? y + u * h : x + u * w));
+      if (v < .02) continue;
+      s += vertical ? `<rect x="${x}" y="${(y + i * h / n).toFixed(1)}" width="${w}" height="${(h / n + .5).toFixed(2)}" fill="${col}" opacity="${v.toFixed(2)}"/>`
+                    : `<rect x="${(x + i * w / n).toFixed(1)}" y="${y}" width="${(w / n + .5).toFixed(2)}" height="${h}" fill="${col}" opacity="${v.toFixed(2)}"/>`;
+    }
+    return s + `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="var(--line)" stroke-width="1.5"/>`;
+  }
+  // a barrier (vertical) with gaps at the listed y values
+  function barrier(x, y0, y1, gaps, gw = 7, w = 6) {
+    let s = "", a = y0;
+    [...gaps].sort((p, q) => p - q).forEach(g => { s += line(x, a, x, g - gw, "var(--ink)", w, 'stroke-linecap="butt"'); a = g + gw; });
+    return s + line(x, a, x, y1, "var(--ink)", w, 'stroke-linecap="butt"');
+  }
+  // y on the curve where (distance to S2) - (distance to S1) = D, at horizontal distance dx from the slits
+  function hyp(dx, s1y, s2y, D) {
+    let lo = -2000, hi = 2600;
+    for (let k = 0; k < 50; k++) { const m = (lo + hi) / 2, f = Math.hypot(dx, m - s2y) - Math.hypot(dx, m - s1y) - D; if (f > 0) lo = m; else hi = m; }
+    return (lo + hi) / 2;
+  }
+  // circular crests from the two slits (+ the screen pattern they make)
+  function twoSource(o) {
+    const { xd, s1y, s2y, lam, xscr, y0, y1, front, fr, id } = o;
+    let s = `<defs><clipPath id="${id}"><rect x="${xd + 3}" y="${y0}" width="${xscr - xd - 3}" height="${y1 - y0}"/></clipPath></defs><g clip-path="url(#${id})">`;
+    for (const sy of [s1y, s2y]) for (let k = 0; k < 60; k++) {
+      const r = (k + fr) * lam; if (r > front) break; if (r < 2) continue;
+      const fade = clamp01((front - r) / (lam * 1.5));
+      s += `<circle cx="${xd}" cy="${sy}" r="${r.toFixed(1)}" fill="none" stroke="var(--wave)" stroke-width="${o.sw || 1.4}" opacity="${(.75 * fade).toFixed(2)}"/>`;
+    }
+    return s + "</g>";
+  }
+  const fringeI = (xd, s1y, s2y, lam, xscr) => y => Math.cos(Math.PI * (Math.hypot(xscr - xd, y - s1y) - Math.hypot(xscr - xd, y - s2y)) / lam) ** 2;
+
+  // ---------- Young's set-up (steps 3 and 4)
+  const Y = { cy: 345, xs: 150, xd: 255, d: 120, lam: 18, xscr: 790, y0: 150, y1: 540 };
+  Y.s1y = Y.cy - Y.d / 2; Y.s2y = Y.cy + Y.d / 2;
+  function youngScene(t, mode) {
+    const { cy, xs, xd, s1y, s2y, lam, xscr, y0, y1 } = Y, v = 100;
+    const moving = mode === "run", fr = moving ? (t * v / lam) % 1 : .5, front = moving ? Math.max(0, (t - .4) * v) : 900;
+    let s = "";
+    // laser and single slit
+    s += `<rect x="40" y="${cy - 20}" width="62" height="40" rx="5" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/>` + txt(71, cy + 6, "laser", "", 16);
+    s += line(102, cy, xs - 4, cy, RED(), 5);
+    s += barrier(xs, y0 + 40, y1 - 40, [cy], 6, 5) + barrier(xd, y0, y1, [s1y, s2y], 6, 6);
+    s += `<defs><clipPath id="ys"><rect x="${xs + 3}" y="${y0 + 40}" width="${xd - xs - 6}" height="${y1 - y0 - 80}"/></clipPath></defs><g clip-path="url(#ys)">`;
+    for (let k = 0; k < 8; k++) { const r = (k + fr) * lam; s += `<circle cx="${xs}" cy="${cy}" r="${r.toFixed(1)}" fill="none" stroke="var(--wave)" stroke-width="1.4" opacity=".75"/>`; }
+    s += "</g>";
+    s += twoSource({ xd, s1y, s2y, lam, xscr, y0, y1, front, fr, id: "yd" });
+    const I = fringeI(xd, s1y, s2y, lam, xscr), show = moving ? clamp01((front - (xscr - xd)) / 120) : 1;
+    s += strip(xscr, y0, 30, y1 - y0, y => I(y) * show, RED());
+    s += txt(xs, y0 + 28, "single slit", "tm", 16) + txt(xd, y0 - 12, "double slit", "tm", 16) + txt(xscr + 15, y0 - 12, "screen", "tm", 16);
+    s += txt(xd - 12, s1y + 6, sub("S", "1"), "", 18, "end") + txt(xd - 12, s2y + 6, sub("S", "2"), "", 18, "end");
+    if (mode === "run") {
+      const h = clamp01((t - 6.6) / .6);
+      if (h > 0) {
+        const yb = hyp(xscr - xd, s1y, s2y, lam), yn = 2 * cy - hyp(xscr - xd, s1y, s2y, lam / 2);
+        s += `<g opacity="${h.toFixed(2)}">` + line(xd, cy, xscr, cy, "var(--acc)", 3, 'stroke-dasharray="9 7"');
+        s += line(xscr + 34, cy, xscr + 52, cy, "var(--ink)", 1.5) + txt(xscr + 58, cy - 2, "central bright", "ta", 17, "start") + txt(xscr + 58, cy + 19, "path diff. = 0", "tm", 15, "start");
+        s += line(xscr + 34, yb, xscr + 52, yb - 30, "var(--ink)", 1.5) + txt(xscr + 58, yb - 32, "bright fringe", "", 17, "start") + txt(xscr + 58, yb - 12, "constructive", "ta", 15, "start");
+        s += line(xscr + 34, yn, xscr + 52, yn + 40, "var(--ink)", 1.5) + txt(xscr + 58, yn + 46, "dark fringe", "", 17, "start");
+        s += txt(xscr + 58, yn + 66, "destructive", "th", 15, "start") + "</g>";
+      }
+      return s;
+    }
+    // mode "lines": nodal and antinodal lines appear one at a time, then hold
+    const order = [[0, "a"], [.5, "n"], [1, "a"], [1.5, "n"], [2, "a"]], per = 1.1;
+    order.forEach(([D, kind], i) => {
+      const f = clamp01((t - .4 - i * per) / .7); if (f <= 0) return;
+      for (const sg of D ? [1, -1] : [1]) {
+        const pts = []; for (let x = xd + 4; x <= xscr; x += 6) pts.push([x, hyp(x - xd, s1y, s2y, sg * D * lam)]);
+        s += path(along(pts, f), kind === "a" ? "var(--acc)" : "var(--warm)", kind === "a" ? 3.5 : 3, kind === "a" ? "" : 'stroke-dasharray="9 6"');
+      }
+      if (f >= 1) {
+        const ye = hyp(xscr - xd, s1y, s2y, D * lam), lab = D === 0 ? "0" : D === .5 ? "½λ" : D === 1 ? "1λ" : D === 1.5 ? "1½λ" : "2λ";
+        const name = kind === "a" ? (D === 0 ? "m = 0" : `m = ${D}`) : `n = ${D + .5}`;
+        s += txt(xscr + 40, ye + 6, `${name}`, kind === "a" ? "ta" : "th", 17, "start") + txt(xscr + 110, ye + 6, lab, "tm", 16, "start");
+      }
+    });
+    s += txt(xscr + 110, y0 + 14, "path diff.", "tm", 14, "start");
+    return s;
+  }
+
+  // ---------- scenes
+  const scenes = [
+    // 1 particles or waves?
+    { still: 7, draw(t) {
+      let s = line(480, 140, 480, 540, "var(--line)", 2);
+      s += txt(250, 162, "If light were particles", "", 21) + txt(710, 162, "What Young saw", "", 21);
+      // left: particles through two slits make two bright bands
+      const cy = 355, xb = 200, xsc = 420, g1 = cy - 50, g2 = cy + 50, grow = clamp01(t / 5);
+      s += barrier(xb, 190, 520, [g1, g2], 8, 6);
+      for (let i = 0; i < 34; i++) {
+        const p = ((t * .45 + i * .6180339) % 1), sy = i % 2 ? g1 : g2, spr = ((i * 7919) % 13 - 6) * 1.4;
+        const x = 60 + p * (xsc - 60); if (x > xsc - 4) continue;
+        const y = x < xb ? sy : sy + spr * (x - xb) / 60;
+        s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="var(--ray)"/>`;
+      }
+      s += strip(xsc, 190, 26, 330, y => grow * (Math.exp(-(((y - g1) / 18) ** 2)) + Math.exp(-(((y - g2) / 18) ** 2))), "var(--ray)");
+      s += txt(250, 560, "2 bright lines", "tr", 19);
+      // right: waves give many fringes
+      const xd = 620, s1 = cy - 35, s2 = cy + 35, xr = 880, lam = 15;
+      s += line(520, cy, 584, cy, RED(), 5) + barrier(590, 190, 520, [cy], 6, 5) + barrier(xd, 190, 520, [s1, s2], 6, 6);
+      const fr = (t * 5) % 1;
+      s += `<defs><clipPath id="p1"><rect x="593" y="190" width="24" height="330"/></clipPath></defs><g clip-path="url(#p1)">`;
+      for (let k = 0; k < 3; k++) s += `<circle cx="590" cy="${cy}" r="${((k + fr) * lam).toFixed(1)}" fill="none" stroke="var(--wave)" stroke-width="1.3" opacity=".75"/>`;
+      s += "</g>" + twoSource({ xd, s1y: s1, s2y: s2, lam, xscr: xr, y0: 190, y1: 520, front: 400, fr, id: "p2", sw: 1.2 });
+      const I = fringeI(xd, s1, s2, lam, xr);
+      s += strip(xr, 190, 26, 330, y => grow * I(y), RED());
+      s += txt(710, 560, "many bright and dark fringes", "ta", 19);
+      return s;
+    } },
+    // 2 coherent light
+    { still: 3, draw(t) {
+      let s = "";
+      const row = (y, lam, ph, col) => path(sine(170, 640, y, 22, lam, ph), col, 3.5);
+      const ph = t * .6, jump = Math.floor(t * 2.2), rnd = k => ((Math.sin(k * 12.9898) * 43758.5453) % 1 + 1) % 1;
+      s += txt(100, 168, "Coherent: one laser", "ta", 22, "start");
+      s += row(225, 120, ph, "var(--wave)") + row(295, 120, ph, "var(--acc)");
+      for (let k = 0; k < 4; k++) { const xc = firstAt(200, 170, 120, .25 + ph) + k * 120; if (xc < 640) s += line(xc, 195, xc, 325, "var(--muted)", 1.5, 'stroke-dasharray="3 5"'); }
+      s += txt(160, 231, sub("S", "1"), "", 18, "end") + txt(160, 301, sub("S", "2"), "", 18, "end");
+      s += strip(720, 180, 26, 160, y => Math.cos((y - 260) / 13) ** 2, RED()) + txt(760, 252, "steady", "", 18, "start") + txt(760, 274, "fringes", "", 18, "start");
+      s += txt(100, 398, "Not coherent: two separate bulbs", "th", 22, "start");
+      const ph2 = ph + rnd(jump) * 1.0;
+      s += row(455, 120, ph, "var(--wave)") + row(525, 120, ph2, "var(--acc)");
+      s += txt(160, 461, sub("S", "1"), "", 18, "end") + txt(160, 531, sub("S", "2"), "", 18, "end");
+      s += strip(720, 410, 26, 160, y => .45 + .2 * Math.cos((y - 490) / 13 + rnd(jump) * TAU) ** 2, "#d8cfa8") + txt(760, 482, "fringes", "", 18, "start") + txt(760, 504, "wash out", "", 18, "start");
+      return s;
+    } },
+    // 3 Young's set-up
+    { still: 8, draw(t) { return youngScene(t, "run"); } },
+    // 4 nodal lines and bright fringes
+    { still: 7, draw(t) { return youngScene(t, "lines"); } },
+    // 5 path difference = d sin(theta)
+    { still: 7.5, draw(t) {
+      const targets = [0, .5, 1, 1.5, 2], MOVE = 1.1, HOLD = 1.9, cyc = (MOVE + HOLD) * targets.length;
+      let u = t % cyc, k = Math.floor(u / (MOVE + HOLD)), w = u - k * (MOVE + HOLD);
+      const from = targets[(k + targets.length - 1) % targets.length] * (k === 0 ? 0 : 1), to = targets[k];
+      const pd = w < MOVE ? from + (to - from) * ease(w / MOVE) : to, held = w >= MOVE;
+      const lam = 45, d = 200, xs = 220, s1 = [xs, 290], s2 = [xs, 290 + d], th = Math.asin(pd * lam / d), ux = Math.cos(th), uy = -Math.sin(th);
+      let s = barrier(xs, 150, 540, [s1[1], s2[1]], 8, 7);
+      s += txt(xs - 16, s1[1] + 7, sub("S", "1"), "", 20, "end") + txt(xs - 16, s2[1] + 7, sub("S", "2"), "", 20, "end");
+      s += dbl(xs - 52, s1[1], xs - 52, s2[1], "var(--ink)", 2, 10) + txt(xs - 62, (s1[1] + s2[1]) / 2 + 7, it("d"), "", 22, "end");
+      const Rl = 380;
+      // a light wave drawn along each ray, both starting in step at the slits
+      const wave = (P0, ph) => { const pts = []; for (let r = 0; r <= Rl; r += 3) { const a = 13 * Math.sin(TAU * (r / lam) + ph); pts.push([P0[0] + r * ux - a * uy, P0[1] + r * uy + a * ux]); } return pts; };
+      const ph = reduce ? 0 : -t * 4;
+      s += path(wave(s1, ph), "var(--wave)", 3) + path(wave(s2, ph), "var(--acc)", 3);
+      s += line(xs, (s1[1] + s2[1]) / 2, xs + 380, (s1[1] + s2[1]) / 2, "var(--muted)", 1.5, 'stroke-dasharray="7 6"');
+      const F = [s2[0] + pd * lam * ux, s2[1] + pd * lam * uy];
+      if (pd > .02) {
+        s += line(s1[0], s1[1], F[0], F[1], "var(--ink)", 2, 'stroke-dasharray="6 5"');
+        s += line(s2[0], s2[1], F[0], F[1], "var(--warm)", 9, 'opacity=".85"');
+        s += txt((s2[0] + F[0]) / 2 + 16, (s2[1] + F[1]) / 2 + 18, "path difference", "th", 18, "start");
+        s += txt((s2[0] + F[0]) / 2 + 16, (s2[1] + F[1]) / 2 + 40, `= ${it("d")} sin ${it("θ")}`, "", 20, "start");
+        s += arc([xs, (s1[1] + s2[1]) / 2], 120, 0, -th / rad(1), "var(--ink)") + txt(xs + 128, (s1[1] + s2[1]) / 2 - 10, it("θ"), "", 22, "start");
+      }
+      s += txt(xs + Rl * ux + 10, s1[1] + Rl * uy - 18, `to ${it("P")} on a far screen`, "tm", 16, "end");
+      // read-out + where P is on the screen
+      const frac = ["0", "½λ", "1λ", "1½λ", "2λ"][targets.indexOf(to)], bright = Number.isInteger(to);
+      s += `<rect x="700" y="176" width="236" height="92" rx="10" fill="var(--card)" stroke="var(--line)"/>`;
+      s += txt(818, 208, `path diff. = ${held ? frac : (pd.toFixed(2) + "λ")}`, "", 21);
+      if (held) s += txt(818, 244, bright ? (to === 0 ? "bright: central fringe" : `bright: m = ${to}`) : `dark: n = ${to + .5}`, bright ? "ta" : "th", 20);
+      const yc = 430, sp = 34;
+      s += strip(860, 270, 26, 260, y => Math.cos(Math.PI * (y - yc) / (2 * sp)) ** 2, RED());
+      const yp = yc - pd * 2 * sp; s += arrow(820, yp, 854, yp, "var(--ink)", 3, 12) + txt(814, yp + 6, it("P"), "", 20, "end");
+      return s;
+    } },
+    // 6 bright and dark fringe equations
+    { still: 6, draw(t) {
+      const cx = 480, cy = 352, sp = 68, x0 = 462, y0 = 178, h = 348;
+      let s = strip(x0, y0, 36, h, y => Math.cos(Math.PI * (y - cy) / sp) ** 2, RED());
+      s += txt(420, 160, `bright: ${it("d")} sin ${it("θ")}${sub("", it("m"))} = ${it("mλ")}`, "ta", 20, "end");
+      s += txt(540, 160, `dark: ${it("d")} sin ${it("θ")}${sub("", it("n"))} = (${it("n")} − ½)${it("λ")}`, "th", 20, "start");
+      const items = [[0, "a", "m = 0", "path diff. 0"], [.5, "n", "n = 1", "½λ"], [1, "a", "m = 1", "1λ"], [1.5, "n", "n = 2", "1½λ"], [2, "a", "m = 2", "2λ"], [2.5, "n", "n = 3", "2½λ"]];
+      items.forEach(([D, k, nm, pdl], i) => {
+        const a = clamp01((t - .3 - i * .7) / .4); if (a <= 0) return;
+        const left = k === "a", cls = left ? "ta" : "th";
+        s += `<g opacity="${a.toFixed(2)}">`;
+        for (const sg of D ? [1, -1] : [1]) {
+          const y = cy - sg * D * sp;
+          s += left ? line(x0 - 6, y, x0 - 28, y, "var(--ink)", 1.6) : line(x0 + 42, y, x0 + 64, y, "var(--ink)", 1.6);
+          s += left ? txt(x0 - 36, y + 6, nm, cls, 18, "end") : txt(x0 + 72, y + 6, nm, cls, 18, "start");
+          if (sg > 0) s += left ? txt(x0 - 120, y + 6, pdl, "tm", 16, "end") : txt(x0 + 142, y + 6, pdl, "tm", 16, "start");
+        }
+        s += "</g>";
+      });
+      s += txt(x0 + 18, y0 + h + 30, "fringes on the screen", "tm", 16);
+      return s;
+    } },
+    // 7 small angles: sin theta = x / L
+    { still: 4, draw(t) {
+      const cy = 400, xs = 130, xscr = 830, x = 170, P = [xscr, cy - x], f = ease(clamp01((t - .2) / 1.4)), g = clamp01((t - 1.8) / .6);
+      let s = barrier(xs, 170, 520, [cy - 9, cy + 9], 3, 6);
+      s += line(xscr, 160, xscr, 530, "var(--ink)", 3) + txt(xscr - 8, 152, "screen", "tm", 16, "end");
+      s += line(xs, cy, xscr, cy, "var(--muted)", 1.6, 'stroke-dasharray="8 7"');
+      s += path(along([[xs, cy], P], f), "var(--ray)", 3.5);
+      s += `<circle cx="${P[0]}" cy="${P[1]}" r="6" fill="var(--ray)"/>` + txt(P[0] + 12, P[1] + 7, it("P"), "", 21, "start");
+      if (g > 0) {
+        s += `<g opacity="${g.toFixed(2)}">`;
+        s += arc([xs, cy], 130, 0, -Math.atan2(x, xscr - xs) / rad(1)) + txt(xs + 140, cy - 10, it("θ"), "", 22, "start");
+        s += dbl(xscr + 26, cy, xscr + 26, P[1], "var(--ink)", 2, 10) + txt(xscr + 36, cy - x / 2 + 8, it("x"), "", 24, "start");
+        s += line(xs, cy + 20, xs, 486, "var(--muted)", 1) + line(xscr, cy + 20, xscr, 486, "var(--muted)", 1);
+        s += dbl(xs, 476, xscr, 476, "var(--ink)", 2, 10) + `<rect x="${(xs + xscr) / 2 - 16}" y="462" width="32" height="28" fill="var(--stage)"/>` + txt((xs + xscr) / 2, 484, it("L"), "", 24);
+        s += txt(xs - 14, cy + 7, it("d"), "tm", 18, "end");
+        s += "</g>";
+      }
+      const k = clamp01((t - 2.6) / .6);
+      if (k > 0) s += `<g opacity="${k.toFixed(2)}"><rect x="200" y="160" width="380" height="120" rx="10" fill="var(--card)" stroke="var(--line)"/>` +
+        txt(372, 208, `tan ${it("θ")} =`, "", 22, "end") + sfrac(400, 200, it("x"), it("L"), "", 22) + txt(390, 262, `small ${it("θ")}: sin ${it("θ")} ≈ tan ${it("θ")}`, "ta", 20) + `</g>`;
+      s += txt(940, 548, "angle exaggerated", "tm", 15, "end");
+      return s;
+    } },
+    // 8 spreading the fringes (sliders)
+    { still: 1, ctl: true, draw() {
+      const lam = +$("sl-l").value, L = +$("sl-L").value, d = +$("sl-d").value;
+      const dx = L * lam * 1e-9 / (d * 1e-3) * 1000; // mm
+      $("ro-l").textContent = `${lam} nm`; $("ro-L").textContent = `${L.toFixed(2)} m`; $("ro-d").textContent = `${d.toFixed(3)} mm`;
+      const x0 = 80, x1 = 880, cx = 480, ppm = 9.5, col = wl(lam);
+      let s = strip(x0, 250, x1 - x0, 70, x => Math.cos(Math.PI * (x - cx) / (dx * ppm)) ** 2, col, false, 400);
+      // mm ruler
+      for (let mm = -40; mm <= 40; mm += 5) { const x = cx + mm * ppm; s += line(x, 322, x, mm % 10 ? 330 : 336, "var(--muted)", 1.4); if (mm % 20 === 0) s += txt(x, 356, `${mm}${mm === 40 ? " mm" : ""}`, "tm", 14); }
+      const xk = cx + 1.5 * dx * ppm;
+      if (xk < x1 - 10) s += arrow(xk, 392, xk, 338, "var(--warm)", 2.5, 10) + txt(xk + 8, 404, `2nd dark: ${(1.5 * dx).toFixed(2)} mm`, "th", 16, "start");
+      s += line(cx, 236, cx, 250, "var(--ink)", 1.5) + line(cx + dx * ppm, 236, cx + dx * ppm, 250, "var(--ink)", 1.5);
+      s += dbl(cx, 230, cx + dx * ppm, 230, "var(--ink)", 2, 9) + txt(cx + dx * ppm / 2, 214, `Δ${it("x")} = ${dx.toFixed(2)} mm`, "", 22);
+      s += txt(x0, 190, `Δ${it("x")} =`, "", 24, "start") + sfrac(x0 + 98, 182, it("Lλ"), it("d"), "", 24) + txt(x1, 196, "screen (face-on)", "tm", 16, "end");
+      return s;
+    } },
+    // 9 diffraction gratings: more slits, sharper maxima
+    { still: 9, draw(t) {
+      const Ns = [3, 4, 6, 10, 20], k = reduce ? Ns.length - 1 : Math.min(Ns.length - 1, Math.floor(t / 1.5)), N = Ns[k];
+      const xa = 130, xb = 830, xm = 2.6, X = q => xa + (q + xm) / (2 * xm) * (xb - xa);
+      const Iof = (q, n) => { const p = Math.PI * q, sn = Math.sin(p); return Math.abs(sn) < 1e-6 ? 1 : (Math.sin(n * p) / (n * sn)) ** 2; };
+      let s = "";
+      const graph = (y, n, label, cls) => {
+        const pts = []; for (let px = xa; px <= xb; px += 1.5) { const q = (px - xa) / (xb - xa) * 2 * xm - xm; pts.push([px, y - 120 * Iof(q, n)]); }
+        let o = line(xa, y, xb, y, "var(--muted)", 1.5) + path(pts, cls === "ta" ? "var(--acc)" : "var(--wave)", 3);
+        o += strip(xa, y + 8, xb - xa, 18, px => Iof((px - xa) / (xb - xa) * 2 * xm - xm, n), RED(), false, 350);
+        return o + txt(xa - 14, y - 90, label, cls, 19, "end");
+      };
+      s += graph(300, 2, "2 slits", "tw") + graph(500, N, `${N} slits`, "ta");
+      for (let m = -2; m <= 2; m++) s += txt(X(m), 548, `${it("m")} = ${m}`, "tm", 16);
+      s += txt(xb, 150, "graph heights scaled to match", "tm", 15, "end");
+      return s;
+    } },
+    // 10 white light through a grating (Example 4, to scale)
+    { still: 4.5, draw(t) {
+      const cy = 350, xg = 250, xs = 630, Lp = xs - xg, d = 1 / 6.00e5;
+      const f1 = clamp01(t / .9), f2 = ease(clamp01((t - 1) / 1.4)), lab = clamp01((t - 2.6) / .6);
+      let s = "";
+      s += path(along([[50, cy], [xg, cy]], f1), WHITE(), 7);
+      for (let k = -24; k <= 24; k++) s += line(xg, cy + k * 7 - 2.5, xg, cy + k * 7 + 2.5, "var(--ink)", 3);
+      s += txt(xg, 160, "grating", "tm", 16) + txt(60, cy - 16, "white light", "", 19, "start");
+      s += line(xs, 150, xs, 550, "var(--ink)", 3) + txt(xs - 8, 566, "screen", "tm", 16, "end");
+      if (f2 > 0) {
+        s += path(along([[xg, cy], [xs, cy]], f2), WHITE(), 5);
+        for (let nm = 400; nm <= 700; nm += 12) {
+          const th = Math.asin(nm * 1e-9 / d), dy = Lp * Math.tan(th);
+          for (const sg of [-1, 1]) s += path(along([[xg, cy], [xs, cy + sg * dy]], f2), wl(nm), 2.4, 'opacity=".9"');
+        }
+      }
+      if (lab > 0) {
+        const tv = Math.asin(4e-7 / d), tr = Math.asin(7e-7 / d), yv = cy - Lp * Math.tan(tv), yr = cy - Lp * Math.tan(tr);
+        s += `<g opacity="${lab.toFixed(2)}">`;
+        s += arc([xg, cy], 210, 0, -tv / rad(1)) + arc([xg, cy], 280, 0, -tr / rad(1));
+        s += txt(xg + 216, cy - 22, "13.9°", "", 17, "start") + txt(xg + 288, cy - 56, "24.8°", "", 17, "start");
+        s += txt(xs + 14, yv + 6, "violet 13.9°", "", 18, "start", `style="fill:${wl(410)}"`) + txt(xs + 14, yr + 6, "red 24.8°", "", 18, "start", `style="fill:${wl(690)}"`);
+        s += txt(xs + 14, cy + 6, `${it("m")} = 0: white`, "", 18, "start");
+        s += txt(xs + 130, (yv + yr) / 2 + 6, `${it("m")} = 1`, "tm", 18, "start");
+        s += txt(xs + 14, cy + (cy - yv) + 6, "violet", "", 16, "start", `style="fill:${wl(410)}"`) + txt(xs + 14, cy + (cy - yr) + 6, "red", "", 16, "start", `style="fill:${wl(690)}"`) + txt(xs + 130, cy + (cy - (yv + yr) / 2) + 6, `${it("m")} = 1`, "tm", 18, "start");
+        s += `<rect x="30" y="420" width="204" height="62" rx="10" fill="var(--card)" stroke="var(--line)"/>` + txt(132, 446, "Grating: red bends most", "ta", 16) + txt(132, 468, "Prism: red bends least", "tm", 15) + "</g>";
+      }
+      return s;
+    } },
+    // 11 CDs: reflection gratings
+    { still: 4, draw(t) {
+      const y0 = 460, xa = 120, xb = 840, P = [480, y0], ti = 50, dA = 1.6e-6;
+      const f1 = ease(clamp01(t / 1.1)), f2 = ease(clamp01((t - 1.2) / 1.3)), lab = clamp01((t - 2.6) / .6);
+      let s = `<rect x="${xa}" y="${y0}" width="${xb - xa}" height="60" fill="var(--med2)"/>`;
+      let p = `M${xa} ${y0}`; for (let x = xa; x < xb; x += 24) p += `H${x + 12}V${y0 + 8}H${x + 24}V${y0}`;
+      s += `<path d="${p}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`;
+      s += txt(xb, y0 + 46, "CD surface: tracks about 1.6 μm apart (drawn much bigger)", "tm", 15, "end");
+      s += line(P[0], y0 - 4, P[0], 150, "var(--muted)", 1.5, 'stroke-dasharray="7 6"');
+      const R = 330, A = [P[0] - R * Math.sin(rad(ti)), y0 - R * Math.cos(rad(ti))];
+      s += path(along([A, P], f1), WHITE(), 6) + txt(A[0] - 4, A[1] - 12, "white light", "", 19, "start");
+      if (f2 > 0) {
+        const B = [P[0] + R * Math.sin(rad(ti)), y0 - R * Math.cos(rad(ti))];
+        s += path(along([P, B], f2), WHITE(), 4, 'opacity=".8"');
+        for (let nm = 400; nm <= 700; nm += 12) {
+          const th = Math.asin(Math.sin(rad(ti)) - nm * 1e-9 / dA), E = [P[0] + R * Math.sin(th), y0 - R * Math.cos(th)];
+          s += path(along([P, E], f2), wl(nm), 2.6);
+        }
+      }
+      if (lab > 0) {
+        const tv = Math.asin(Math.sin(rad(ti)) - 4e-7 / dA), tr = Math.asin(Math.sin(rad(ti)) - 7e-7 / dA);
+        s += `<g opacity="${lab.toFixed(2)}">`;
+        s += txt(P[0] + R * Math.sin(rad(ti)) + 10, y0 - R * Math.cos(rad(ti)) + 4, "white (mirror direction)", "tm", 16, "start");
+        s += txt(P[0] + (R + 12) * Math.sin(tv), y0 - (R + 12) * Math.cos(tv), "violet", "", 17, "start", `style="fill:${wl(410)}"`);
+        s += txt(P[0] + (R + 12) * Math.sin(tr) - 8, y0 - (R + 12) * Math.cos(tr) - 6, "red", "", 17, "end", `style="fill:${wl(690)}"`);
+        s += txt(700, 186, "each colour is strongest", "", 18, "start") + txt(700, 210, "at a different angle", "", 18, "start") + "</g>";
+      }
+      return s;
+    } },
+  ];
+
+  const fr = (a, b) => `<span class="fr"><span>${a}</span><span>${b}</span></span>`;
+  const STEPS = [
+    { t: "Particles or waves?", c: "Particles would make two bright lines. Young saw many bright and dark fringes, so light is a wave.",
+      m: [`Young's experiment, <b>1801</b>`, `Light through two narrow slits makes an <b>interference pattern</b>`, `Interference is a wave property, so light is a <b>wave</b>`] },
+    { t: "Coherent light", c: "Two sources make a steady pattern only if they have the same wavelength and stay in step.",
+      m: [`<b>Coherent</b>: same <i>λ</i> (one colour) and a <b>constant phase difference</b>`, `Young: one source, then a single slit, so both slits get the same wavefront`, `Today: use a <b>laser</b>`] },
+    { t: "Young's experiment", c: "Circular waves spread from each slit and overlap. Where they meet, the screen shows fringes.",
+      m: [`laser → single slit → double slit → screen`, `Bright fringe: <b class="ca">constructive</b> interference`, `Dark fringe: <b class="cm">destructive</b> (a nodal line)`, `Central bright fringe: path difference = 0`] },
+    { t: "Bright fringes and nodal lines", c: "Bright fringes are a whole number of wavelengths of path difference. Nodal lines are a half number.",
+      m: [`<b class="ca">Bright</b>: path difference = 0, 1<i>λ</i>, 2<i>λ</i>, …`, `<b class="cm">Dark (nodal line)</b>: ½<i>λ</i>, 1½<i>λ</i>, 2½<i>λ</i>, …`, `Same rule as two point sources in a ripple tank`] },
+    { t: "Path difference = d sin θ", c: "The screen is far away, so the two rays are almost parallel. The extra distance from S₂ is d sin θ.",
+      m: [`<i>d</i> = distance between the slits`, `<i>θ</i> = angle from the centre line`, `<b>path difference = <i>d</i> sin <i>θ</i></b>`] },
+    { t: "Bright and dark equations", c: "m counts bright fringes from the centre (m = 0). n counts dark fringes on each side (n = 1, 2, 3).",
+      m: [`Bright: <b class="ca"><i>d</i> sin <i>θ</i><sub><i>m</i></sub> = <i>mλ</i></b>`, `Dark: <b class="cm"><i>d</i> sin <i>θ</i><sub><i>n</i></sub> = (<i>n</i> − ½)<i>λ</i></b>`,
+          `<span class="cg">Ex 1: <i>λ</i> = 6.50×10⁻⁷ m, <i>d</i> = 1.00×10⁻⁴ m, <i>m</i> = 2. Find <i>θ</i>₂.</span>`,
+          `sin <i>θ</i>₂ = ${fr("<i>mλ</i>", "<i>d</i>")} = ${fr("(2)(6.50×10⁻⁷ m)", "1.00×10⁻⁴ m")} = 0.013`, `<i>θ</i>₂ = sin⁻¹(0.013) = <b>0.745°</b>`] },
+    { t: "Small angles: x/L", c: "For light the angles are tiny, so sin θ ≈ tan θ = x/L. The fringes are evenly spaced.",
+      m: [`${fr("<i>x<sub>m</sub></i>", "<i>L</i>")} = ${fr("<i>mλ</i>", "<i>d</i>")} &nbsp; ${fr("<i>x<sub>n</sub></i>", "<i>L</i>")} = (<i>n</i> − ½)${fr("<i>λ</i>", "<i>d</i>")}`,
+          `<span class="cg">Ex 2: <i>d</i> = 0.20 mm, <i>L</i> = 2.5 m, 6th nodal line <i>x</i>₆ = 4.0 cm. Find <i>λ</i>.</span>`,
+          `<i>λ</i> = ${fr("<i>d x<sub>n</sub></i>", "(<i>n</i> − ½)<i>L</i>")} = ${fr("(2.0×10⁻⁴ m)(0.040 m)", "(5.5)(2.5 m)")}`, `<i>λ</i> = <b>5.8×10⁻⁷ m</b>`] },
+    { t: "Spreading the fringes", c: "Move the sliders. Longer λ, larger L or smaller d spreads the fringes apart.",
+      m: [`<b>Δ<i>x</i> = ${fr("<i>Lλ</i>", "<i>d</i>")}</b> (bright to bright)`,
+          `<span class="cg">Ex 3: <i>λ</i> = 482 nm, <i>d</i> = 0.150 mm, <i>L</i> = 2.00 m (slider start)</span>`,
+          `Δ<i>x</i> = ${fr("(2.00 m)(4.82×10⁻⁷ m)", "1.50×10⁻⁴ m")} = <b>6.43 mm</b>`, `2nd dark: <i>x</i>₂ = (1.5)(6.43 mm) = <b>9.64 mm</b>`] },
+    { t: "Diffraction gratings", c: "A grating has thousands of slits per centimetre. Same angles as two slits, but much brighter, sharper maxima.",
+      m: [`Same equation: <b><i>d</i> sin <i>θ<sub>m</sub></i> = <i>mλ</i></b>`, `<b><i>d</i> = ${fr("1", "lines per metre")}</b>`, `Angles are large: use sin <i>θ</i>, not <i>x</i>/<i>L</i>`] },
+    { t: "White light through a grating", c: "m = 0 stays white. Each order is a spectrum: violet closest to the centre, red farthest out.",
+      m: [`<span class="cg">Ex 4: 6.00×10³ lines/cm, <i>λ</i><sub>V</sub> = 4.00×10⁻⁷ m, <i>λ</i><sub>R</sub> = 7.00×10⁻⁷ m, <i>m</i> = 1</span>`,
+          `<i>d</i> = ${fr("1", "6.00×10⁵ lines/m")} = 1.67×10⁻⁶ m`, `sin <i>θ</i><sub>V</sub> = ${fr("4.00×10⁻⁷ m", "1.67×10⁻⁶ m")} = 0.24 → <b>13.9°</b>`, `sin <i>θ</i><sub>R</sub> = ${fr("7.00×10⁻⁷ m", "1.67×10⁻⁶ m")} = 0.42 → <b>24.8°</b>`] },
+    { t: "CDs: reflection gratings", c: "The tracks on a CD act like a grating. Reflected light interferes, and each colour is strongest at its own angle.",
+      m: [`Light reflects from many evenly spaced tracks`, `Reflected waves <b>interfere</b>`, `Each colour has its own bright angle, so you see a rainbow`] },
+  ];
+
+  // ---------- run
+  let step = 1, t0 = performance.now(), raf = 0;
+  const N = STEPS.length;
+  function frame(now) {
+    const t = reduce ? scenes[step - 1].still : Math.max(0, (now - t0) / 1000);
+    svg.innerHTML = grid() + scenes[step - 1].draw(t);
+    if (!reduce) raf = requestAnimationFrame(frame);
+  }
+  function show(n) {
+    step = n; t0 = performance.now(); cancelAnimationFrame(raf);
+    const S = STEPS[n - 1];
+    $("stage").dataset.step = n;
+    $("ctl").hidden = !scenes[n - 1].ctl;
+    $("caption").textContent = S.c;
+    $("math").innerHTML = S.m.map(l => `<div class="l">${l}</div>`).join("");
+    $("steps").innerHTML = STEPS.map((s, i) => `<li><button type="button" data-go="${i + 1}" class="${i + 1 === n ? "on" : i + 1 < n ? "done" : ""}" ${i + 1 === n ? 'aria-current="step"' : ""}>${s.t}</button></li>`).join("");
+    $("back").disabled = n === 1; $("next").textContent = n === N ? "Start over" : "Next";
+    raf = requestAnimationFrame(frame);
+  }
+  const next = () => show(step === N ? 1 : step + 1), back = () => step > 1 && show(step - 1);
+  $("next").onclick = next; $("back").onclick = back;
+  $("steps").onclick = e => { const b = e.target.closest("[data-go]"); if (b) show(+b.dataset.go); };
+  $("stage").onclick = next;
+  const ctl = $("ctl"); ctl.onclick = e => e.stopPropagation();
+  const redraw = () => { if (reduce) svg.innerHTML = grid() + scenes[step - 1].draw(scenes[step - 1].still); };
+  ctl.addEventListener("input", redraw);
+  $("ex3").onclick = () => { $("sl-l").value = 482; $("sl-L").value = 2; $("sl-d").value = 0.15; redraw(); };
+  document.addEventListener("keydown", e => {
+    if (e.target.tagName === "BUTTON" && (e.key === " " || e.key === "Enter")) return;
+    if (e.target.tagName === "INPUT") return;
+    if (["ArrowRight", "ArrowDown", "PageDown", " "].includes(e.key)) { e.preventDefault(); next(); }
+    if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) { e.preventDefault(); back(); }
+  });
+  let light = false;
+  try { light = localStorage.getItem("faa-look") === "light"; } catch (e) {}
+  const applyLook = () => { document.documentElement.dataset.look = light ? "light" : "dark"; $("look").textContent = light ? "Dark board" : "Light board"; };
+  $("look").onclick = () => { light = !light; applyLook(); redraw(); try { localStorage.setItem("faa-look", light ? "light" : "dark"); } catch (e) {} };
+  applyLook();
+  const q = +new URLSearchParams(location.search).get("step"); show(q >= 1 && q <= N ? q : 1);
+})();
+</script>
+</body>
+</html>
