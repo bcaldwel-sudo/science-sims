@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Polarization and Electromagnetic Waves</title>
-<meta name="description" content="Step-by-step walkthrough: electromagnetic waves and the spectrum, c = fλ, the oscillating dipole antenna, polarizing filters, glare and sunglasses, skylight and stressed plastic (SPH4U 4.5).">
+<meta name="description" content="Step-by-step walkthrough: electromagnetic waves and the spectrum, c = fλ, the oscillating dipole antenna, polarizing filters, glare and sunglasses, and stressed plastic (SPH4U 4.5).">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
@@ -477,28 +477,7 @@ svg text { font-family: var(--body); fill: var(--ink); }
       if (q.i === 2) s += badge(700, 120, "head tilted 90°: glare comes back", "th", fade(q.u, .1, .1));
       return s;
     } },
-    // 11 polarization of skylight
-    { still: 6.3, draw(t) {
-      const q = seq(t, [[.5, 25, 25], [3.4, 25, 100], [3.4, 100, 100], [2.6, 100, 172], [.8, 172, 172], [1.6, 172, 25]]);
-      const a = q.v, O = [480, 520], Rd = 330, sunA = 10, pol = ang => Math.sin(rad(Math.abs(ang - sunA))) ** 2;
-      let s = line(60, O[1], 900, O[1], "var(--ink)", 2.5);
-      for (let g = 4; g < 176; g += 3) { const p = pol(g), a1 = rad(g), a2 = rad(g + 3);
-        s += `<path d="M${(O[0] + Rd * Math.cos(a1)).toFixed(1)} ${(O[1] - Rd * Math.sin(a1)).toFixed(1)} A${Rd} ${Rd} 0 0 0 ${(O[0] + Rd * Math.cos(a2)).toFixed(1)} ${(O[1] - Rd * Math.sin(a2)).toFixed(1)}" fill="none" stroke="var(--acc)" stroke-width="${(3 + 18 * p).toFixed(1)}" opacity="${(.25 + .75 * p).toFixed(2)}"/>`; }
-      for (let k = 0; k < 40; k++) { const r1 = Math.sin(k * 91.7) * .5 + .5, r2 = Math.sin(k * 37.3) * .5 + .5, rr = 60 + 230 * r1, aa = rad(8 + 164 * r2);
-        s += `<circle cx="${(O[0] + rr * Math.cos(aa)).toFixed(1)}" cy="${(O[1] - rr * Math.sin(aa)).toFixed(1)}" r="2.2" fill="var(--muted)"/>`; }
-      const Sp = [O[0] + 380 * Math.cos(rad(sunA)), O[1] - 380 * Math.sin(rad(sunA))];
-      s += sunIcon(Sp[0], Sp[1], 24) + line(O[0], O[1], O[0] + (Rd - 12) * Math.cos(rad(sunA)), O[1] - (Rd - 12) * Math.sin(rad(sunA)), "var(--ray)", 2, 'stroke-dasharray="6 6"');
-      const E = [O[0] + (Rd - 14) * Math.cos(rad(a)), O[1] - (Rd - 14) * Math.sin(rad(a))];
-      s += arrow(O[0], O[1] - 18, E[0], E[1], "var(--ink)", 3, 14) + eye(O[0], O[1] - 18, .7);
-      if (q.i === 2) { const op = fade(q.u, .1, .1);
-        s += `<g opacity="${op.toFixed(2)}">${arc([O[0], O[1] - 18], 56, -sunA, -a, "var(--acc)")}${txt(O[0] + 40, O[1] - 90, "90°", "ta", 20, "start")}
-          ${txt(480, 150, "90° from the Sun: most strongly polarized", "ta", 22)}</g>`; }
-      s += txt(640, 548, "air molecules scatter sunlight", "tm", 16, "start");
-      s += meter(90, 400, 140, pol(a), "how polarized");
-      s += txt(Sp[0] - 6, Sp[1] - 40, "Sun", "tr", 18);
-      return s;
-    } },
-    // 12 stressed plastic between crossed filters
+    // 11 stressed plastic between crossed filters
     { still: 6.5, draw(t) {
       const q = seq(t, [[2.6, 0, 0], [3, 0, 1], [4.4, 1, 1], [1.6, 1, 0]]), load = q.v;
       const y0 = 185; let s = bulb(110, y0) + beam(140, 290, y0, 1, 5) + beam(290, 470, y0, .5, 5);
@@ -541,8 +520,6 @@ svg text { font-family: var(--body); fill: var(--ink); }
       m: [`<span class="cg">Ex 4: vertical and horizontal filters, then a 45° filter between them.</span>`, `The 45° filter passes part of the vertical light, now at <b>45°</b>`, `45° light is not ⟂ to the last filter, so <b>part of it passes</b>`, `Each filter passes only the part lined up with its axis`] },
     { t: "Example 5: glare and sunglasses", c: "Glare off water is mostly horizontal. Sunglasses with a vertical axis block it.",
       m: [`<span class="cg">Ex 5: polarizing sunglasses on a sunny lake.</span>`, `(a) Glare is mostly <b>horizontal</b> (parallel to the water)`, `(b) Lens axis must be <b>vertical</b>`, `(c) Tilt 90°: axis is horizontal, <b>glare comes back</b>`] },
-    { t: "Polarized skylight", c: "Sunlight scattered by air molecules is partly polarized, most of all 90° away from the Sun.",
-      m: [`Scattered light is <b>partly polarized</b>`, `Strongest when you look <b>90° from the Sun</b>`, `Reflection also polarizes: photographers use filters to cut it`] },
     { t: "Stressed plastic, LCDs, 3D glasses", c: "Stress in clear plastic turns the polarization, by a different amount for each colour.",
       m: [`Between crossed filters: <b>bands of colour</b>`, `Bands crowd where the <b>stress is greatest</b> (finding weak spots)`, `Also used in <b>LCD screens</b> and <b>3D movie glasses</b>`] },
   ];
