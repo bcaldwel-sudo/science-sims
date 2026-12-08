@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Syringe Machine Builder</title>
+<style>
+:root{
+  --navy:#0B1630; --ink:#1B2333; --card:#EEF2F8; --cream:#FFF4E3;
+  --amber:#F4A43A; --amberDk:#B86F0E; --teal:#2A9D8F; --coral:#E4572E;
+  --blue:#2F6FDE; --purple:#7B5EA7; --grey:#6B7486; --line:#D5DCE8;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#fff;color:var(--ink);font-family:Calibri,Carlito,"Segoe UI",Arial,sans-serif;font-size:15px}
+h1,.eq{font-family:Cambria,Caladea,Georgia,"Times New Roman",serif}
+body{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+header{flex:none;background:var(--navy);color:#fff;padding:7px 16px;display:flex;align-items:center;gap:14px;
+  background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:24px 24px}
+header .kicker{font-size:12px;letter-spacing:.12em;color:var(--amber);font-weight:700;white-space:nowrap}
+header h1{margin:0;font-size:21px;font-weight:700;white-space:nowrap}
+header .eqs{margin-left:auto;display:flex;gap:18px;font-family:Cambria,Georgia,serif;font-size:16px;color:#E6EBF5;white-space:nowrap}
+.app{flex:1;min-height:0;display:flex;gap:8px;padding:8px}
+.stage{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;position:relative;background:#fff}
+canvas{display:block;position:absolute;left:0;top:0;touch-action:none}
+.banner{position:absolute;left:50%;top:8px;transform:translateX(-50%);max-width:min(640px,92%);padding:6px 14px;border-radius:10px;
+  font-size:15px;line-height:1.3;text-align:center;display:none;border:2px solid;pointer-events:none}
+.banner.ok{background:#E4F4F1;border-color:var(--teal);color:#14564E}
+.banner.bad{background:#FCE9E3;border-color:var(--coral);color:#8A2A10}
+.banner.info{background:var(--cream);border-color:var(--amber);color:#6B4206}
+.mpick{position:absolute;left:12px;top:10px;display:none;gap:6px;align-items:center;flex-wrap:wrap}
+.mpick b{margin-right:4px}
+.panel{width:330px;flex:none;display:flex;flex-direction:column;gap:6px;min-height:0;overflow-y:auto}
+.card{border:1px solid var(--line);border-radius:12px;padding:5px 10px;background:#fff}
+h2{font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--grey);margin:0 0 4px;font-weight:700}
+.lab{font-weight:700;font-size:14px;margin:2px 0 1px}
+.seg{display:flex;gap:4px}
+.seg button{flex:1;padding:3px 0;font-size:14px}
+button{font:inherit;font-weight:700;border-radius:9px;border:2px solid var(--navy);background:#fff;color:var(--navy);padding:4px 10px;cursor:pointer}
+button.on{background:var(--navy);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+.seg.drv button.on{background:var(--amberDk);border-color:var(--amberDk)}
+.seg.fol button.on{background:var(--coral);border-color:var(--coral)}
+.seg.drv button{border-color:var(--amberDk);color:var(--amberDk)}
+.seg.fol button{border-color:#B8401C;color:#B8401C}
+.seg.drv button.on,.seg.fol button.on{color:#fff}
+.slider .top{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-top:2px}
+.slider label{font-weight:700;white-space:nowrap}
+.slider output{font-family:Cambria,Georgia,serif;font-size:17px;font-weight:700;color:var(--navy);white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--navy);height:22px;margin:0}
+#push{accent-color:var(--amberDk)}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:5px}
+.row button{padding:3px 9px}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;margin-top:3px}
+.toggle input{width:17px;height:17px;margin:0;accent-color:var(--navy)}
+.toggle.dis{opacity:.4}
+.ros{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.ro{background:var(--card);border-radius:9px;padding:2px 8px;border-left:5px solid var(--grey);display:flex;flex-direction:column;gap:0}
+.ro .k{font-size:13px;color:#404858;font-weight:700;white-space:nowrap}
+.ro .v{font-family:Cambria,Georgia,serif;font-size:19px;font-weight:700;white-space:nowrap}
+.ro.fi{border-color:var(--amber)} .ro.p{border-color:var(--blue)} .ro.d{border-color:var(--teal)}
+.note{font-size:12.5px;color:var(--grey);line-height:1.3;margin-top:4px}
+sub,sup{font-size:70%}
+@media (max-width:1100px){ header .eqs{display:none} }
+@media (max-height:700px){ .seg button{padding:2px 0} .lab{margin:1px 0 0} .ro .v{font-size:17px} header{padding:4px 16px} header h1{font-size:18px} .app{padding:6px;gap:6px} .panel{gap:4px} .row{margin-top:3px} .note{margin-top:2px} }
+@media (max-width:760px), (max-height:560px){
+  body{height:auto;overflow:auto}
+  .app{flex-direction:column}
+  .stage{flex:none;height:100vw;min-height:320px;max-height:600px}
+  .panel{width:auto;overflow:visible}
+}
+.tabs{display:flex;gap:4px;flex:none}
+.tabs button{flex:1;padding:5px 0;font-size:15px}
+.prow{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;align-items:center;margin-top:3px}
+.prow .tag{width:22px;height:22px;border-radius:50%;color:#fff;font-weight:700;display:grid;place-items:center;font-size:13px}
+select{font:inherit;font-size:14px;padding:2px 4px;border:2px solid var(--navy);border-radius:8px;background:#fff;color:var(--navy);font-weight:700;width:100%}
+.mt{width:100%;border-collapse:collapse;font-size:14px;margin-top:2px}
+.mt th{font-size:12px;color:var(--grey);text-align:right;font-weight:700;padding:0 3px}
+.mt td{text-align:right;font-family:Cambria,Georgia,serif;font-weight:700;font-size:16px;padding:1px 3px;white-space:nowrap}
+.mt td:first-child{text-align:left}
+.status{font-family:Cambria,Georgia,serif;font-weight:700;font-size:16px;color:var(--tealDk,#1E7268);margin-top:3px}
+.pushrow{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin-top:3px}
+.pushrow output{font-family:Cambria,Georgia,serif;font-weight:700;color:var(--navy);min-width:64px;text-align:right}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <span class="kicker">SPH4C · HYDRAULICS</span>
+  <h1>Syringe Machine Builder</h1>
+  <div class="eqs"><span>P = F ÷ A</span><span>IMA = A<sub>follower</sub> ÷ A<sub>driver</sub></span><span>AMA = F<sub>out</sub> ÷ F<sub>in</sub></span><span>% eff = (E<sub>out</sub> ÷ E<sub>in</sub>) × 100</span></div>
+</header>
+<div class="app">
+  <div class="stage" id="stage">
+    <canvas id="cv"></canvas>
+    <div id="banner" class="banner"></div>
+    <div class="mpick" id="mpick"><b>Measure:</b></div>
+  </div>
+  <div class="panel">
+    <div class="tabs" id="modeSeg"><button data-m="bench">Test bench</button><button data-m="build">Build a machine</button></div>
+    <div id="buildPanel" hidden style="display:flex;flex-direction:column;gap:6px">
+    <section class="card">
+      <h2>Pick a machine</h2>
+      <div class="seg" id="machSeg"><button data-v="bridge">Lift bridge</button><button data-v="excavator">Excavator</button><button data-v="scissor">Scissor lift</button></div>
+      <div id="pairRows"></div>
+      <div class="seg" id="bFluidSeg" style="margin-top:5px"><button data-v="water">Water</button><button data-v="air">Air</button></div>
+      <label class="toggle"><input type="checkbox" id="bFric"><span>Plunger friction</span></label>
+      <div class="slider"><div class="top"><label for="bLoad" id="bLoadL">Load</label><output id="bLoado"></output></div>
+        <input type="range" id="bLoad"></div>
+    </section>
+    <section class="card">
+      <h2>Push the drivers</h2>
+      <div id="pushRows"></div>
+      <div class="row"><button id="bReset">↺ Reset machine</button><button id="bClear">✕ Take syringes off</button></div>
+    </section>
+    <section class="card">
+      <h2>Measurements</h2>
+      <table class="mt"><thead><tr><th></th><th>F<sub>in</sub> (N)</th><th>P (kPa)</th><th>d<sub>in</sub> (cm)</th><th>d<sub>out</sub> (cm)</th></tr></thead><tbody id="bTab"></tbody></table>
+      <div class="status" id="bStatus"></div>
+    </section>
+    </div>
+    <div id="benchPanel" style="display:flex;flex-direction:column;gap:6px">
+    <section class="card">
+      <h2>Set up the test bench</h2>
+      <div class="lab">Driver syringe (you push)</div>
+      <div class="seg drv" id="drvSeg"></div>
+      <div class="lab">Follower syringe (lifts the load)</div>
+      <div class="seg fol" id="folSeg"></div>
+      <div class="lab">Fluid</div>
+      <div class="seg" id="fluidSeg"><button data-v="water">Water (hydraulic)</button><button data-v="air">Air (pneumatic)</button></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap"><label class="toggle" id="bubbleT"><input type="checkbox" id="bubble"><span>Air bubble (1.0 mL)</span></label>
+      <label class="toggle"><input type="checkbox" id="fric"><span>Plunger friction</span></label></div>
+      <div class="slider"><div class="top"><label for="mass">Load on the follower</label><output id="masso"></output></div>
+        <input type="range" id="mass" min="0" max="5" step="0.1" value="2"></div>
+    </section>
+    <section class="card">
+      <h2>Push the driver</h2>
+      <div class="slider"><div class="top"><label for="push">Push distance</label><output id="pusho"></output></div>
+        <input type="range" id="push" min="0" max="10.72" step="0.01" value="0"></div>
+      <div class="row">
+        <button id="m1">−0.1</button><button id="p1">+0.1 cm</button><button id="pall">All the way</button><button id="reset">↺ Reset</button>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Measurements</h2>
+      <div class="ros">
+      <div class="ro fi"><span class="k">Push force, F<sub>in</sub></span><span class="v" id="rF">0.0 N</span></div>
+      <div class="ro p"><span class="k">Gauge pressure, P</span><span class="v" id="rP">0.0 kPa</span></div>
+      <div class="ro d"><span class="k">Driver moved, d<sub>in</sub></span><span class="v" id="rdi">0.00 cm</span></div>
+      <div class="ro d"><span class="k">Follower moved, d<sub>out</sub></span><span class="v" id="rdo">0.00 cm</span></div>
+      </div>
+      <div class="row" style="margin-top:4px"><button id="measure">📏 Measure syringes</button></div>
+      <div class="note">Strongest push: 100 N · g = 9.81 m/s² · tubing holds 2.0 mL · push force is read while moving · you can also drag the thumb pad</div>
+    </section>
+    </div>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---------- physics (units: N, cm, cm², N/cm²; 1 N/cm² = 10 kPa) ---------- */
+const SIZES=[5,10,20,30,60];
+const ID={5:1.20,10:1.45,20:1.91,30:2.17,60:2.67};   // typical inside diameters (cm)
+const G=9.81, PATM=10.13, FMAX=100, VTUBE=2.0, BUBBLE=1.0, FRIC_PER_CM=1.0;
+function syr(v){const d=ID[v],A=Math.PI*d*d/4;return {v,d,A,L:v/A,f:FRIC_PER_CM*d};}
+
+const S={mode:"bench",drv:10,fol:30,fluid:"water",bubble:false,fric:false,mass:2.0,target:0,din:0,dir:1,measure:false,mshow:10,limit:""};
+
+function model(din,dir){
+  const a=syr(S.drv),b=syr(S.fol),W=S.mass*G;
+  const fi=S.fric?a.f:0, fo=S.fric?b.f:0, s=dir>=0?1:-1;
+  const Plift=Math.max(0,(W+s*fo)/b.A);
+  const Vg0=S.fluid==="air"?a.v+VTUBE:(S.bubble?BUBBLE:0);
+  const Vlift=Vg0*PATM/(PATM+Plift), lost=Vg0-Vlift;
+  let dout=Math.max(0,(a.A*din-lost)/b.A), Pg;
+  if(dout>0) Pg=Plift;
+  else if(Vg0>0) Pg=PATM*(Vg0/Math.max(1e-6,Vg0-a.A*din)-1);
+  else Pg=din>0?Plift:0;
+  dout=Math.min(dout,b.L);
+  const F=din>0?Math.max(0,Pg*a.A+s*fi):0;
+  return {a,b,W,fi,fo,Plift,Vg0,lost,dout,Pg,F};
+}
+function maxPush(){
+  const a=syr(S.drv),b=syr(S.fol),m=model(0,1);
+  let d=a.L, why="empty";
+  const dfull=(b.v+m.lost)/a.A; if(dfull<d){d=dfull;why="full";}
+  const Pcap=(FMAX-m.fi)/a.A;
+  if(Pcap<m.Plift){
+    if(m.Vg0<=0){d=0;why="force";}
+    else{const dc=(m.Vg0-m.Vg0*PATM/(PATM+Pcap))/a.A; if(dc<d){d=dc;why="force";}}
+  }
+  return {d:Math.max(0,d),why};
+}
+
+/* ---------- UI ---------- */
+const $=s=>document.querySelector(s);
+const cv=$("#cv"),ctx=cv.getContext("2d"),stage=$("#stage"),banner=$("#banner");
+function chips(el,key,cls){
+  el.innerHTML=SIZES.map(v=>`<button data-v="${v}">${v} mL</button>`).join("");
+  el.onclick=e=>{const b=e.target.closest("button");if(!b)return;S[key]=+b.dataset.v;resetPush();sync();};
+}
+chips($("#drvSeg"),"drv"); chips($("#folSeg"),"fol");
+$("#fluidSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.fluid=b.dataset.v;resetPush();sync();};
+$("#bubble").onchange=e=>{S.bubble=e.target.checked;resetPush();sync();};
+$("#fric").onchange=e=>{S.fric=e.target.checked;sync();};
+$("#mass").oninput=e=>{S.mass=+e.target.value;resetPush();sync();};
+$("#push").oninput=e=>{setTarget(+e.target.value);};
+$("#m1").onclick=()=>setTarget(Math.round((S.target-0.1)*100)/100);
+$("#p1").onclick=()=>setTarget(Math.round((S.target+0.1)*100)/100);
+$("#pall").onclick=()=>setTarget(99);
+$("#reset").onclick=()=>{resetPush();sync();};
+$("#measure").onclick=()=>{S.measure=!S.measure;sync();};
+const mp=$("#mpick");
+mp.insertAdjacentHTML("beforeend",SIZES.map(v=>`<button data-v="${v}">${v} mL</button>`).join("")+`<button data-v="x">✕ Back to machine</button>`);
+mp.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.v==="x")S.measure=false;else S.mshow=+b.dataset.v;sync();};
+
+function resetPush(){S.target=0;S.din=0;S.dir=1;S.limit="";}
+function setTarget(v){
+  const mx=maxPush();
+  S.limit=v>mx.d+1e-9?mx.why:"";
+  S.target=Math.max(0,Math.min(v,mx.d));
+  sync();
+}
+function sync(){
+  for(const [id,key] of [["#drvSeg","drv"],["#folSeg","fol"]])
+    document.querySelectorAll(id+" button").forEach(b=>b.classList.toggle("on",+b.dataset.v===S[key]));
+  document.querySelectorAll("#fluidSeg button").forEach(b=>b.classList.toggle("on",b.dataset.v===S.fluid));
+  const air=S.fluid==="air"; $("#bubble").disabled=air; $("#bubbleT").classList.toggle("dis",air);
+  $("#masso").textContent=S.mass.toFixed(2)+" kg";
+  const a=syr(S.drv); const pr=$("#push"); pr.max=a.L.toFixed(2);
+  if(Math.abs(+pr.value-S.target)>0.004) pr.value=S.target;
+  $("#pusho").textContent=S.target.toFixed(2)+" cm";
+  $("#measure").textContent=S.measure?"⚙ Back to machine":"📏 Measure syringes";
+  mp.style.display=S.measure?"flex":"none";
+  mp.querySelectorAll("button").forEach(b=>b.classList.toggle("on",+b.dataset.v===S.mshow));
+}
+
+/* drag the driver thumb pad */
+let drag=null;
+cv.addEventListener("pointerdown",e=>{
+  if(S.mode==="build"){const r=cv.getBoundingClientRect();if(buildDown(e.clientX-r.left,e.clientY-r.top)){cv.setPointerCapture(e.pointerId);e.preventDefault();}return;}
+  if(S.measure||!G_.pad)return;
+  const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,p=G_.pad;
+  if(x>p.x-30&&x<p.x+40&&y>p.y-p.h/2-25&&y<p.y+p.h/2+25){drag={x0:x,t0:S.target};cv.setPointerCapture(e.pointerId);e.preventDefault();}
+});
+cv.addEventListener("pointermove",e=>{
+  if(S.mode==="build"){const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(bdrag)buildMove(x,y);else cv.style.cursor=hitEnd(x,y)?"grab":"default";return;}
+  if(!drag){const r=cv.getBoundingClientRect(),p=G_.pad;if(p&&!S.measure){const x=e.clientX-r.left,y=e.clientY-r.top;
+    cv.style.cursor=(x>p.x-30&&x<p.x+40&&y>p.y-p.h/2-25&&y<p.y+p.h/2+25)?"grab":"default";}return;}
+  const r=cv.getBoundingClientRect(),x=e.clientX-r.left;
+  setTarget(Math.round((drag.t0+(x-drag.x0)/G_.k)*100)/100);
+});
+cv.addEventListener("pointerup",e=>{if(S.mode==="build"){const r=cv.getBoundingClientRect();buildUp(e.clientX-r.left,e.clientY-r.top);return;}drag=null;});
+cv.addEventListener("pointercancel",e=>{if(S.mode==="build"){bdrag=null;resetMachine();return;}drag=null;});
+
+/* ---------- drawing ---------- */
+let W=0,H=0,DPR=1; const G_={k:30,pad:null};
+function resize(){DPR=window.devicePixelRatio||1;W=stage.clientWidth;H=stage.clientHeight;
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+"px";cv.style.height=H+"px";}
+window.addEventListener("resize",resize);
+
+const C={navy:"#0B1630",ink:"#1B2333",amber:"#F4A43A",amberDk:"#B86F0E",teal:"#2A9D8F",tealDk:"#1E7268",coral:"#E4572E",
+  blue:"#2F6FDE",purple:"#7B5EA7",grey:"#6B7486",line:"#D5DCE8",water:"#BFDDF7",waterEdge:"#5B9BD5",air:"#F3F5F9",glass:"#F7FAFD"};
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function arrow(x1,y1,x2,y2,col,w){
+  const a=Math.atan2(y2-y1,x2-x1),hl=Math.max(10,w*3.2);
+  ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=w;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2-hl*0.8*Math.cos(a),y2-hl*0.8*Math.sin(a));ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-hl*Math.cos(a-0.45),y2-hl*Math.sin(a-0.45));ctx.lineTo(x2-hl*Math.cos(a+0.45),y2-hl*Math.sin(a+0.45));ctx.closePath();ctx.fill();
+}
+function label(t,x,y,col,size,align,bold=true,bg=true){
+  ctx.font=(bold?"700 ":"")+size+"px Calibri, Carlito, 'Segoe UI', Arial, sans-serif";ctx.textAlign=align||"center";ctx.textBaseline="middle";
+  if(bg){const w=ctx.measureText(t).width,ox=align==="left"?0:align==="right"?-w:-w/2;ctx.fillStyle="rgba(255,255,255,0.92)";ctx.fillRect(x+ox-3,y-size*0.62,w+6,size*1.24);}
+  ctx.fillStyle=col;ctx.fillText(t,x,y);
+}
+function hash(i,j){let h=(i*374761393+j*668265263)^0x5bd1e995;h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967296;}
+/* fluid region in syringe-local coords (cm): x from x1 to x2, y from -r to r */
+function fluidRect(x1,x2,r,k,air,ratio,seed){
+  if(x2-x1<=0)return;
+  ctx.fillStyle=air?C.air:C.water;ctx.fillRect(x1*k,-r*k,(x2-x1)*k,2*r*k);
+  if(air){ctx.fillStyle="#8C96A8";const cell=0.3,per=Math.max(1,Math.round(1.1*ratio*r/0.6));
+    const i0=Math.floor(x1/cell),i1=Math.ceil(x2/cell);
+    for(let i=i0;i<i1;i++)for(let j=0;j<per;j++){const x=(i+hash(i+seed,j))*cell,y=(hash(j+seed*7,i)*2-1)*r*0.85;
+      if(x>x1&&x<x2){ctx.beginPath();ctx.arc(x*k,y*k,Math.max(1.3,k*0.045),0,7);ctx.fill();}}}
+}
+/* syringe in local frame: zero line (0 mL) at x=0, barrel interior x<0, nozzle x>0. tip = plunger tip position (cm from zero). */
+function drawSyringe(s,tip,k,opt){
+  const r=s.d/2,wall=0.14,Lb=s.L+0.7,R=s.L+1.4;
+  // fluid inside barrel
+  fluidRect(-tip,0,r,k,opt.air,opt.ratio,opt.seed);
+  // empty barrel part behind tip is "outside" (no fluid)
+  // barrel walls
+  ctx.fillStyle="#C9D3E0";ctx.fillRect(-Lb*k,-(r+wall)*k,Lb*k,wall*k);ctx.fillRect(-Lb*k,r*k,Lb*k,wall*k);
+  ctx.fillRect(-0.1*k,-(r+wall)*k,0.1*k,(2*r+2*wall)*k);
+  ctx.strokeStyle="#7D8899";ctx.lineWidth=1.2;ctx.strokeRect(-Lb*k,-(r+wall)*k,Lb*k,(2*r+2*wall)*k);
+  ctx.beginPath();ctx.moveTo(-Lb*k,-r*k);ctx.lineTo(0,-r*k);ctx.moveTo(-Lb*k,r*k);ctx.lineTo(0,r*k);ctx.stroke();
+  // flange
+  ctx.fillStyle="#C9D3E0";rr((-Lb-0.25)*k,-(r+wall+0.55)*k,0.25*k,(2*r+2*wall+1.1)*k,3);ctx.fill();ctx.stroke();
+  // nozzle
+  const nr=0.17;ctx.fillStyle="#C9D3E0";ctx.fillRect(0,-(nr+0.08)*k,0.9*k,(2*nr+0.16)*k);ctx.strokeRect(0,-(nr+0.08)*k,0.9*k,(2*nr+0.16)*k);
+  ctx.fillStyle=opt.air?C.air:C.water;ctx.fillRect(0,-nr*k,0.9*k,2*nr*k);
+  // graduations
+  if(opt.ticks){ctx.strokeStyle="#4A5466";ctx.lineWidth=1;const step=s.v<=5?0.5:s.v<=20?1:2;
+    for(let v=0;v<=s.v+1e-6;v+=step){const x=-v/s.A*k,big=Math.abs(v-Math.round(v/(step*2))*step*2)<1e-6||v===s.v;
+      ctx.beginPath();ctx.moveTo(x,-r*k);ctx.lineTo(x,(-r+(big?0.5:0.3)*r)*k);ctx.stroke();}}
+  // plunger: rubber tip + rod + thumb pad
+  const tw=0.5;ctx.fillStyle="#3A4150";rr((-tip-tw)*k,-r*k,tw*k,2*r*k,3);ctx.fill();
+  const rodW=Math.min(0.55*s.d,0.9);ctx.fillStyle="#DDE3EC";ctx.strokeStyle="#7D8899";
+  ctx.fillRect((-tip-tw-R)*k,-rodW/2*k,R*k,rodW*k);ctx.strokeRect((-tip-tw-R)*k,-rodW/2*k,R*k,rodW*k);
+  const padH=2*r+0.9;ctx.fillStyle="#C9D3E0";rr((-tip-tw-R-0.3)*k,-padH/2*k,0.3*k,padH*k,3);ctx.fill();ctx.stroke();
+  return {padX:(-tip-tw-R-0.3),padH};
+}
+function gauge(x,y,rad,pk){
+  ctx.fillStyle="#fff";ctx.strokeStyle=C.navy;ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,rad,0,7);ctx.fill();ctx.stroke();
+  const a0=Math.PI*0.75,span=Math.PI*1.5,max=1000;
+  ctx.lineWidth=1.5;ctx.strokeStyle=C.ink;
+  for(let v=0;v<=max;v+=100){const a=a0+span*v/max,big=v%500===0;ctx.beginPath();
+    ctx.moveTo(x+Math.cos(a)*rad*0.82,y+Math.sin(a)*rad*0.82);ctx.lineTo(x+Math.cos(a)*rad*(big?0.6:0.7),y+Math.sin(a)*rad*(big?0.6:0.7));ctx.stroke();}
+  const a=a0+span*Math.min(pk,max)/max;ctx.strokeStyle=C.coral;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*rad*0.78,y+Math.sin(a)*rad*0.78);ctx.stroke();
+  ctx.fillStyle=C.navy;ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.fill();
+  label("kPa",x,y+rad*0.45,C.grey,Math.max(10,rad*0.26),"center",true,false);
+  label(pk.toFixed(1)+" kPa",x,y+rad+13,C.blue,15,"center");
+}
+function bracket(x1,y1,x2,y2,txt,side,col){
+  // dimension line between two points with end ticks; side = label offset direction
+  ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  const vert=Math.abs(x2-x1)<1;ctx.beginPath();
+  if(vert){ctx.moveTo(x1-6,y1);ctx.lineTo(x1+6,y1);ctx.moveTo(x2-6,y2);ctx.lineTo(x2+6,y2);}
+  else{ctx.moveTo(x1,y1-6);ctx.lineTo(x1,y1+6);ctx.moveTo(x2,y2-6);ctx.lineTo(x2,y2+6);}ctx.stroke();
+  if(txt){ if(vert) label(txt,x1+side*8,(y1+y2)/2,col,15,side>0?"left":"right"); else label(txt,(x1+x2)/2,y1+side*13,col,15,"center");}
+}
+
+function drawMachine(m){
+  const a=m.a,b=m.b,air=S.fluid==="air";
+  const din=S.din, tipA=a.L-din, tipB=m.dout;
+  const riseMax=Math.min(b.L,a.v/b.A);
+  // needed size in cm
+  const needW=2.4+(a.L+1.9+a.L+0.7)+0.9+6.2+Math.max(b.d+1.2,5)+1.4;
+  const blockH=S.mass>0?2.0:0;
+  const needH=1.6+blockH+0.4+(b.L+1.9)+riseMax+(b.L+0.7-b.L)+0.9+2.4+1.2;
+  const k=Math.min((W-20)/needW,(H-40)/needH,48);G_.k=k;
+  const offX=(W-needW*k)/2, offY=(H-needH*k)/2+16;
+  // follower geometry (vertical, nozzle down)
+  const folX=offX+(needW-1.4-Math.max(b.d+1.2,5)/2)*k;
+  const folZero=offY+(needH-2.4-0.9)*k;               // y of follower 0 mL line
+  const tubeY=folZero+(0.9+1.0)*k;                     // tube run along bottom
+  // driver geometry (horizontal, nozzle right)
+  const drvZero=offX+(2.4+a.L+1.9+a.L+0.7)*k;
+  const drvY=Math.min(folZero-(b.L*0.45)*k, tubeY-(a.d/2+3.2)*k);
+  ctx.save();ctx.scale(DPR,DPR);ctx.clearRect(0,0,W,H);
+  // bench line
+  ctx.fillStyle="#F2F4F8";ctx.fillRect(0,tubeY+0.5*k+8,W,H);ctx.strokeStyle=C.line;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,tubeY+0.5*k+8);ctx.lineTo(W,tubeY+0.5*k+8);ctx.stroke();
+  const ratio=(m.Pg+PATM)/PATM;
+  // tubing path
+  const nozA=drvZero+0.9*k, nozB=folZero+0.9*k;
+  const path=[[nozA,drvY],[nozA+1.6*k,drvY],[nozA+1.6*k,tubeY],[folX,tubeY],[folX,nozB]];
+  ctx.lineJoin="round";ctx.lineCap="butt";
+  const tw=Math.max(7,0.5*k);
+  ctx.strokeStyle="#7D8899";ctx.lineWidth=tw+4;ctx.beginPath();path.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+  ctx.strokeStyle=(air||S.bubble)?(air?"#E3E7EE":C.water):C.water;ctx.lineWidth=tw;ctx.beginPath();path.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+  if(air){ctx.fillStyle="#8C96A8";const n=Math.round(10*ratio);const segs=[[path[1],path[2]],[path[2],path[3]]];
+    for(const [p,q] of segs){const len=Math.hypot(q[0]-p[0],q[1]-p[1]),cnt=Math.round(n*len/(6*k));
+      for(let i=0;i<cnt;i++){const t=hash(i,7)*1,o=(hash(i,9)-0.5)*tw*0.6;const x=p[0]+(q[0]-p[0])*t,y=p[1]+(q[1]-p[1])*t;
+        ctx.beginPath();ctx.arc(x+(p[1]===q[1]?0:o),y+(p[1]===q[1]?o:0),1.4,0,7);ctx.fill();}}}
+  if(!air&&S.bubble){ // bubble size shrinks with pressure (Boyle)
+    const vb=BUBBLE*PATM/(PATM+m.Pg),rb=Math.min(tw*0.48,Math.sqrt(vb)*0.32*k);
+    const bx=(path[2][0]+path[3][0])/2;ctx.fillStyle="#fff";ctx.strokeStyle=C.waterEdge;ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.ellipse(bx,tubeY,Math.max(rb,(vb/0.2)*k*0.12),rb,0,0,7);ctx.fill();ctx.stroke();
+    label("air bubble",bx,tubeY+tw+10,C.grey,13,"center",true,true);}
+  // gauges (same pressure everywhere: Pascal's principle)
+  const gr=Math.max(26,Math.min(42,1.5*k));
+  const g1x=path[1][0], g1y=drvY-(a.d/2+0.2)*k-gr-26;
+  const g2x=(path[2][0]+folX)/2, g2y=tubeY-tw/2-gr-24;
+  const pk=m.Pg*10;
+  for(const [gx,gy,ty] of [[g1x,g1y,drvY],[g2x,g2y,tubeY]]){ctx.strokeStyle="#7D8899";ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(gx,gy+gr);ctx.lineTo(gx,ty);ctx.stroke();
+    ctx.strokeStyle=(air?"#E3E7EE":C.water);ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(gx,gy+gr);ctx.lineTo(gx,ty);ctx.stroke();}
+  gauge(g1x,g1y,gr,pk);gauge(g2x,g2y,gr,pk);
+  // driver
+  ctx.save();ctx.translate(drvZero,drvY);
+  const dA=drawSyringe(a,tipA,k,{air,ratio,seed:3,ticks:true});ctx.restore();
+  const padX=drvZero+dA.padX*k;G_.pad={x:padX,y:drvY,h:dA.padH*k};
+  // follower (rotate so local +x points down)
+  ctx.save();ctx.translate(folX,folZero);ctx.rotate(Math.PI/2);
+  const dB=drawSyringe(b,tipB,k,{air,ratio,seed:11,ticks:true});ctx.restore();
+  const padY=folZero+dB.padX*k; // top of follower pad (local x → screen y)
+  // load
+  if(S.mass>0){const bw=Math.max(b.d+1.6,4.2)*k,bh=blockH*k,bx=folX-bw/2,by=padY-bh;
+    ctx.fillStyle="#F6C9BC";ctx.strokeStyle=C.coral;ctx.lineWidth=2.5;rr(bx,by,bw,bh,6);ctx.fill();ctx.stroke();
+    label(S.mass.toFixed(2)+" kg",folX,by+bh/2,"#8A2A10",Math.max(14,Math.min(20,0.75*k)),"center",true,false);
+    if(m.dout>0.005||din>0)arrow(folX+bw/2+16,by+bh*0.2,folX+bw/2+16,by+bh*0.2+Math.max(26,1.2*k),C.coral,3.5);
+    label("load",folX+bw/2+16,by-10,C.coral,13,"center");}
+  // labels
+  label("DRIVER "+a.v+" mL",drvZero-(a.L+0.7)/2*k,drvY-(a.d/2+0.85)*k-8,C.amberDk,15,"center");
+  label("FOLLOWER "+b.v+" mL",folX,tubeY+tw/2+16,"#B8401C",15,"center");
+  // push arrow
+  if(din>0||S.target>0){const L=Math.max(40,2.0*k);arrow(padX-L-6,drvY,padX-4,drvY,C.amber,5);
+    label("push "+m.F.toFixed(1)+" N",padX-L/2-6,drvY-Math.max(16,0.7*k)-6,C.amberDk,15,"center");}
+  else label("push here →",padX-8,drvY,C.amberDk,14,"right");
+  // friction arrows (purple, against motion)
+  if(S.fric&&din>0){const s=S.dir>=0?1:-1;const xA=drvZero-(tipA+0.25)*k,yA=drvY-(a.d/2)*k-9;
+    arrow(xA+s*0.2*k,yA,xA-s*Math.max(20,0.9*k),yA,C.purple,2.5);
+    const yB=folZero-(tipB+0.25)*k,xB=folX-(b.d/2+0.14)*k-10;arrow(xB,yB-s*0.2*k,xB,yB+s*Math.max(20,0.9*k),C.purple,2.5);
+    label("friction",xB-6,yB+s*Math.max(20,0.9*k)+(s>0?10:-10),C.purple,12,"right");}
+  // distance brackets
+  const yb=drvY+(a.d/2+0.14)*k+16, x0=drvZero-(a.L+0.5)*k-0*k;
+  if(din>0.004){bracket(drvZero-(a.L+0.5)*k,yb,drvZero-(tipA+0.5)*k,yb,"moved "+din.toFixed(2)+" cm",1,C.tealDk);}
+  if(m.dout>0.004){const xr=folX+(b.d/2+0.6)*k+4,y0=folZero-(0+0.5)*k,y1=folZero-(tipB+0.5)*k;
+    bracket(xr,y0,xr,y1,"rose "+m.dout.toFixed(2)+" cm",1,C.tealDk);}
+  // scale bar
+  ctx.strokeStyle=C.ink;ctx.lineWidth=2;const sx=12,sy=H-14;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+k,sy);ctx.moveTo(sx,sy-5);ctx.lineTo(sx,sy+5);ctx.moveTo(sx+k,sy-5);ctx.lineTo(sx+k,sy+5);ctx.stroke();
+  label("1 cm",sx+k+6,sy,C.ink,12,"left",true,false);
+  ctx.restore();
+}
+
+function drawMeasure(){
+  ctx.save();ctx.scale(DPR,DPR);ctx.clearRect(0,0,W,H);
+  const big=syr(60),s=syr(S.mshow);
+  const k=Math.min((W-60)/(big.L+3.2),(H-170)/(big.d+3.6),90);G_.k=k;
+  const x0=30+1.4*k, yc=80+(big.d/2+1.2)*k;
+  // syringe drawn nozzle-left, plunger pulled out to the full mark, no rod
+  ctx.save();ctx.translate(x0,yc);ctx.scale(-1,1);
+  const r=s.d/2,wall=0.14,Lb=s.L+0.7;
+  ctx.fillStyle=C.glass;ctx.fillRect(-Lb*k,-r*k,Lb*k,2*r*k);
+  ctx.fillStyle="#C9D3E0";ctx.fillRect(-Lb*k,-(r+wall)*k,Lb*k,wall*k);ctx.fillRect(-Lb*k,r*k,Lb*k,wall*k);
+  ctx.strokeStyle="#7D8899";ctx.lineWidth=1.2;ctx.strokeRect(-Lb*k,-(r+wall)*k,Lb*k,(2*r+2*wall)*k);
+  ctx.fillStyle="#C9D3E0";ctx.fillRect(0,-0.25*k,0.9*k,0.5*k);ctx.strokeRect(0,-0.25*k,0.9*k,0.5*k);
+  ctx.fillStyle="#C9D3E0";rr((-Lb-0.25)*k,-(r+wall+0.55)*k,0.25*k,(2*r+2*wall+1.1)*k,3);ctx.fill();ctx.stroke();
+  ctx.fillStyle="#3A4150";ctx.fillRect((-s.L-0.5)*k,-r*k,0.5*k,2*r*k);
+  ctx.fillStyle="#DDE3EC";ctx.fillRect((-Lb-0.25-1.2)*k,-0.3*k,(Lb+0.25+1.2-s.L-0.5)*k,0.6*k);
+  ctx.restore();
+  // graduation lines and mL labels (unflipped)
+  const step=s.v<=5?0.2:s.v<=10?0.5:s.v<=30?1:2, lab=s.v<=5?1:s.v<=10?2:s.v<=30?5:10;
+  ctx.strokeStyle=C.ink;ctx.lineWidth=1.3;
+  for(let i=0;i*step<=s.v+1e-6;i++){const v=i*step,x=x0+v/s.A*k,isL=Math.abs(v/lab-Math.round(v/lab))<1e-6;
+    ctx.beginPath();ctx.moveTo(x,yc-s.d/2*k);ctx.lineTo(x,yc-s.d/2*k+(isL?0.55:0.3)*s.d/2*k);ctx.stroke();
+    if(isL)label(String(+v.toFixed(1)),x,yc-(s.d/2+0.14)*k-12,C.ink,Math.max(12,Math.min(16,0.25*k)),"center",true,false);}
+  label("mL",x0+(s.L+0.3)*k,yc-(s.d/2+0.14)*k-12,C.ink,14,"left",true,false);
+  // ruler, 0 lined up with the 0 mL line
+  const ry=yc+(big.d/2+0.75)*k, rh=Math.max(46,1.0*k), len=Math.ceil(big.L+1);
+  ctx.fillStyle="#FFF4E3";ctx.strokeStyle=C.amberDk;ctx.lineWidth=1.5;rr(x0-0.6*k,ry,(len+1.1)*k,rh,4);ctx.fill();ctx.stroke();
+  ctx.strokeStyle=C.ink;
+  for(let mm=0;mm<=len*10;mm++){const x=x0+mm/10*k,h=mm%10===0?0.42:mm%5===0?0.3:0.18;ctx.lineWidth=mm%10===0?1.6:1;
+    ctx.beginPath();ctx.moveTo(x,ry);ctx.lineTo(x,ry+h*rh);ctx.stroke();
+    if(mm%10===0)label(String(mm/10),x,ry+rh*0.68,C.ink,Math.max(12,Math.min(17,0.22*k)),"center",true,false);}
+  label("cm",x0+(len+0.25)*k,ry+rh*0.68,C.ink,13,"left",true,false);
+  // guide lines from 0 mL and full mark down to the ruler
+  ctx.setLineDash([5,4]);ctx.strokeStyle=C.teal;ctx.lineWidth=1.5;
+  for(const x of [x0,x0+s.L*k]){ctx.beginPath();ctx.moveTo(x,yc-s.d/2*k-8);ctx.lineTo(x,ry);ctx.stroke();}ctx.setLineDash([]);
+  // instructions
+  const ty=ry+rh+28;
+  label("Measure the scale length L from the 0 mL line to the "+s.v+" mL line. Then A = V ÷ L.",W/2,ty,C.ink,16,"center",true,false);
+  label("1 mL = 1 cm³, so V = "+s.v+" mL gives A in cm². All five syringes are drawn at the same scale.",W/2,ty+24,C.grey,14,"center",false,false);
+  ctx.restore();
+}
+
+let last=performance.now(), shown="";
+function frame(t){
+  const dt=Math.min(0.05,(t-last)/1000);last=t;
+  if(!W||stage.clientWidth!==W||stage.clientHeight!==H)resize();
+  if(S.mode==="build"){buildFrame(dt);requestAnimationFrame(frame);return;}
+  const diff=S.target-S.din;
+  if(Math.abs(diff)>1e-4){const step=Math.sign(diff)*Math.min(Math.abs(diff),6*dt);S.din+=step;S.dir=Math.sign(diff);}
+  const m=model(S.din,S.dir);
+  if(S.measure)drawMeasure();else drawMachine(m);
+  $("#rF").textContent=m.F.toFixed(1)+" N";
+  $("#rP").textContent=(m.Pg*10).toFixed(1)+" kPa";
+  $("#rdi").textContent=S.din.toFixed(2)+" cm";
+  $("#rdo").textContent=m.dout.toFixed(2)+" cm";
+  // banner
+  let msg="",cls="info";
+  if(S.measure){msg="";}
+  else if(S.limit==="force"){cls="bad";msg=m.dout>0.004?"That's as hard as you can push (100 N).":(m.Vg0>0?"You pushed as hard as you can (100 N). The air squeezed, but the pressure never got high enough to lift the load.":"Too heavy! Lifting this load needs a push of more than 100 N.");}
+  else if(S.limit==="full"){msg="The follower is all the way out.";}
+  else if(S.limit==="empty"||(S.din>=syr(S.drv).L-1e-3&&S.din>0)){msg="The driver is pushed all the way in."+(m.dout<0.004&&m.Vg0>0?" The air squeezed, but the load never lifted.":"");}
+  else if(S.din>0&&m.dout<0.004&&m.Vg0>0&&S.mass>0){msg="The "+(S.fluid==="air"?"air":"bubble")+" is being squeezed. The load hasn't lifted yet.";}
+  else if(S.din===0&&S.target===0){msg="Push the driver: use the slider, the buttons, or drag the thumb pad.";cls="ok";}
+  const key=cls+msg; if(key!==shown){shown=key;banner.textContent=msg;banner.className="banner "+cls;banner.style.display=msg?"block":"none";}
+  requestAnimationFrame(frame);
+}
+/* =====================================================================
+   BUILD A MACHINE: ready-made frames with attachment dots.
+   World units are cm with y up. Each follower spans one hinge.
+   ===================================================================== */
+const R2D=180/Math.PI, D2R=Math.PI/180, CL=3.1; // follower closed length = scale length + CL
+const MACHINES={
+ bridge:{name:"Lift bridge",load:{label:"Bridge deck mass",min:0.2,max:1,step:0.05,val:0.4},pairs:1,
+  bodies:{frame:{},deck:{parent:"frame",pivot:[0,0],range:[0,75],rest:0,cg:[19,-0.75],mass:"load"}},
+  anchors:[["F1","frame",[-3,-8]],["F2","frame",[1,-10]],["F3","frame",[-2,-12]],["F4","frame",[2,-14]],
+           ["D1","deck",[3,-1.5]],["D2","deck",[6,-1.5]],["D3","deck",[9,-1.5]],["D4","deck",[12,-1.5]]],
+  view:[-27,-25,79,64], goalText:"Goal: open the bridge to at least 60° so the ship can pass, with a push of 15 N or less.",limit:15},
+ excavator:{name:"Excavator",load:{label:"Dirt in the bucket",min:0,max:0.5,step:0.05,val:0.2},pairs:2,
+  bodies:{frame:{},boom:{parent:"frame",pivot:[5,16],range:[-25,50],rest:-12,cg:[19,0],mass:0.2},
+          bucket:{parent:"boom",pivot:[38,0],range:[-80,70],rest:-38,cg:[5,-3.5],mass:0.1,payload:[5,-2.5]}},
+  anchors:[["C1","frame",[-3,6]],["C2","frame",[1,5]],["C3","frame",[4,9]],
+           ["B1","boom",[7,-1.25]],["B2","boom",[11,-1.25]],["B3","boom",[15,-1.25]],["B4","boom",[21,-1.25]],["B5","boom",[26,-1.25]],
+           ["K1","bucket",[-2,-2]],["K2","bucket",[-1.5,-4]],["K3","bucket",[0,-5.5]]],
+  view:[-20,-3,86,50], goalText:"Goal: curl the bucket to scoop the dirt, lift it over the truck, then pull driver 2 back to dump it in the truck. Every push 30 N or less.",limit:30},
+ scissor:{name:"Scissor lift",load:{label:"Load on the platform",min:0,max:3,step:0.1,val:1},pairs:1,
+  bodies:{frame:{},arm:{parent:"frame",pivot:[0,4],range:[15,62],rest:15,custom:true}},
+  anchors:[["S1","frame",[4,2]],["S2","frame",[8,1]],["S3","frame",[22,1]],["S4","frame",[30,1]],
+           ["A1","arm",[10,-1]],["A2","arm",[16,-1]],["A3","arm",[20,-1]],["A4","arm",[24,-1]]],
+  view:[-8,-2,50,54], goalText:"Goal: raise the platform to a height of at least 25 cm with a push of 50 N or less.",limit:50}
+};
+function rot(p,a){const c=Math.cos(a),s=Math.sin(a);return [p[0]*c-p[1]*s,p[0]*s+p[1]*c];}
+function bodyAng(M,th,b){let a=0;while(b&&b!=="frame"){a+=th[b]*D2R;b=M.bodies[b].parent;}return a;}
+function world(M,th,b,p){ if(b==="frame")return p.slice(); const B=M.bodies[b];
+  const o=world(M,th,B.parent,B.pivot), r=rot(p,bodyAng(M,th,b)); return [o[0]+r[0],o[1]+r[1]]; }
+function pivotW(M,th,b){return world(M,th,M.bodies[b].parent,M.bodies[b].pivot);}
+function desc(M,b){const out=[b];for(const k in M.bodies)if(M.bodies[k].parent===b)out.push(...desc(M,k));return out;}
+function anchorDef(M,id){return M.anchors.find(a=>a[0]===id);}
+function anchorW(M,th,id){const a=anchorDef(M,id);return world(M,th,a[1],a[2]);}
+function gravTorque(M,th,b,load){            // N·cm, counterclockwise +
+  const B=M.bodies[b];
+  if(B.custom){const t=th[b]*D2R; return -((load+0.3)*G+0.1*G)*30*Math.cos(t);} // scissor: virtual work, h = 30 sinθ
+  const O=pivotW(M,th,b); let t=0;
+  for(const k of desc(M,b)){const K=M.bodies[k],m=K.mass==="load"?load:K.mass,c=world(M,th,k,K.cg);
+    t-=m*G*(c[0]-O[0]);
+    if(K.payload&&BS.dirtIn){const p=world(M,th,k,K.payload);t-=load*G*(p[0]-O[0]);}}
+  return t;
+}
+function spans(M,ia,ib){const a=anchorDef(M,ia)[1],b=anchorDef(M,ib)[1];
+  if(a===b)return null;
+  if(a!=="frame"&&M.bodies[a].parent===b)return a;
+  if(b!=="frame"&&M.bodies[b].parent===a)return b;
+  return null;}
+function flen(M,th,ia,ib){const p=anchorW(M,th,ia),q=anchorW(M,th,ib);return Math.hypot(q[0]-p[0],q[1]-p[1]);}
+function forceNeed(M,th,c,ia,ib,load){      // follower push (N) that holds hinge c still
+  const ch=anchorDef(M,ia)[1]===c?ia:ib, ot=ch===ia?ib:ia;
+  const C=anchorW(M,th,ch),P=anchorW(M,th,ot),O=pivotW(M,th,c);
+  const L=Math.hypot(C[0]-P[0],C[1]-P[1]),u=[(C[0]-P[0])/L,(C[1]-P[1])/L];
+  const cr=(C[0]-O[0])*u[1]-(C[1]-O[1])*u[0];
+  return Math.abs(cr)<0.05?Infinity*Math.sign(-gravTorque(M,th,c,load)||1):-gravTorque(M,th,c,load)/cr;
+}
+
+/* ---------- build state ---------- */
+const PAIRCOL=["#2F6FDE","#7B5EA7"];
+const BS={machine:"bridge",load:0.4,fluid:"water",fric:false,th:{},dirtIn:true,dumped:false,shipX:0,msg:"",
+  pairs:[0,1].map(i=>({drv:10,fol:i?20:30,a:null,b:null,fa:null,fb:null,din:0,target:0,dir:1,e0:0,e:0,P:0,F:0,ok:false,why:"",block:""}))};
+function M_(){return MACHINES[BS.machine];}
+function restTh(){const M=M_();BS.th={};for(const b in M.bodies)if(b!=="frame")BS.th[b]=M.bodies[b].rest;}
+function trayPos(i){return [-1,-1];} // placeholder; real tray spots set in layout
+function resetMachine(){restTh();BS.dirtIn=true;BS.dumped=false;BS.curled=false;BS.shipX=0;
+  for(const p of BS.pairs){p.din=0;p.target=0;p.dir=1;p.block="";p.maxF=0;p.F=0;p.P=0;}
+  validate();}
+function clearSyringes(){for(const p of BS.pairs){p.a=p.b=null;p.fa=p.fb=null;}resetMachine();}
+function validate(){
+  const M=M_(),used={};
+  BS.pairs.forEach((p,i)=>{
+    p.ok=false;p.why="";p.joint=null;
+    if(i>=M.pairs){return;}
+    if(!p.a||!p.b){p.why=p.a||p.b?"Drag the other end of syringe "+(i+1)+" onto a dot.":"";return;}
+    const c=spans(M,p.a,p.b);
+    if(!c){p.why="Syringe "+(i+1)+" must join two parts that turn at one hinge (one end on each side of the hinge).";return;}
+    if(used[c]){p.why="Two syringes are working the same hinge. Move syringe "+(i+1)+".";return;}
+    const s=syr(p.fol),Lc=s.L+CL,l=flen(M,BS.th,p.a,p.b),e0=l-Lc;
+    if(e0<-0.05){p.why="Syringe "+(i+1)+" ("+p.fol+" mL) is too long to fit between these dots.";return;}
+    if(e0>s.L){p.why="Syringe "+(i+1)+" ("+p.fol+" mL) is too short to reach between these dots.";return;}
+    const F=forceNeed(M,BS.th,c,p.a,p.b,BS.load);
+    if(!(F>0)){p.why="Pushing syringe "+(i+1)+" here would not lift anything. Try other dots.";return;}
+    used[c]=true;p.joint=c;p.e0=Math.max(0,e0);p.e=p.e0;p.ok=true;
+  });
+}
+/* one push step for pair p to driver position din; returns false if blocked */
+function stepPair(p,din){
+  const M=M_(),d=syr(p.drv),s=syr(p.fol),c=p.joint,th={...BS.th};
+  if(din>d.L+1e-9){p.block="Driver "+(BS.pairs.indexOf(p)+1)+" is pushed all the way in.";return false;}
+  const dir=din>=p.din?1:-1, ff=BS.fric?s.f:0, fd=BS.fric?d.f:0;
+  const Fn=forceNeed(M,th,c,p.a,p.b,BS.load);
+  if(!isFinite(Fn)){p.block="The syringe is pushing straight at the hinge, so it can't turn the part. Try other dots.";return false;}
+  const Pneed=(Fn+dir*ff)/s.A;
+  const Vg0=BS.fluid==="air"?d.v+VTUBE+p.e0*s.A:0;
+  const lost=Vg0>0?Vg0-Vg0*PATM/(PATM+Math.max(-0.9*PATM,Pneed)):0;
+  const Vav=d.A*din-lost;
+  let e,P;
+  if(Vav<0){e=p.e0;P=PATM*(Vg0/Math.max(1e-6,Vg0-d.A*din)-1);}
+  else{e=p.e0+Vav/s.A;P=Pneed;}
+  if(e>s.L+1e-6){p.block="Syringe "+(M.pairs>1?(BS.pairs.indexOf(p)+1)+" ":"")+"is pushed all the way out.";return false;}
+  const Lt=s.L+CL+e, B=M.bodies[c];
+  let t=th[c];
+  for(let k=0;k<25;k++){th[c]=t;const l=flen(M,th,p.a,p.b);if(Math.abs(l-Lt)<0.002)break;
+    th[c]=t+0.02;const dl=(flen(M,th,p.a,p.b)-l)/0.02;
+    if(Math.abs(dl)<1e-4){p.block="The syringe is lined up with the hinge, so it can't turn the part. Try other dots.";return false;}
+    t=Math.max(B.range[0],Math.min(B.range[1],t+Math.max(-4,Math.min(4,(Lt-l)/dl))));}
+  th[c]=t;
+  if(Math.abs(flen(M,th,p.a,p.b)-Lt)>0.03){p.block="The "+(c==="deck"?"bridge deck":c==="arm"?"lift":c)+" can't move any farther.";return false;}
+  if(Math.abs(t-BS.th[c])>8){p.block="Too big a jump. Push in smaller steps.";return false;}
+  const F=din>0?Math.max(0,P*d.A+dir*fd):0;
+  if(F>FMAX+1e-9){p.block="That's as hard as you can push (100 N). Try other syringes or dots.";return false;}
+  BS.th[c]=t;p.din=din;p.dir=dir;p.e=e;p.P=din>0?P:0;p.F=F;if(dir>0)p.maxF=Math.max(p.maxF||0,F);return true;
+}
+
+/* ---------- layout (world -> screen) ---------- */
+const BL={k:10,ox:0,oy:0};
+function layoutBuild(){
+  const v=M_().view, trayW=0; // view = [x0,y0,w,h] in cm
+  const k=Math.min((W-20)/v[2],(H-20)/v[3]);
+  BL.k=k;BL.ox=(W-v[2]*k)/2-v[0]*k;BL.oy=(H-v[3]*k)/2+(v[1]+v[3])*k;
+}
+function S2(p){return [BL.ox+p[0]*BL.k,BL.oy-p[1]*BL.k];}
+function W2(x,y){return [(x-BL.ox)/BL.k,(BL.oy-y)/BL.k];}
+/* free (unattached) positions of each end, in world cm */
+function trayHome(i){const s=syr(BS.pairs[i].fol),L=s.L+CL;
+  const a=W2(W-24-L*BL.k,120+i*Math.max(54,3.6*BL.k)); return [a,[a[0]+L,a[1]]];}
+function endPos(p,i,end){
+  const M=M_(),id=end==="a"?p.a:p.b;
+  if(id)return anchorW(M,BS.th,id);
+  const f=end==="a"?p.fa:p.fb; if(f)return f;
+  const h=trayHome(i); return end==="a"?h[0]:h[1];
+}
+
+/* ---------- drawing ---------- */
+function poly(pts,fill,stroke,lw){ctx.beginPath();pts.forEach((q,i)=>{const s=S2(q);i?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1]);});ctx.closePath();
+  if(fill){ctx.fillStyle=fill;ctx.fill();} if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||1.5;ctx.stroke();}}
+function bodyPoly(b,pts,fill,stroke,lw){const M=M_();poly(pts.map(q=>world(M,BS.th,b,q)),fill,stroke,lw);}
+function pin(p,r){const s=S2(p);ctx.fillStyle="#fff";ctx.strokeStyle=C.navy;ctx.lineWidth=2;ctx.beginPath();ctx.arc(s[0],s[1],r||5,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle=C.navy;ctx.beginPath();ctx.arc(s[0],s[1],1.8,0,7);ctx.fill();}
+function drawScene(){
+  const M=M_(),th=BS.th,k=BL.k;
+  if(BS.machine==="bridge"){
+    // water and banks
+    poly([[0,-6],[40,-6],[40,-25],[0,-25]],"#D6E8F7",null);
+    ctx.strokeStyle="#7FB0DD";ctx.lineWidth=2;ctx.beginPath();let s=S2([0,-6]);ctx.moveTo(s[0],s[1]);s=S2([40,-6]);ctx.lineTo(s[0],s[1]);ctx.stroke();
+    poly([[-27,0],[-7,0],[-7,-3],[5,-3],[5,-25],[-27,-25]],"#E4E0D6","#8C8470",1.5);           // near bank and pier
+    poly([[-7,-3],[5,-3],[5,-18],[-7,-18]],"#F2EFE8","#B5AD98",1);                              // machine pit
+    poly([[-27,0],[-7,0],[-7,1],[-27,1]],"#8C93A3",null);poly([[38,0],[52,0],[52,1],[38,1]],"#8C93A3",null);
+    // ship: waits until the bridge is open, then sails into the gap
+    if(th.deck>=60||BS.shipX>0){const sx=48-BS.shipX;
+      poly([[sx-8,-6],[sx+10,-6],[sx+8,-10],[sx-6,-10]],"#F6C9BC","#B8401C",1.5);
+      poly([[sx-4,-6],[sx+5,-6],[sx+5,-3],[sx-4,-3]],"#fff","#B8401C",1.2);
+      ctx.strokeStyle="#B8401C";ctx.lineWidth=2;const m0=S2([sx+1,-3]),m1=S2([sx+1,18]);ctx.beginPath();ctx.moveTo(m0[0],m0[1]);ctx.lineTo(m1[0],m1[1]);ctx.stroke();
+      poly([[sx+1,17],[sx+8,11],[sx+1,11]],"#FFF4E3","#B8401C",1.2);}
+    else{const q=S2([28,-9]);label("a tall ship is waiting →",q[0],q[1],"#B8401C",13,"center",true,false);}
+    poly([[38,0],[52,0],[52,-25],[38,-25]],"#E4E0D6","#8C8470",1.5);poly([[38,0],[52,0],[52,1],[38,1]],"#8C93A3",null); // far bank
+    // deck
+    bodyPoly("deck",[[0,0],[38,0],[38,-1.5],[0,-1.5]],"#C9D3E0",C.navy,2);
+    for(let x=4;x<38;x+=4){const a=world(M,th,"deck",[x,0]),b=world(M,th,"deck",[x-2,2.2]),c=world(M,th,"deck",[x+2,2.2]);
+      ctx.strokeStyle="#8C96A8";ctx.lineWidth=1.2;ctx.beginPath();let q=S2(a);ctx.moveTo(q[0],q[1]);q=S2(b);ctx.lineTo(q[0],q[1]);q=S2(c);ctx.lineTo(q[0],q[1]);q=S2(a);ctx.lineTo(q[0],q[1]);ctx.stroke();}
+    pin([0,0],6);
+  } else if(BS.machine==="excavator"){
+    poly([[-20,0],[62,0],[62,-3],[-20,-3]],"#E4E0D6","#8C8470",1.5);
+    // dirt pile and truck
+    poly([[33,0],[37,3],[43,3.5],[46,1.5],[47,0]],"#B08A5B","#7A5C38",1.2);
+    poly([[48,4],[63,4],[63,18],[48,18]],"#EEF2F8","#6B7486",2); poly([[48,4],[63,4],[63,6],[48,6]],"#C9D3E0","#6B7486",1.5);
+    for(const x of [51,60]){const s=S2([x,2]);ctx.fillStyle="#3A4150";ctx.beginPath();ctx.arc(s[0],s[1],2*k,0,7);ctx.fill();}
+    if(BS.dumped){poly([[49.5,6],[54,10],[58,9.5],[61.5,6]],"#B08A5B","#7A5C38",1.2);}
+    // tracks and cab
+    poly([[-14,0],[12,0],[13,2.5],[12,5],[-14,5],[-15,2.5]],"#3A4150",C.navy,1.5);
+    poly([[-12,5],[9,5],[9,14],[4,18],[-12,18]],"#F6C26B",C.amberDk,2);
+    poly([[-4,10],[3,10],[3,16],[0,17],[-4,17]],"#DCEBFA","#6B7486",1.2);
+    // boom
+    bodyPoly("boom",[[-1,1.25],[39,1.25],[39,-1.25],[-1,-1.25]],"#F6C26B",C.amberDk,2);
+    // bucket
+    bodyPoly("bucket",[[0,0.8],[-2.5,-1.5],[-2,-4],[0.5,-6],[1,-6.5],[8,-6.5],[9.5,-1]],"#C9D3E0",C.navy,2);
+    if(BS.dirtIn&&!BS.dumped)bodyPoly("bucket",[[1.5,-1],[1.5,-5.5],[8,-5.5],[8.6,-1.5]],"#B08A5B","#7A5C38",1);
+    pin(M.bodies.boom.pivot,5);pin(pivotW(M,th,"bucket"),5);
+  } else {
+    poly([[-8,0],[42,0],[42,-2],[-8,-2]],"#E4E0D6","#8C8470",1.5);
+    poly([[-3,0],[36,0],[36,4],[-3,4]],"#C9D3E0",C.navy,2);               // base
+    const t=th.arm*D2R,L=30,h=4+L*Math.sin(t),xr=L*Math.cos(t);
+    const bar=(p,q,col)=>{const a=S2(p),b=S2(q);ctx.strokeStyle=C.navy;ctx.lineWidth=0.9*k+3;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
+      ctx.strokeStyle=col;ctx.lineWidth=0.9*k;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();ctx.lineCap="butt";};
+    bar([xr,4],[0,h],"#DDE3EC");                                            // arm 2 (sliding foot)
+    bar([0,4],[xr,h],"#F6C26B");                                            // arm 1 (driven)
+    pin([xr/2,4+L*Math.sin(t)/2],4);pin([0,4],5);pin([xr,4],4);pin([0,h],4);pin([xr,h],4);
+    poly([[-3,h+0.6],[36,h+0.6],[36,h+2.2],[-3,h+2.2]],"#C9D3E0",C.navy,2);  // platform
+    if(BS.load>0){const w=Math.min(14,5+BS.load*2);poly([[16-w/2,h+2.2],[16+w/2,h+2.2],[16+w/2,h+7.2],[16-w/2,h+7.2]],"#F6C9BC",C.coral,2);
+      const q=S2([16,h+4.7]);label(BS.load.toFixed(1)+" kg",q[0],q[1],"#8A2A10",Math.max(12,Math.min(16,0.9*k)),"center",true,false);}
+    // goal line at 25 cm
+    ctx.setLineDash([6,5]);ctx.strokeStyle=C.teal;ctx.lineWidth=1.5;const g0=S2([-8,25]),g1=S2([42,25]);ctx.beginPath();ctx.moveTo(g0[0],g0[1]);ctx.lineTo(g1[0],g1[1]);ctx.stroke();ctx.setLineDash([]);
+    label("25 cm",g1[0]-4,g0[1]-10,C.tealDk,13,"right",true,true);
+  }
+  if(BS.machine==="bridge"){const q=S2([22,-14]);label("deck: "+M.load.label.toLowerCase().replace("bridge deck mass","")+BS.load.toFixed(2)+" kg",q[0],q[1],C.grey,12,"center",false,false);}
+}
+/* a follower drawn from nozzle point A to thumb-pad point P */
+function drawFollower(p,i,A,P,bad){
+  const s=syr(p.fol),k=BL.k,a=S2(A),b=S2(P),len=Math.hypot(b[0]-a[0],b[1]-a[1])/k;
+  const e=Math.max(0,Math.min(s.L,len-s.L-CL));
+  ctx.save();ctx.translate(a[0],a[1]);ctx.rotate(Math.atan2(b[1]-a[1],b[0]-a[0])+Math.PI);ctx.translate(-0.9*k,0);
+  drawSyringe(s,e,k,{air:BS.fluid==="air",ratio:1+Math.max(0,p.P)/PATM,seed:5+i,ticks:false});
+  ctx.restore();
+  if(bad){ctx.strokeStyle=C.coral;ctx.lineWidth=3;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();ctx.setLineDash([]);}
+  // end handles
+  for(const [q,att] of [[a,p.a],[b,p.b]]){ctx.strokeStyle=PAIRCOL[i];ctx.lineWidth=3;ctx.fillStyle=att?PAIRCOL[i]:"#fff";ctx.beginPath();ctx.arc(q[0],q[1],7,0,7);ctx.fill();ctx.stroke();}
+  const m=[(a[0]+b[0])/2,(a[1]+b[1])/2];const tag=String(i+1);
+  const tx=a[0]+(a[0]<b[0]?-20:20)*(Math.abs(b[1]-a[1])<Math.abs(b[0]-a[0])?1:0), ty=a[1]+(Math.abs(b[1]-a[1])<Math.abs(b[0]-a[0])?0:(a[1]<b[1]?-20:20));
+  ctx.fillStyle=PAIRCOL[i];ctx.beginPath();ctx.arc(tx,ty,9,0,7);ctx.fill();
+  label(tag,tx,ty,"#fff",13,"center",true,false);
+}
+function drawDriverBox(){
+  const M=M_(),k=BL.k,n=M.pairs;
+  // control box at the bottom-left of the canvas, in screen px
+  const kd=Math.min(Math.max(k,12),18), Lmax=Math.max(...BS.pairs.slice(0,n).map(p=>syr(p.drv).L)), bw=(2*Lmax+4.6)*kd+86, bh=n*(3.4*kd+26)+30;
+  const x0=10,y0=10;
+  ctx.fillStyle="#FFFFFF";ctx.strokeStyle=C.line;ctx.lineWidth=1.5;rr(x0,y0,bw,bh,10);ctx.fill();ctx.stroke();
+  label("YOUR HAND: DRIVER SYRINGES",x0+10,y0+14,C.grey,12,"left",true,false);
+  const outs=[];
+  for(let i=0;i<n;i++){const p=BS.pairs[i],d=syr(p.drv),cy=y0+30+i*(3.4*kd+26)+1.7*kd+6;
+    const zx=x0+bw-24-0.9*kd; // zero line x
+    ctx.save();ctx.translate(zx,cy);drawSyringe(d,d.L-p.din,kd,{air:BS.fluid==="air",ratio:1+Math.max(0,p.P)/PATM,seed:20+i,ticks:true});ctx.restore();
+    const padX=zx+(-(d.L-p.din)-0.5-(d.L+1.4)-0.3)*kd;
+    arrow(padX-34,cy,padX-3,cy,C.amber,4);
+    label(p.F.toFixed(1)+" N",padX-18,cy-15,C.amberDk,13,"center");
+    ctx.fillStyle=PAIRCOL[i];ctx.beginPath();ctx.arc(x0+16,cy,9,0,7);ctx.fill();label(String(i+1),x0+16,cy,"#fff",13,"center",true,false);
+    outs.push([zx+0.9*kd,cy]);}
+  return outs;
+}
+function tube(p0,p1,i,P){
+  const air=BS.fluid==="air";ctx.lineCap="round";
+  const cx=(p0[0]+p1[0])/2;
+  for(const [w,col] of [[9,PAIRCOL[i]],[5,air?"#E3E7EE":C.water]]){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(p0[0],p0[1]);
+    ctx.bezierCurveTo(p0[0]+60,p0[1],p1[0],p1[1]+80,p1[0],p1[1]);ctx.stroke();}
+  ctx.lineCap="butt";
+}
+function drawBuild(){
+  layoutBuild();
+  ctx.save();ctx.scale(DPR,DPR);ctx.clearRect(0,0,W,H);
+  const M=M_();
+  drawScene();
+  // attachment dots
+  const used=new Set();BS.pairs.forEach((p,i)=>{if(i<M.pairs){if(p.a)used.add(p.a);if(p.b)used.add(p.b);}});
+  for(const [id,b,pt] of M.anchors){const q=S2(world(M,BS.th,b,pt)),fr=b==="frame";
+    ctx.lineWidth=2.5;ctx.strokeStyle=fr?C.navy:C.tealDk;ctx.fillStyle=used.has(id)?(fr?C.navy:C.tealDk):"#fff";
+    ctx.beginPath();ctx.arc(q[0],q[1],6,0,7);ctx.fill();ctx.stroke();
+    if(!used.has(id))label(id,q[0]+9,q[1]-9,fr?C.navy:C.tealDk,11,"left",true,true);}
+  // drivers, tubes, followers
+  const outs=drawDriverBox();
+  BS.pairs.forEach((p,i)=>{if(i>=M.pairs)return;const A=endPos(p,i,"a"),P=endPos(p,i,"b");
+    if(p.a)tube(outs[i],S2(A),i,p.P);
+    drawFollower(p,i,A,P,!!(p.a&&p.b&&!p.ok));});
+  // tray label
+  const h=trayHome(0),q=S2([h[0][0],h[0][1]+2.4]);
+  if(BS.pairs.some((p,i)=>i<M.pairs&&!p.a&&!p.b&&!p.fa))label("FOLLOWER SYRINGES: drag onto the dots",W-14,q[1]-6,C.grey,12,"right",true,true);
+  ctx.restore();
+}
+
+/* ---------- dragging follower ends ---------- */
+let bdrag=null;
+function hitEnd(x,y){const M=M_();let best=null;
+  BS.pairs.forEach((p,i)=>{if(i>=M.pairs)return;for(const end of ["b","a"]){const q=S2(endPos(p,i,end)),d=Math.hypot(q[0]-x,q[1]-y);
+    if(d<18&&(!best||d<best.d))best={i,end,d};}});
+  if(best)return best;
+  // body of an unattached syringe: drag the whole thing
+  BS.pairs.forEach((p,i)=>{if(i>=M.pairs||p.a||p.b)return;const A=S2(endPos(p,i,"a")),P=S2(endPos(p,i,"b"));
+    const t=Math.max(0,Math.min(1,((x-A[0])*(P[0]-A[0])+(y-A[1])*(P[1]-A[1]))/((P[0]-A[0])**2+(P[1]-A[1])**2||1)));
+    const d=Math.hypot(A[0]+t*(P[0]-A[0])-x,A[1]+t*(P[1]-A[1])-y);if(d<16&&!best)best={i,end:"both",t};});
+  return best;}
+function nearestDot(x,y,skip){const M=M_();let best=null;
+  const used=new Set();BS.pairs.forEach((p,i)=>{if(i<M.pairs){if(p.a)used.add(p.a);if(p.b)used.add(p.b);}});
+  for(const [id,b,pt] of M.anchors){if(used.has(id)&&id!==skip)continue;const q=S2(world(M,BS.th,b,pt)),d=Math.hypot(q[0]-x,q[1]-y);
+    if(d<22&&(!best||d<best.d))best={id,d};}
+  return best&&best.id;}
+function buildDown(x,y){const h=hitEnd(x,y);if(!h)return false;
+  const p=BS.pairs[h.i];
+  if(h.end==="both"){p.fa=endPos(p,h.i,"a");p.fb=endPos(p,h.i,"b");}
+  else{ if(p.a||p.b){resetMachine();} // pulling an end off resets the machine
+    if(h.end==="a"){p.fa=endPos(p,h.i,"a");p.a=null;}else{p.fb=endPos(p,h.i,"b");p.b=null;}
+    if(!p.fa)p.fa=endPos(p,h.i,"a"); if(!p.fb)p.fb=endPos(p,h.i,"b");}
+  const w=W2(x,y);bdrag={i:h.i,end:h.end,off:h.end==="both"?[p.fa[0]-w[0],p.fa[1]-w[1]]:[0,0]};validate();return true;}
+function buildMove(x,y){if(!bdrag)return;const p=BS.pairs[bdrag.i],w=W2(x,y);
+  if(bdrag.end==="both"){const L=syr(p.fol).L+CL;p.fa=[w[0]+bdrag.off[0],w[1]+bdrag.off[1]];p.fb=[p.fa[0]+L,p.fa[1]];}
+  else if(bdrag.end==="a")p.fa=w;else p.fb=w;}
+function buildUp(x,y){if(!bdrag)return;const p=BS.pairs[bdrag.i];
+  if(bdrag.end==="both"){const sa=S2(p.fa),id=nearestDot(sa[0],sa[1]);if(id){p.a=id;}
+    else{const sb=S2(p.fb),id2=nearestDot(sb[0],sb[1]);if(id2)p.b=id2;}}
+  else{const id=nearestDot(x,y);if(id)p[bdrag.end]=id;}
+  bdrag=null;resetMachine();}
+
+/* ---------- per-frame update ---------- */
+function buildUpdate(dt){
+  const M=M_();
+  BS.pairs.forEach((p,i)=>{if(i>=M.pairs||!p.ok){p.din=0;p.target=0;p.F=0;p.P=0;return;}
+    const d=syr(p.drv);p.target=Math.max(0,Math.min(d.L,p.target));
+    const diff=p.target-p.din;if(Math.abs(diff)<1e-4)return;
+    let n=Math.ceil(Math.min(Math.abs(diff),6*dt)/0.05);const stp=Math.sign(diff)*Math.min(Math.abs(diff),6*dt)/n;
+    for(let j=0;j<n;j++){if(!stepPair(p,Math.max(0,p.din+stp))){p.target=p.din;break;}else p.block="";}
+  });
+  // story events
+  if(BS.machine==="bridge"&&BS.th.deck>=60&&BS.shipX<22)BS.shipX=Math.min(22,BS.shipX+12*dt);
+  if(BS.machine==="excavator"){const th=BS.th,wb=th.boom+th.bucket;
+    const lip=world(M,th,"bucket",[9.5,-1]),bot=world(M,th,"bucket",[4,-6.5]);
+    BS.ex={wb,lip,bot};
+    if(BS.dirtIn&&BS.curled&&wb<-15){BS.dirtIn=false;BS.dumped=lip[0]>48&&lip[0]<63&&lip[1]>18.5;}  // tipped: the dirt falls out
+    if(wb>-5)BS.curled=true;
+  }
+}
+function buildStatus(){
+  const M=M_(),th=BS.th;
+  let st="";
+  if(BS.machine==="bridge")st="Deck angle: "+th.deck.toFixed(0)+"°";
+  else if(BS.machine==="scissor")st="Platform height: "+(4+30*Math.sin(th.arm*D2R)+0.6).toFixed(1)+" cm";
+  else{const b=BS.ex||{};st="Boom angle: "+th.boom.toFixed(0)+"° · bucket bottom: "+(b.bot?Math.max(0,b.bot[1]).toFixed(1):"–")+" cm high";}
+  return st;
+}
+function buildBanner(){
+  const M=M_(),act=BS.pairs.slice(0,M.pairs);
+  const bl=act.find(p=>p.block);if(bl)return [/100 N/.test(bl.block)?"bad":"info",bl.block];
+  const bad=act.find(p=>p.why);if(bad)return ["bad",bad.why];
+  if(act.every(p=>!p.a&&!p.b))return ["info",M.goalText+" Start by dragging a follower syringe onto the dots."];
+  const mx=Math.max(...act.map(p=>p.maxF||0)),lim=M.limit;
+  const done=(txt)=>mx<=lim+1e-9?["ok",txt+" Goal reached! Biggest push: "+mx.toFixed(1)+" N."]:["info",txt+" But your biggest push was "+mx.toFixed(1)+" N. The goal is "+lim+" N or less."];
+  if(BS.machine==="bridge"&&BS.th.deck>=60)return done("The bridge is open and the ship can pass.");
+  if(BS.machine==="scissor"&&4+30*Math.sin(BS.th.arm*D2R)+0.6>=25)return done("The platform is at 25 cm.");
+  if(BS.machine==="excavator"){if(BS.dumped)return done("The dirt is in the truck.");
+    if(!BS.dirtIn)return ["bad","The dirt spilled on the ground. The bucket must be over the truck and above its side when you dump. Press Reset machine to try again."];
+    if(BS.curled&&BS.ex&&BS.ex.lip[0]>48&&BS.ex.bot[1]>18)return ["ok","The bucket is over the truck. Pull driver 2 back to dump."];}
+  if(act.every(p=>p.ok)&&act.every(p=>p.din===0))return ["info",M.goalText];
+  return ["",""];
+}
+
+/* ---------- build panel ---------- */
+const sizeOpts=v=>SIZES.map(x=>`<option value="${x}"${x===v?" selected":""}>${x} mL</option>`).join("");
+function buildPanel(){
+  const M=M_();
+  $("#pairRows").innerHTML=BS.pairs.slice(0,M.pairs).map((p,i)=>`<div class="prow"><span class="tag" style="background:${PAIRCOL[i]}">${i+1}</span>
+    <label>Driver <select data-i="${i}" data-k="drv">${sizeOpts(p.drv)}</select></label><label>Follower <select data-i="${i}" data-k="fol">${sizeOpts(p.fol)}</select></label></div>`).join("");
+  $("#pushRows").innerHTML=BS.pairs.slice(0,M.pairs).map((p,i)=>`<div class="pushrow"><span class="tag" style="background:${PAIRCOL[i]};width:22px;height:22px;border-radius:50%;color:#fff;font-weight:700;display:grid;place-items:center;font-size:13px">${i+1}</span>
+    <input type="range" min="0" max="${syr(p.drv).L.toFixed(2)}" step="0.01" value="${p.target}" data-i="${i}"><output id="po${i}">0.00 cm</output></div>`).join("");
+  const L=M.load,r=$("#bLoad");$("#bLoadL").textContent=L.label;r.min=L.min;r.max=L.max;r.step=L.step;r.value=BS.load;
+  bsync();
+}
+function bsync(){
+  document.querySelectorAll("#machSeg button").forEach(b=>b.classList.toggle("on",b.dataset.v===BS.machine));
+  document.querySelectorAll("#bFluidSeg button").forEach(b=>b.classList.toggle("on",b.dataset.v===BS.fluid));
+  document.querySelectorAll("#modeSeg button").forEach(b=>b.classList.toggle("on",b.dataset.m===S.mode));
+  $("#buildPanel").hidden=S.mode!=="build";$("#benchPanel").hidden=S.mode==="build";
+  $("#bLoado").textContent=(+BS.load).toFixed(2)+" kg";
+  if(S.mode==="build")mp.style.display="none";else sync();
+}
+$("#modeSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.mode=b.dataset.m;delete banner.dataset.b;Object.assign(banner.style,{left:"",right:"",transform:"",top:"",maxWidth:""});S.measure=false;banner.style.display="none";shown="";bsync();};
+$("#machSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;BS.machine=b.dataset.v;BS.load=M_().load.val;clearSyringes();buildPanel();};
+$("#pairRows").onchange=e=>{const t=e.target;if(t.tagName!=="SELECT")return;const p=BS.pairs[+t.dataset.i];p[t.dataset.k]=+t.value;resetMachine();buildPanel();};
+$("#pushRows").oninput=e=>{const t=e.target;if(t.tagName!=="INPUT")return;const p=BS.pairs[+t.dataset.i];p.target=+t.value;p.block="";};
+$("#bFluidSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;BS.fluid=b.dataset.v;resetMachine();bsync();};
+$("#bFric").onchange=e=>{BS.fric=e.target.checked;};
+$("#bLoad").oninput=e=>{BS.load=+e.target.value;resetMachine();bsync();};
+$("#bReset").onclick=()=>{resetMachine();};
+$("#bClear").onclick=()=>{clearSyringes();};
+function buildFrame(dt){
+  if(!banner.dataset.b){banner.dataset.b=1;Object.assign(banner.style,{left:"auto",right:"12px",transform:"none",top:"10px",maxWidth:"calc(100% - 360px)"});}
+  buildUpdate(dt);drawBuild();
+  const M=M_();
+  $("#bTab").innerHTML=BS.pairs.slice(0,M.pairs).map((p,i)=>`<tr><td><span style="color:${PAIRCOL[i]}">●</span> ${i+1}</td><td>${p.F.toFixed(1)}</td><td>${(p.P*10).toFixed(1)}</td><td>${p.din.toFixed(2)}</td><td>${Math.max(0,p.e-p.e0).toFixed(2)}</td></tr>`).join("");
+  $("#bStatus").textContent=buildStatus();
+  BS.pairs.slice(0,M.pairs).forEach((p,i)=>{const o=$("#po"+i);if(o)o.textContent=p.din.toFixed(2)+" cm";
+    const r=document.querySelector('#pushRows input[data-i="'+i+'"]');if(r&&document.activeElement!==r&&Math.abs(+r.value-p.target)>0.004)r.value=p.target;
+    if(r&&document.activeElement===r&&Math.abs(+r.value-p.target)>0.004&&p.block)r.value=p.target;});
+  const [cls,msg]=buildBanner(),key=cls+msg;
+  if(key!==shown){shown=key;banner.textContent=msg;banner.className="banner "+cls;banner.style.display=msg?"block":"none";}
+}
+restTh();buildPanel();
+sync();bsync();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
