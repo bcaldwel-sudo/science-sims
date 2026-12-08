@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reef Community Lab</title>
-<meta name="claude:search" content="An interactive coral reef simulation. Students change fishing, coral diseases and invasive species (lionfish, crown-of-thorns starfish), then advance the years to see coral cover, algae and fish species change on a line graph. Click any drawn reef organism to see what it eats and its role. A reef ecosystem and biodiversity model.">
+<meta name="claude:search" content="An interactive coral reef simulation. Students change fishing, coral diseases, a sea urchin die-off and invasive lionfish, then advance the years to see coral cover, algae and fish species change on a line graph. Click any drawn reef organism to see what it eats and its role. A reef ecosystem and biodiversity model.">
 <style>
 /* Reef Community Lab: reef scene left (controls below it), results right. Light mode only. */
 :root{
@@ -117,13 +117,13 @@ tr.big td{font-size:13px;border-top:1px solid var(--line);padding-top:3px}
           <button data-v="none" class="on">None</button><button data-v="light">Light</button><button data-v="moderate">Moderate</button><button data-v="heavy">Heavy</button>
         </span>
       </div>
-      <div class="grp"><b>Coral disease</b>
-        <label class="ck"><input type="checkbox" id="ckBB">Black band</label>
-        <label class="ck"><input type="checkbox" id="ckWB">White band</label>
+      <div class="grp"><b>Disease</b>
+        <label class="ck"><input type="checkbox" id="ckBB">Black band (coral)</label>
+        <label class="ck"><input type="checkbox" id="ckWB">White band (coral)</label>
+        <label class="ck"><input type="checkbox" id="ckUrch">Sea urchin die-off</label>
       </div>
       <div class="grp"><b>Invasive species</b>
         <label class="ck"><input type="checkbox" id="ckLion">Red lionfish</label>
-        <label class="ck"><input type="checkbox" id="ckCots">Crown-of-thorns starfish</label>
       </div>
       <button id="btnClear" title="Turn off all fishing, diseases and invasive species">Clear all changes</button>
     </div>
@@ -154,21 +154,20 @@ tr.big td{font-size:13px;border-top:1px solid var(--line);padding-top:3px}
 "use strict";
 /* ================= MODEL (fully deterministic: same settings always give the same numbers) =================
    C coral cover %, A algae cover %, H grazing fish (% of healthy level), F small reef fish (%),
-   G large predatory fish (%), L lionfish (% of their maximum), T crown-of-thorns starfish (% of max).
+   G large predatory fish (%), L lionfish (% of their maximum), U long-spined sea urchins (% of healthy level).
    Healthy reef with no changes stays exactly at the year 0 values. Settings changed part-way apply from the next year. */
 const FISHING={none:0,light:0.12,moderate:0.25,heavy:0.45};
 const SPECIES0=380, MAXYEAR=20, SPACE=85;
-const opts={fishing:"none",bb:false,wb:false,lion:false,cots:false};
-function initState(){return {yr:0,C:45,A:10,H:100,G:100,F:100,L:0,T:0};}
+const opts={fishing:"none",bb:false,wb:false,lion:false,urch:false};
+function initState(){return {yr:0,C:45,A:10,H:100,G:100,F:100,L:0,U:100};}
 function step(s,o){
   const n={yr:s.yr+1}, f=FISHING[o.fishing];
   const free=1-(s.A+s.C)/SPACE;
   const coralGrow=0.10*s.C*free;
   const coralDie=0.0353*s.C+0.004*Math.max(0,s.A-10)*s.C;          // natural loss + crowding by algae
   const disease=((o.bb?0.025:0)+(o.wb?0.045:0))*s.C;
-  const eaten=0.22*(s.T/100)*s.C;                                    // crown-of-thorns eat coral polyps
-  n.C=Math.max(0.5,s.C+coralGrow-coralDie-disease-eaten);
-  const graze=0.2118*(0.7*s.H/100+0.3)*s.A;                          // parrotfish/tangs + urchins eat algae
+  n.C=Math.max(0.5,s.C+coralGrow-coralDie-disease);
+  const graze=0.2118*(0.6*s.H/100+0.4*s.U/100)*s.A;                 // parrotfish/tangs + urchins eat algae
   n.A=Math.max(1,s.A+0.6*s.A*free-graze+Math.max(0,0.5*(s.C-n.C))); // algae grows over dead coral
   if(n.A+n.C>SPACE) n.A=SPACE-n.C;
   const food=Math.min(1,0.8+0.2*s.A/10);
@@ -177,7 +176,7 @@ function step(s,o){
   n.F=Math.max(1,s.F+0.5*s.F*(1-s.F/homes)-0.35*(s.L/100)*s.F+0.08*(1-s.G/100)*s.F);
   n.G=Math.max(1,s.G+0.4*s.G*(1-s.G/Math.max(5,s.F))-f*s.G);
   if(o.lion){const L=s.L||8; n.L=L+0.7*L*(1-L/100)-0.08*(s.G/100)*L;} else n.L=0;
-  if(o.cots){const T=s.T||8; n.T=Math.max(0,T+0.6*T*(1-T/100)*Math.min(1,s.C/30)-0.05*T);} else n.T=0;
+  n.U=o.urch?5:100;                                                  // disease kills 95% of urchins; they stay rare
   return n;
 }
 function species(s){return Math.round(SPECIES0*(0.45*Math.min(s.C/45,1.3)+0.2*s.H/100+0.25*s.F/100+0.1*s.G/100));}
@@ -253,9 +252,6 @@ lion:`<g stroke="#9a1f1f" stroke-width="1.6" stroke-linecap="round">${(()=>{let 
   <g fill="#c0392b">${[-22,-14,-6,2,10,18].map(x=>`<path d="M${x} -10 L${x+4} -10 L${x+5} 10 L${x+1} 10Z"/>`).join("")}</g>
   <path d="M-30 0 L-38 -6 M-30 0 L-38 4" stroke="#c0392b" stroke-width="1.5"/>
   <circle cx="-22" cy="-3" r="2.6" fill="#fff"/><circle cx="-22" cy="-3" r="1.3" fill="#111"/>`,
-cots:`<g fill="#8e3b8c" stroke="#5c1f5a" stroke-width="1.2">${(()=>{let s="";for(let i=0;i<13;i++){const a=i/13*Math.PI*2,x=Math.cos(a)*24,y=Math.sin(a)*24*0.6;s+=`<path d="M0 0 L${(Math.cos(a-0.16)*9).toFixed(1)} ${(Math.sin(a-0.16)*5.4).toFixed(1)} L${x.toFixed(1)} ${y.toFixed(1)} L${(Math.cos(a+0.16)*9).toFixed(1)} ${(Math.sin(a+0.16)*5.4).toFixed(1)}Z"/>`;}return s;})()}</g>
-  <ellipse cx="0" cy="0" rx="11" ry="7" fill="#a84aa6" stroke="#5c1f5a"/>
-  <g fill="#f2b25c">${(()=>{let s="";for(let i=0;i<26;i++){const a=i/26*Math.PI*2,r=i%2?8:16;s+=`<circle cx="${(Math.cos(a)*r).toFixed(1)}" cy="${(Math.sin(a)*r*0.6).toFixed(1)}" r="1.3"/>`;}return s;})()}</g>`,
 fuzz:`<g fill="#5aa64a" opacity=".85">${(()=>{let s="";for(let i=0;i<14;i++){const x=-36+i*5.5,h=6+(i*7%5)*2;s+=`<path d="M${x} 0 C${x-3} ${-h/2} ${x+1} ${-h} ${x+2} ${-h-2} C${x+4} ${-h} ${x+5} ${-h/2} ${x+4} 0Z"/>`;}return s;})()}</g>`
 };
 
@@ -266,7 +262,7 @@ brain:{name:"Brain coral",group:"Coral (an animal)",eats:"Symbiotic algae. Tiny 
 fan:{name:"Sea fan",group:"Soft coral (an animal)",eats:"Plankton (tiny living things floating in the water).",role:"Its net shape catches food from the moving water."},
 sponge:{name:"Tube sponge",group:"Sponge (an animal)",eats:"Plankton. It pumps water through its body and filters out food.",role:"Cleans the water. Turtles and angelfish eat it."},
 algae:{name:"Algae (seaweed)",group:"Producer",eats:"Photosynthesis. It makes its own food from sunlight.",role:"Grazers keep it short. Without grazers, algae covers and kills coral."},
-urchin:{name:"Long-spined sea urchin",group:"Herbivore (plant eater)",eats:"Algae. It scrapes algae off rocks.",role:"Keeps algae short. Its long spines protect it."},
+urchin:{name:"Long-spined sea urchin",group:"Herbivore (plant eater)",eats:"Algae. It scrapes algae off rocks.",role:"Keeps algae short. Disease killed most of them in 1983 and again in 2022, and algae took over many reefs."},
 parrot:{name:"Stoplight parrotfish",group:"Herbivore (plant eater)",eats:"Algae. It scrapes algae off rock with its beak.",role:"Keeps algae from taking over. People often catch it."},
 tang:{name:"Blue tang",group:"Herbivore (plant eater)",eats:"Algae.",role:"Helps keep algae short."},
 angel:{name:"Queen angelfish",group:"Consumer",eats:"Sponges, plus some algae.",role:"A bright reef fish that lives near coral and sponges."},
@@ -274,10 +270,9 @@ chromis:{name:"Blue chromis",group:"Consumer (small fish)",eats:"Plankton.",role
 snapper:{name:"Yellowtail snapper",group:"Carnivore (meat eater)",eats:"Small fish, shrimp and crabs.",role:"A fast hunter. People like to catch and eat it."},
 grouper:{name:"Nassau grouper",group:"Carnivore (top predator)",eats:"Fish and crabs.",role:"A big top predator. Fishing has made it rare."},
 turtle:{name:"Hawksbill turtle",group:"Consumer (reptile)",eats:"Mostly sponges.",role:"An endangered sea turtle. Eating sponges leaves room for coral."},
-lion:{name:"Red lionfish",group:"Carnivore (meat eater)",inv:true,eats:"Small fish and shrimp. It eats a lot of them.",role:"Invasive: it comes from another ocean, so nothing here eats it. Its spines are venomous."},
-cots:{name:"Crown-of-thorns starfish",group:"Consumer (coral eater)",inv:true,eats:"Living coral.",role:"Invasive: it comes from another ocean. Many of them can kill most of the coral."}
+lion:{name:"Red lionfish",group:"Carnivore (meat eater)",inv:true,eats:"Small fish and shrimp. It eats a lot of them.",role:"Invasive: it comes from another ocean, so nothing here eats it. Its spines are venomous."}
 };
-const GUIDE_ORDER=["staghorn","star","brain","fan","sponge","algae","urchin","parrot","tang","angel","chromis","snapper","grouper","turtle","lion","cots"];
+const GUIDE_ORDER=["staghorn","star","brain","fan","sponge","algae","urchin","parrot","tang","angel","chromis","snapper","grouper","turtle","lion"];
 
 /* ================= SCENE ================= */
 const NS="http://www.w3.org/2000/svg";
@@ -297,8 +292,8 @@ scene.innerHTML=`<defs>
 <path d="M0 395 C120 378 240 388 360 380 C500 372 640 386 800 378 L800 470 L0 470Z" fill="url(#sand)"/>
 <path d="M-10 420 C10 340 90 320 150 340 C200 300 280 300 320 345 C350 330 380 335 405 350 C420 345 430 360 440 375 L440 470 L-10 470Z" fill="url(#rock)"/>
 <path d="M420 370 C450 320 520 300 580 330 C630 300 720 300 770 340 C790 350 810 360 810 380 L810 470 L420 470Z" fill="url(#rock)"/>
-<g id="gFixed"></g><g id="gAlgae"></g><g id="gCots"></g><g id="gFish"></g>`;
-const gFixed=scene.querySelector("#gFixed"), gAlgae=scene.querySelector("#gAlgae"), gCots=scene.querySelector("#gCots"), gFish=scene.querySelector("#gFish");
+<g id="gFixed"></g><g id="gAlgae"></g><g id="gFish"></g>`;
+const gFixed=scene.querySelector("#gFixed"), gAlgae=scene.querySelector("#gAlgae"), gFish=scene.querySelector("#gFish");
 
 function useArt(kind,x,y,s,parent,flip){
   const u=el("use",{href:"#a-"+kind},parent);
@@ -320,10 +315,9 @@ const coralEls=CORALS.map(c=>{const g=el("g",{},gFixed);const u=useArt(c.k,c.x,c
   const fuzz=el("use",{href:"#a-fuzz",transform:`translate(${c.x} ${c.y-2}) scale(${c.s*0.9} ${c.s})`},g);fuzz.style.display="none";fuzz.style.pointerEvents="none";
   const band=el("ellipse",{cx:c.x,cy:c.y-(c.k==="staghorn"?6:c.k==="star"?20:16)*c.s,rx:(c.k==="staghorn"?20:38)*c.s,ry:4*c.s,fill:"none","stroke-width":4*c.s},g);band.style.display="none";band.style.pointerEvents="none";
   return {c,u,fuzz,band};});
-OTHERS.filter(o=>o.k!=="fan").forEach(o=>useArt(o.k,o.x,o.y,o.s,gFixed));
+OTHERS.filter(o=>o.k==="sponge").forEach(o=>useArt(o.k,o.x,o.y,o.s,gFixed));
+const urchinEls=OTHERS.filter(o=>o.k==="urchin").map(o=>useArt(o.k,o.x,o.y,o.s,gFixed));
 const algaeEls=ALGAE_SPOTS.map(([x,y],i)=>{const u=useArt("algae",x,y,0.55+(i%3)*0.12,gAlgae,i%2);u.style.display="none";return u;});
-const COTS_SPOTS=[[170,318],[565,305],[75,378],[650,318],[335,350],[745,330],[470,340],[245,330]];
-const cotsEls=COTS_SPOTS.map(([x,y])=>{const u=useArt("cots",x,y,0.6,gCots);u.style.display="none";return u;});
 
 /* Swimming animals: fixed pools; how many are shown depends on the model. Motion is decoration only. */
 const POOLS={grouper:{n:2,s:1.0,band:[150,260],v:14},snapper:{n:4,s:0.7,band:[90,240],v:34},parrot:{n:4,s:0.7,band:[210,320],v:22},tang:{n:3,s:0.6,band:[180,300],v:26},
@@ -356,8 +350,8 @@ function drawScene(){
     band.style.display=b?"":"none"; if(b)band.setAttribute("stroke",b);});
   const nAlg=Math.max(0,Math.min(ALGAE_SPOTS.length,Math.round((s.A-6)/3.5)));
   algaeEls.forEach((u,i)=>u.style.display=i<nAlg?"":"none");
-  const nCots=Math.round(s.T/100*COTS_SPOTS.length);
-  cotsEls.forEach((u,i)=>u.style.display=i<nCots?"":"none");
+  const nUrch=Math.round(s.U/100*urchinEls.length);
+  urchinEls.forEach((u,i)=>u.style.display=i<nUrch?"":"none");
   const want={grouper:Math.round(2*s.G/100),snapper:Math.round(Math.min(4,3*s.G/100+0.4*s.F/100)),parrot:Math.round(Math.min(4,3*s.H/100)),tang:Math.round(Math.min(3,2*s.H/100)),
     angel:Math.round(Math.min(2,2*s.F/100)),chromis:Math.round(Math.min(14,10*s.F/100)),turtle:1,lion:Math.round(6*s.L/100)};
   if(opts.lion&&s.yr===0)want.lion=0;
@@ -369,16 +363,16 @@ const condEl=document.getElementById("cond"), sumEl=document.getElementById("sum
 const pct=v=>Math.round(v)+"%";
 function drawConditions(){
   const s=cur(), sp=species(s);
-  const dis=[opts.bb?"black band":"",opts.wb?"white band":""].filter(Boolean).join(" + ")||"none";
+  const dis=[opts.bb?"black band":"",opts.wb?"white band":"",opts.urch?"urchin die-off":""].filter(Boolean).join(" + ")||"none";
   const rows=[
     ["<span class='sw' style='background:var(--coral)'></span>Coral cover",pct(s.C)],
     ["<span class='sw' style='background:var(--algae)'></span>Algae cover",pct(s.A)],
-    ["Coral disease",dis],
+    ["Disease",dis],
     ["Algae-eating fish",pct(s.H)+" of normal"],
     ["Big hunting fish",pct(s.G)+" of normal"],
     ["Small reef fish",pct(s.F)+" of normal"],
     ["Red lionfish",Math.round(s.L*1.5)+" per hectare"],
-    ["Crown-of-thorns starfish",Math.round(s.T*0.4)+" per hectare"],
+    ["Sea urchins",pct(s.U)+" of normal"],
   ];
   condEl.innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")+
     `<tr class="big"><td><span class='sw' style='background:var(--fish)'></span><b>Total fish species</b></td><td>${sp}</td></tr>`+
@@ -387,12 +381,12 @@ function drawConditions(){
 }
 function summary(s,sp){
   const out=[]; const r=sp/SPECIES0;
-  if(s.yr===0&&!opts.lion&&!opts.cots&&!opts.bb&&!opts.wb&&opts.fishing==="none")
+  if(s.yr===0&&!opts.lion&&!opts.urch&&!opts.bb&&!opts.wb&&opts.fishing==="none")
     return "The reef is healthy. There is lots of coral and little algae. There are many kinds of fish. No invasive species.";
   if(s.C>=40)out.push("There is lots of coral."); else if(s.C>=25)out.push("Coral is dying."); else if(s.C>=10)out.push("Most of the coral is dead."); else out.push("Almost all the coral is dead.");
   if(s.A>=30)out.push("Algae covers much of the reef."); else if(s.A>=15)out.push("Algae is growing on dead coral.");
   if(opts.bb||opts.wb)out.push("Disease is killing coral.");
-  if(s.T>=5)out.push("Starfish are eating the coral."); else if(opts.cots)out.push("A few crown-of-thorns starfish have arrived.");
+  if(s.U<50)out.push("Most sea urchins have died, so less algae gets eaten.");
   if(s.L>=5)out.push("Lionfish are eating small fish."); else if(opts.lion)out.push("A few red lionfish have arrived.");
   if(s.G<50)out.push("Few big hunting fish are left.");
   if(s.H<60)out.push("Few fish are left to eat the algae.");
@@ -428,14 +422,14 @@ btnStep.onclick=()=>{if(cur().yr<MAXYEAR){hist.push(step(cur(),opts));refresh();
 btnJump.onclick=()=>{while(cur().yr<MAXYEAR)hist.push(step(cur(),opts));refresh();};
 document.getElementById("btnRestart").onclick=()=>{hist=[initState()];refresh();};
 document.querySelectorAll("#fishSeg button").forEach(b=>b.onclick=()=>{opts.fishing=b.dataset.v;document.querySelectorAll("#fishSeg button").forEach(x=>x.classList.toggle("on",x===b));refresh();});
-[["ckBB","bb"],["ckWB","wb"],["ckLion","lion"],["ckCots","cots"]].forEach(([id,k])=>{const c=document.getElementById(id);c.onchange=()=>{opts[k]=c.checked;refresh();};});
-document.getElementById("btnClear").onclick=()=>{opts.fishing="none";opts.bb=opts.wb=opts.lion=opts.cots=false;
-  document.querySelectorAll("#fishSeg button").forEach(x=>x.classList.toggle("on",x.dataset.v==="none"));["ckBB","ckWB","ckLion","ckCots"].forEach(id=>document.getElementById(id).checked=false);refresh();};
+[["ckBB","bb"],["ckWB","wb"],["ckLion","lion"],["ckUrch","urch"]].forEach(([id,k])=>{const c=document.getElementById(id);c.onchange=()=>{opts[k]=c.checked;refresh();};});
+document.getElementById("btnClear").onclick=()=>{opts.fishing="none";opts.bb=opts.wb=opts.lion=opts.urch=false;
+  document.querySelectorAll("#fishSeg button").forEach(x=>x.classList.toggle("on",x.dataset.v==="none"));["ckBB","ckWB","ckLion","ckUrch"].forEach(id=>document.getElementById(id).checked=false);refresh();};
 
 /* ================= ID CARDS + GUIDE ================= */
 const card=document.getElementById("idcard"), guide=document.getElementById("guide");
 function mini(k){const big=["grouper","turtle","snapper","parrot"].includes(k);const fish=["parrot","angel","snapper","grouper","tang","chromis","turtle","lion"].includes(k);
-  const s=k==="chromis"?1.6:big?0.62:fish?0.85:k==="cots"?1.1:0.62;const y=fish||k==="cots"?0:30;
+  const s=k==="chromis"?1.6:big?0.62:fish?0.85:0.62;const y=fish?0:30;
   return `<svg viewBox="-55 -45 110 90" aria-hidden="true"><use href="#a-${k}" transform="translate(0 ${y}) scale(${s})"/></svg>`;}
 function showCard(k){
   if(k==="dead"){card.innerHTML=`<button class="x" aria-label="Close">×</button><div><h3>Dead coral</h3><p>The coral animals died. Only the white skeleton is left. Algae grows on it.</p></div>`;}
