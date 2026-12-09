@@ -325,14 +325,14 @@ const POOLS={grouper:{n:2,s:1.0,band:[150,260],v:14},snapper:{n:4,s:0.7,band:[90
 const swimmers=[];
 let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 for(const k in POOLS){const p=POOLS[k];for(let i=0;i<p.n;i++){
-  const g=el("g",{},gFish);const dir=rnd()<0.5?1:-1;const u=useArt(k,0,0,p.s,g,dir<0);
+  const g=el("g",{},gFish);const dir=rnd()<0.5?1:-1;const u=useArt(k,0,0,p.s,g,k==="chromis"?false:k==="turtle"?dir<0:dir>0);
   const sw={k,i,g,u,dir,x:rnd()*900-50,y:p.band[0]+rnd()*(p.band[1]-p.band[0]),v:p.v*(0.8+rnd()*0.4),ph:rnd()*6.28,on:false};
   if(k==="chromis"){sw.x=330+(i%5)*22+rnd()*10;sw.y=250+Math.floor(i/5)*18+rnd()*8;sw.school=true;}
   g.style.display="none";swimmers.push(sw);}}
 let last=performance.now();
 function animate(t){const dt=Math.min(0.05,(t-last)/1000);last=t;
   for(const s of swimmers){if(!s.on)continue;
-    if(s.school){s.ph+=dt*1.2;const bx=Math.sin(t/6000+s.i)*60;s.g.setAttribute("transform",`translate(${(s.x+bx).toFixed(1)} ${(s.y+Math.sin(s.ph)*5).toFixed(1)})`);continue;}
+    if(s.school){s.ph+=dt*1.2;const bx=Math.sin(t/6000+s.i)*60;const face=Math.cos(t/6000+s.i)>0?-1:1;s.g.setAttribute("transform",`translate(${(s.x+bx).toFixed(1)} ${(s.y+Math.sin(s.ph)*5).toFixed(1)}) scale(${face} 1)`);continue;}
     s.x+=s.dir*s.v*dt; s.ph+=dt*1.5;
     if(s.x>860){s.x=-60;} if(s.x<-60){s.x=860;}
     s.g.setAttribute("transform",`translate(${s.x.toFixed(1)} ${(s.y+Math.sin(s.ph)*4).toFixed(1)})`);}
