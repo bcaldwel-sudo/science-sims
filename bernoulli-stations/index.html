@@ -92,24 +92,19 @@ ol.qs li{margin-bottom:2px}
   <div class="panel">
     <section class="card"><h2 id="stTitle">Station</h2><p class="intro" id="stIntro"></p></section>
     <section class="card pred">
-      <h2>1 · Predict first</h2>
+      <h2>Predict</h2>
       <p class="q" id="pq"></p>
       <p class="mine" id="mine"></p>
       <div class="opts" id="opts"></div>
       <div class="lockrow"><button class="go" id="lock">Lock in my prediction</button><span class="msg" id="lockMsg"></span></div>
     </section>
     <section class="card ctl" id="ctlCard">
-      <div class="hrow"><h2>2 · Test it and measure</h2><label class="toggle" id="slowBox"><input type="checkbox" id="slow"><span>Slow motion</span></label></div>
+      <div class="hrow"><h2>Test and measure</h2><label class="toggle" id="slowBox"><input type="checkbox" id="slow"><span>Slow motion</span></label></div>
       <p class="wait" id="wait">Lock in your prediction above to unlock the controls.</p>
       <div id="live">
       <div id="ctls"></div>
       <div id="reads"></div>
-      <div class="tool" id="tool"></div>
       </div>
-    </section>
-    <section class="card">
-      <h2>3 · Record on your sheet</h2>
-      <ol class="qs" id="qs"></ol>
     </section>
   </div>
 </div>
@@ -195,11 +190,10 @@ const ST=[];
 /* ---------- 1. Paper lift ---------- */
 ST.push({
   name:"Paper lift",icon:"t1",
-  intro:"Hold a strip of paper just under your bottom lip so it hangs down. Blow hard, straight out, over the top of the strip.",
-  pq:"What will the paper strip do when you blow over the top of it?",
-  opts:["It will be blown down, away from the air.","It will rise up, into the stream of air.","It will not move."],
-  qs:["What did the strip do when you blew harder?","Use the air-speed probe: air speed just above the strip, and just below it.","Explain with Bernoulli: fastest air, lowest pressure, pushed which way?"],
-  ctls:[blowCtl()],tool:"Drag the probe to measure the air speed anywhere in the picture.",
+  intro:"Blow over the top of a hanging paper strip.",
+  pq:"What will the strip do?",
+  opts:["blown down", "rises up", "doesn't move"],
+  ctls:[blowCtl()],
   s:{blow:0,lift:0},probe:{x:560,y:250},
   init(){this.p=[];this.read=speedRead(this);},
   hinge:{x:242,y:322},
@@ -256,11 +250,10 @@ function face(){ // shaded profile facing right; lips at about (248,305)
 /* ---------- 2. Rolling cans ---------- */
 ST.push({
   name:"Rolling cans",icon:"t2",
-  intro:"Two empty cans stand on drinking straws (rollers), about 2 cm apart. Blow through your straw into the gap between them.",
-  pq:"What will the cans do when you blow into the gap?",
-  opts:["They will be pushed apart.","They will roll toward each other.","They will not move."],
-  qs:["What did the cans do? Record the gap before and after.","Use the probe: air speed in the gap, and beside the cans (outside).","Explain with Bernoulli: fastest air, lowest pressure, pushed which way?"],
-  ctls:[blowCtl(),{type:"btn",label:"↺ Reset the cans",fn(st){st.s.gap=33;st.s.v=0;st.p=[];}}],tool:"Drag the probe to measure the air speed.",
+  intro:"Blow into the gap between two cans.",
+  pq:"What will the cans do?",
+  opts:["pushed apart", "roll together", "don't move"],
+  ctls:[blowCtl(),{type:"btn",label:"↺ Reset the cans",fn(st){st.s.gap=33;st.s.v=0;st.p=[];}}],
   reads(st){return [["Gap between the cans",(st.s.gap/16.5).toFixed(1)+" cm"]];},
   s:{blow:0,gap:33,v:0},probe:{x:300,y:330},
   init(){this.p=[];this.read=speedRead(this);},
@@ -313,12 +306,10 @@ function can(x,y,w,h){ // aluminium drink can, front view
 /* ---------- 3. Floating ball ---------- */
 ST.push({
   name:"Floating ball",icon:"t3",
-  intro:"A hair dryer (cool setting) points straight up. Float a ping-pong ball in the air stream, then slowly tilt the dryer.",
-  pq:"When you tilt the dryer a little, what will the ball do?",
-  opts:["It falls out of the air stream right away.","It stays in the tilted air stream.","It is blown higher and flies away."],
-  qs:["Find the largest tilt before the ball falls out: at 100 % and at 50 %.","Use the probe: air speed in the stream, and in the room beside it.","Explain why the ball stays in the stream."],
+  intro:"Float a ball in a hair dryer's stream, then tilt the dryer.",
+  pq:"When you tilt the dryer, what will the ball do?",
+  opts:["falls out right away", "stays in the tilted stream", "flies away"],
   ctls:[blowCtl("Dryer speed"),{type:"slider",key:"tilt",label:"Tilt",min:0,max:60,step:1,fmt:v=>v+"°"},{type:"btn",label:"↺ Put the ball back",fn(st){st.s.mode="float";st.place(true);}}],
-  tool:"Drag the probe to measure the air speed.",
   s:{blow:0,tilt:0,mode:"float",bx:500,by:400,vx:0,vy:0},probe:{x:760,y:220},N:{x:500,y:345},
   init(){this.p=[];this.read=speedRead(this);this.place(true);},
   crit(){return 10+30*this.s.blow/100;},
@@ -371,14 +362,12 @@ function dryer(x,y,th){ // realistic hair dryer, nozzle at (x,y) pointing up
 /* ---------- 4. Funnel and ball ---------- */
 ST.push({
   name:"Funnel and ball",icon:"t4",
-  intro:"A ping-pong ball sits in a funnel clamped to a stand. Blow hard through the tube on the narrow end. Then try it with the funnel turned upside down.",
-  pq:"When you blow hard through the funnel, what will the ball do?",
-  opts:["It will be blown out of the funnel.","It will stay in the funnel, even upside down.","It will float above the funnel."],
-  qs:["Mouth up: could you blow the ball out? Upside down: what happens while you blow, and when you stop?","Use the probe: where is the air fastest?","Explain why the ball stays in the funnel."],
+  intro:"Blow hard through a funnel with a ball in it.",
+  pq:"What will the ball do?",
+  opts:["blown out", "stays in, even upside down", "floats above"],
   ctls:[{type:"seg",key:"down",label:"Funnel",opts:[[0,"Mouth up"],[1,"Upside down"]],fn(st){st.s.ball="in";st.s.held=st.s.down?1:0;st.s.vy=0;st.s.off=0;st.p=[];}},blowCtl(),
         {type:"btn",label:"👆 Let go of the ball",show:st=>st.s.down&&st.s.held&&st.s.ball==="in",fn(st){st.s.held=0;}},
         {type:"btn",label:"↺ Put the ball back",show:st=>st.s.ball!=="in",fn(st){st.s.ball="in";st.s.held=st.s.down?1:0;st.s.vy=0;st.s.off=0;}}],
-  tool:"Drag the probe to measure the air speed.",
   s:{blow:0,down:0,ball:"in",held:0,off:0,vy:0},probe:{x:640,y:150},
   ac:80,R:52,
   init(){this.p=[];this.read=speedRead(this);},
@@ -429,13 +418,11 @@ ST.push({
 /* ---------- 5. Venturi tube ---------- */
 ST.push({
   name:"Venturi tube",icon:"t5",
-  intro:"Water flows from left to right through a clear pipe with a narrow part. Open glass tubes stand on the pipe at A, B and C. The higher the water climbs in a tube, the higher the pressure in the pipe below it.",
-  pq:"With the water flowing, which tube will have the LOWEST water level?",
-  opts:["Tube A, before the narrow part","Tube B, in the narrow part","All three will be the same.","Tube C, after the narrow part"],
-  qs:["Record the water speed and water height at A, B and C (speed 1.00 m/s, both narrow parts).","How many times faster is the water in the narrow part? Compare with how many times narrower it is.","Which tube was lowest? What does that tell you about the pressure there?"],
+  intro:"Water flows through a pipe with a narrow part. Higher water in a tube = higher pressure in the pipe.",
+  pq:"Which tube will be LOWEST?",
+  opts:["tube A", "tube B", "all the same", "tube C"],
   ctls:[{type:"slider",key:"flow",label:"Water speed in the wide part",min:0,max:100,step:5,fmt:v=>(v/100).toFixed(2)+" m/s"},
         {type:"seg",key:"k",label:"Narrow part",opts:[[2,"½ the width"],[3,"⅓ the width"]]}],
-  tool:"Each flow meter reads the water speed in the pipe under it. Read the water height in each tube on its scale.",
   s:{flow:0,k:2,hA:.5,hB:.5,hC:.5},y0:430,ww:66,
   init(){this.p=[];},
   w(x){const n=this.ww/this.s.k;if(x<360||x>640)return x<360?lerp(this.ww,n,x<300?0:(1-Math.cos(Math.PI*(x-300)/60))/2):lerp(n,this.ww,x>700?1:(1-Math.cos(Math.PI*(x-640)/60))/2);return n;},
@@ -487,11 +474,10 @@ ST.push({
 /* ---------- 6. Straw sprayer ---------- */
 ST.push({
   name:"Straw sprayer",icon:"t6",
-  intro:"Half a straw stands upright in a beaker of water. With a second straw, blow fast, straight across the top of the upright straw.",
-  pq:"What will the water in the upright straw do?",
-  opts:["It will be pushed down by the air.","It will rise up the straw, and may spray out.","Nothing will happen."],
-  qs:["Record how high the water rises at 40 %, 70 % and 100 %.","Use the probe: air speed at the top of the upright straw, and above the water in the beaker.","Explain what pushes the water up. Name a device that works this way."],
-  ctls:[blowCtl()],tool:"Drag the probe to measure the air speed. Read the water level on the scale beside the straw.",
+  intro:"Blow across the top of a straw standing in water.",
+  pq:"What will the water do?",
+  opts:["pushed down", "rises, may spray", "nothing"],
+  ctls:[blowCtl()],
   reads(st){return [["Water level in the straw",Math.min(4,st.s.h).toFixed(1)+" cm"]];},
   s:{blow:0,h:0},probe:{x:700,y:300},
   rise(){const b=this.s.blow/100;return Math.min(4,6*b*b);},
@@ -540,13 +526,11 @@ ST.push({
 const BALL={x:400,y:226,R:64};
 ST.push({
   name:"Curveball",icon:"t7",
-  intro:"Wind tunnel view from above. The ball flies to the LEFT, so the air rushes past it from left to right. Give the ball spin, then click Throw! to see its path on the pitch.",
-  pq:"The ball spins clockwise (as seen from above). Which way will it curve?",
-  opts:["Toward the top of the screen","Toward the bottom of the screen","It will go straight."],
-  qs:["Which way did the ball curve with clockwise spin? Counterclockwise? No spin?","Clockwise spin: use the probe to record the air speed and pressure just above and just below the ball.","Explain the curve using Bernoulli's principle."],
+  intro:"Spin the ball (top view), then click Throw!",
+  pq:"Clockwise spin: which way will it curve?",
+  opts:["toward the top", "toward the bottom", "straight"],
   ctls:[{type:"slider",key:"spin",label:"Spin",min:-100,max:100,step:10,fmt:v=>v===0?"none":(v>0?"clockwise ":"counterclockwise ")+Math.abs(v)+" %"},
         {type:"btn",label:"⚾ Throw!",fn(st){st.s.throwT=0;st.trail=[];}}],
-  tool:"Drag the probe to read air speed and pressure (normal: 101.30 kPa).",
   s:{spin:0,throwT:-1,ang:0},probe:{x:400,y:120},
   init(){this.p=[];this.trail=[];},
   Gam(){return this.s.spin/100*2.6*Math.PI;},
@@ -599,15 +583,13 @@ function baseball(x,y,r,ang){
 const WING={sc:96,ox:470,oy:270};
 ST.push({
   name:"Airplane wing",icon:"t8",
-  intro:"A model wing sits on a force balance in a wind tunnel. Change its shape, tilt and air speed. Release a smoke puff to send a line of smoke at it.",
-  pq:"A line of smoke reaches the front of the wing. Which smoke gets to the back edge first?",
-  opts:["The smoke going over the top","The smoke going under the bottom","They get there at the same time."],
-  qs:["Curved wing, 5°: which smoke reached the back edge first?","Use the probe just above and just below the middle of the wing: air speed and pressure. Read the balance.","Look at the smoke behind the wing. Which way is the air turned?","Flat wing at 0° and at 10°, then the spoiler: what does the balance read?"],
+  intro:"A wing on a force balance in a wind tunnel. Release a smoke puff to see the air.",
+  pq:"Which smoke reaches the back edge first?",
+  opts:["smoke over the top reaches the back edge first", "smoke under the bottom is first", "they arrive at the same time"],
   ctls:[{type:"seg",key:"shape",label:"Shape",opts:[["wing","Curved wing"],["flat","Flat wing"],["spoiler","Spoiler (upside down)"]]},
         {type:"slider",key:"aoa",label:"Tilt (angle of attack)",min:-5,max:15,step:1,fmt:v=>v+"°"},
         {type:"slider",key:"spd",label:"Air speed",min:0,max:100,step:5,fmt:v=>(v*.3).toFixed(0)+" m/s"},
         {type:"btn",label:"💨 Release a smoke puff",fn(st){st.puff();}}],
-  tool:"Drag the probe to read air speed and pressure (normal: 101.30 kPa). The balance under the wing reads the force on it.",
   s:{shape:"wing",aoa:5,spd:70},probe:{x:470,y:140},
   init(){this.p=[];this.m=[];},
   geo(){const s=this.s;const mu=s.shape==="flat"?cx(-.06,0):cx(-.09,.1);const R=cabs(csub(cx(1,0),mu));return {mu,R,beta:Math.atan2(mu.im,1-mu.re),a:s.aoa*D2R,flip:s.shape==="spoiler"};},
@@ -682,8 +664,6 @@ function build(){
   $("#ctlCard").classList.toggle("off",!live(st));
   $(".pred").classList.toggle("done",live(st));
   $("#mine").innerHTML=st.locked?`<b>Your prediction: ${L[st.pick]}.</b> ${st.opts[st.pick]} <span class="tip">(circle it on your sheet)</span>`:"Teacher view: controls unlocked.";
-  $("#qs").innerHTML=st.qs.map(q=>`<li>${q}</li>`).join("");
-  $("#tool").textContent=st.tool||"";
   const box=$("#ctls");box.innerHTML="";
   st.ctls.forEach((c,ci)=>{
     if(c.show&&!c.show(st))return;
