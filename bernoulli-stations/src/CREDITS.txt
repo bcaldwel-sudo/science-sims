@@ -1,0 +1,5 @@
+Bernoulli Stations Lab: source and image credits
+- Ping-pong ball: "Ping Pong Ball" by kattekrab, Openclipart, public domain (CC0).
+- Station tab icons: Microsoft Fluent Emoji (MIT licence).
+- Everything else is drawn in code.
+Build: npm i sharp @iconify-json/fluent-emoji @iconify/utils; node mk.js (writes assets.json; edit mk.js to drop the unused baseball/can entries); node build.js ../index.html
