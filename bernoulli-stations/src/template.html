@@ -222,29 +222,15 @@ ST.push({
     caption(b===0?"Side view. Drag Blow strength to start blowing.":"Side view.");
   }
 });
-function face(){ // shaded profile facing right; lips at about (248,305)
-  ctx.save();
-  ctx.fillStyle=lg(0,0,0,H,[[0,"#E4C6AE"],[1,"#CFA88B"]]);
-  ctx.beginPath();ctx.moveTo(-10,40);ctx.bezierCurveTo(60,10,170,40,196,110);ctx.bezierCurveTo(206,140,204,165,206,182);
-  ctx.bezierCurveTo(214,200,236,232,248,252);ctx.bezierCurveTo(252,262,240,268,228,266);ctx.bezierCurveTo(232,276,244,286,250,296);
-  ctx.bezierCurveTo(256,304,250,308,244,308);ctx.bezierCurveTo(252,312,254,320,242,324);ctx.bezierCurveTo(232,336,232,348,238,362);
-  ctx.bezierCurveTo(240,384,222,398,196,402);ctx.bezierCurveTo(186,430,186,470,192,520);ctx.lineTo(196,H);ctx.lineTo(-10,H);ctx.closePath();
-  ctx.fill();ctx.strokeStyle="rgba(120,80,60,.45)";ctx.lineWidth=1.5;ctx.stroke();ctx.save();ctx.clip();
-  ctx.fillStyle=rg(140,250,30,140,250,230,[[0,"rgba(255,255,255,0)"],[1,"rgba(90,50,30,.22)"]]);ctx.fillRect(-10,0,260,H);
-  ctx.fillStyle=lg(170,0,250,0,[[0,"rgba(255,235,220,0)"],[1,"rgba(255,235,220,.25)"]]);ctx.fillRect(170,100,90,300);ctx.restore();
-  // cheek puffed while blowing + shading
-  ctx.fillStyle=rg(186,300,4,186,300,46,[[0,"rgba(230,140,120,.45)"],[1,"rgba(230,140,120,0)"]]);ctx.beginPath();ctx.arc(186,300,46,0,7);ctx.fill();
-  // lips
-  ctx.fillStyle=lg(236,290,236,322,[[0,"#C9706A"],[1,"#A9524E"]]);ctx.beginPath();ctx.moveTo(232,292);ctx.bezierCurveTo(246,292,254,300,246,306);ctx.bezierCurveTo(254,312,248,322,234,322);ctx.bezierCurveTo(238,312,238,300,232,292);ctx.fill();
-  // hair
-  ctx.fillStyle=lg(0,0,0,240,[[0,"#3B2A20"],[1,"#24180F"]]);ctx.beginPath();ctx.moveTo(-10,30);ctx.bezierCurveTo(70,-10,180,10,204,100);ctx.bezierCurveTo(170,96,150,108,128,128);ctx.bezierCurveTo(110,150,96,190,70,230);ctx.bezierCurveTo(40,250,10,250,-10,240);ctx.closePath();ctx.fill();
-  // ear
-  ctx.fillStyle=lg(70,210,110,290,[[0,"#D7A88A"],[1,"#B98366"]]);ctx.beginPath();ctx.ellipse(86,252,20,32,-.15,0,7);ctx.fill();ctx.strokeStyle="rgba(120,70,50,.5)";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(88,252,10,20,-.15,-1.2,2.2);ctx.stroke();
-  // eye and brow
-  ctx.fillStyle="#fff";ctx.beginPath();ctx.ellipse(180,186,12,6,.05,0,7);ctx.fill();ctx.fillStyle="#3D2A1E";ctx.beginPath();ctx.arc(186,186,4.6,0,7);ctx.fill();
-  ctx.strokeStyle="#3B2A20";ctx.lineWidth=4;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(164,166);ctx.quadraticCurveTo(182,158,200,166);ctx.stroke();
-  ctx.strokeStyle="rgba(90,50,35,.5)";ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(166,180);ctx.quadraticCurveTo(180,175,194,180);ctx.stroke();
-  ctx.restore();
+let HEADC=null;
+function face(){ // realistic side-profile silhouette (public domain), lips at about (248,305)
+  const im=IMG.head;if(!ok(im))return;
+  const k=0.714,w=503*k,h=850*k,x0=248-465*k,y0=305-425*k;
+  if(!HEADC){HEADC=document.createElement("canvas");HEADC.width=1006;HEADC.height=1700;const c=HEADC.getContext("2d");
+    c.drawImage(im,0,0,1006,1700);c.globalCompositeOperation="source-in";
+    const g=c.createLinearGradient(0,0,1006,0);g.addColorStop(0,"#1B2333");g.addColorStop(.75,"#2E3A50");g.addColorStop(1,"#435273");
+    c.fillStyle=g;c.fillRect(0,0,1006,1700);}
+  ctx.drawImage(HEADC,x0,y0,w,h);
 }
 
 /* ---------- 2. Rolling cans ---------- */
