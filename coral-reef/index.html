@@ -32,6 +32,7 @@ button.go:hover:not(:disabled){background:#0b5f76}
 .stage{flex:1;min-height:0;position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#7fd0e6}
 #scene{display:block;width:100%;height:100%}
 #scene .org{cursor:pointer}
+.rays{animation:sway 9s ease-in-out infinite alternate}@keyframes sway{from{opacity:.55}to{opacity:.85}}@media (prefers-reduced-motion:reduce){.rays{animation:none}}
 #scene .org:hover{filter:brightness(1.12) drop-shadow(0 0 3px #fff)}
 .controls{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
 .grp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -77,7 +78,9 @@ tr.big td{font-size:13px;border-top:1px solid var(--line);padding-top:3px}
 #guide .tile{border:1px solid var(--line);border-radius:8px;background:#f5fbfd;padding:3px;text-align:center;cursor:pointer;font-size:11.5px;line-height:1.2}
 #guide .tile:hover{border-color:var(--accent)}
 #guide .tile svg{width:100%;height:52px;display:block}
-.guidebtn{position:absolute;right:8px;top:8px;background:rgba(255,255,255,.92)}
+.topbtns{position:absolute;right:8px;top:8px;display:flex;gap:6px}.topbtns button{background:rgba(255,255,255,.92)}
+#cred{position:absolute;inset:8px;background:rgba(255,255,255,.98);border:1px solid #b9cfd8;border-radius:12px;box-shadow:0 4px 18px rgba(15,40,60,.25);padding:8px 12px;display:none;flex-direction:column}
+#cred.show{display:flex}#cred .gh{display:flex;align-items:center;gap:8px;margin-bottom:4px}#cred h3{margin:0;font-size:14px;flex:1}#cred .list{overflow:auto;font-size:12px;line-height:1.45}#cred a{color:#0e6680}#cred p{margin:0 0 6px;color:var(--muted);font-size:11.5px}
 @media (max-width:900px){
   .app{grid-template-columns:minmax(0,1fr) 250px}
   h1{font-size:14.5px}
@@ -107,8 +110,9 @@ tr.big td{font-size:13px;border-top:1px solid var(--line);padding-top:3px}
   <div class="left">
     <div class="stage">
       <svg id="scene" viewBox="0 0 800 470" preserveAspectRatio="xMidYMid slice" aria-label="Coral reef scene"></svg>
-      <button class="guidebtn" id="btnGuide">Organism guide</button>
+      <div class="topbtns"><button id="btnGuide">Organism guide</button><button id="btnCred">Photo credits</button></div>
       <div id="idcard" role="dialog" aria-live="polite"></div>
+      <div id="cred"><div class="gh"><h3>Photo credits</h3><button id="credClose">Close</button></div><p>Real photos from Wikimedia Commons, used under the licences shown. Each animal was cut out from the original photo; changed photos are shared under the same licence.</p><div class="list" id="credList"></div></div>
       <div id="guide"><div class="gh"><h3>Organism guide: click one</h3><button id="guideClose">Close</button></div><div class="grid" id="guideGrid"></div></div>
     </div>
     <div class="controls">
@@ -184,74 +188,64 @@ let hist=[initState()];
 const cur=()=>hist[hist.length-1];
 
 /* ================= ORGANISM ART (original SVG drawings) ================= */
+/* ---- Shared gradients and textures for the organism drawings ---- */
+const GRADS=`
+<pattern id="scl" width="6" height="5" patternUnits="userSpaceOnUse"><path d="M0 5 C1 2 5 2 6 5" fill="none" stroke="#000" stroke-opacity=".16" stroke-width=".7"/><path d="M-3 2.5 C-2 -.5 2 -.5 3 2.5 M3 2.5 C4 -.5 8 -.5 9 2.5" fill="none" stroke="#000" stroke-opacity=".16" stroke-width=".7"/></pattern>
+<linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>
+<radialGradient id="eyeG" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#3a2a12"/><stop offset=".6" stop-color="#0c0c10"/><stop offset="1" stop-color="#000"/></radialGradient>
+<linearGradient id="gParrot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#127a6c"/><stop offset=".45" stop-color="#22b39a"/><stop offset=".75" stop-color="#4fcfae"/><stop offset="1" stop-color="#e9879a"/></linearGradient>
+<linearGradient id="gParrotT" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1ea08a"/><stop offset=".55" stop-color="#f2a33a"/><stop offset="1" stop-color="#e46a2f"/></linearGradient>
+<linearGradient id="gAngel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a6fd0"/><stop offset=".5" stop-color="#58a6cf"/><stop offset="1" stop-color="#a8cf6a"/></linearGradient>
+<linearGradient id="gAngelF" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffd83a"/><stop offset="1" stop-color="#f3a51c"/></linearGradient>
+<linearGradient id="gSnap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f8fb6"/><stop offset=".45" stop-color="#b6c8de"/><stop offset="1" stop-color="#f4f2ea"/></linearGradient>
+<linearGradient id="gYellow" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffe14a"/><stop offset="1" stop-color="#f4b414"/></linearGradient>
+<linearGradient id="gGroup" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a6a47"/><stop offset=".5" stop-color="#c8ab85"/><stop offset="1" stop-color="#efe3cf"/></linearGradient>
+<linearGradient id="gTang" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c46b4"/><stop offset=".5" stop-color="#3b78e6"/><stop offset="1" stop-color="#2a5cc8"/></linearGradient>
+<linearGradient id="gChrom" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a7fd0"/><stop offset=".6" stop-color="#5cc0f2"/><stop offset="1" stop-color="#b9e6fb"/></linearGradient>
+<linearGradient id="gLion" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e2d2"/><stop offset="1" stop-color="#fffaf5"/></linearGradient>
+<radialGradient id="gShell" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#d79a4a"/><stop offset=".7" stop-color="#8f5a26"/><stop offset="1" stop-color="#5a3414"/></radialGradient>
+<linearGradient id="gSkin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9c08a"/><stop offset="1" stop-color="#7d8556"/></linearGradient>
+<linearGradient id="gStag" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#9a6332"/><stop offset=".6" stop-color="#c98d4f"/><stop offset="1" stop-color="#f0cf98"/></linearGradient>
+<radialGradient id="gStar" cx=".45" cy=".3" r=".8"><stop offset="0" stop-color="#b9b562"/><stop offset=".7" stop-color="#8b8738"/><stop offset="1" stop-color="#5f5c22"/></radialGradient>
+<radialGradient id="gBrain" cx=".42" cy=".3" r=".8"><stop offset="0" stop-color="#e2cd8e"/><stop offset=".65" stop-color="#b39a58"/><stop offset="1" stop-color="#7c6630"/></radialGradient>
+<linearGradient id="gFan" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#7a2f8f"/><stop offset="1" stop-color="#c66fdc"/></linearGradient>
+<linearGradient id="gSponge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8e2f17"/><stop offset=".35" stop-color="#d9673d"/><stop offset=".6" stop-color="#c4502b"/><stop offset="1" stop-color="#7a2611"/></linearGradient>
+<radialGradient id="gHole" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#2a0c04"/><stop offset="1" stop-color="#6e2410"/></radialGradient>
+<linearGradient id="gAlg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2c7a35"/><stop offset="1" stop-color="#7fd06a"/></linearGradient>
+<linearGradient id="gSpine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#151019"/><stop offset=".8" stop-color="#2f2638"/><stop offset="1" stop-color="#6a5a78"/></linearGradient>
+<radialGradient id="gUrch" cx=".4" cy=".3" r=".75"><stop offset="0" stop-color="#4b3f57"/><stop offset=".7" stop-color="#1c1622"/><stop offset="1" stop-color="#0b080e"/></radialGradient>
+<clipPath id="fanClip"><path d="M0 -10 C-42 -20 -48 -72 -20 -88 C-4 -96 6 -96 20 -88 C48 -72 42 -20 0 -10Z"/></clipPath>
+<filter id="deadf"><feColorMatrix type="matrix" values=".27 .53 .1 0 .38  .27 .53 .1 0 .37  .27 .53 .1 0 .34  0 0 0 1 0"/></filter>`;
+
+/* helpers that build repeated shapes */
+const eye=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r+1.2}" fill="#f4efe0" opacity=".9"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#eyeG)"/><circle cx="${x-r*.35}" cy="${y-r*.4}" r="${r*.35}" fill="#fff"/>`;
+const rays=(pts,col="#000",op=.18)=>`<g stroke="${col}" stroke-opacity="${op}" stroke-width=".8" fill="none">${pts.map(p=>`<path d="M${p}"/>`).join("")}</g>`;
+function fanRays(cx,cy,r1,a0,a1,n){const out=[];for(let i=0;i<n;i++){const a=a0+(a1-a0)*i/(n-1);out.push(`${cx} ${cy} L${(cx+Math.cos(a)*r1).toFixed(1)} ${(cy+Math.sin(a)*r1).toFixed(1)}`);}return out;}
+function branch(segs,wid){ // tapered coral branch: segs = [[x1,y1,x2,y2,w1,w2],...]
+  let s="";for(const [x1,y1,x2,y2,w1,w2] of segs){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),nx=-dy/L,ny=dx/L;
+    s+=`<path d="M${(x1+nx*w1).toFixed(1)} ${(y1+ny*w1).toFixed(1)} L${(x2+nx*w2).toFixed(1)} ${(y2+ny*w2).toFixed(1)} L${(x2-nx*w2).toFixed(1)} ${(y2-ny*w2).toFixed(1)} L${(x1-nx*w1).toFixed(1)} ${(y1-ny*w1).toFixed(1)}Z"/><circle cx="${x2}" cy="${y2}" r="${w2}"/>`;}
+  return s;}
+const STAG=[[0,0,-3,-28,6,4.6],[-3,-28,-17,-50,4.6,3.6],[-17,-50,-28,-66,3.6,2.6],[-17,-50,-13,-73,3.4,2.4],[-3,-28,6,-48,4.2,3.4],[6,-48,2,-72,3.4,2.4],[6,-48,20,-63,3,2.2],
+ [3,0,14,-24,5.4,4.2],[14,-24,30,-38,4.2,3.2],[30,-38,37,-58,3.2,2.3],[14,-24,18,-47,3.4,2.4],[30,-38,45,-44,2.8,2],[-5,0,-24,-21,5,3.8],[-24,-21,-39,-30,3.6,2.4],[-24,-21,-31,-43,3.2,2.2]];
+const TIPS=[[-28,-66],[-13,-73],[2,-72],[20,-63],[37,-58],[18,-47],[45,-44],[-39,-30],[-31,-43]];
+
 const ART={
-staghorn:`<g stroke="var(--o1,#c98b4a)" stroke-linecap="round" fill="none">
-  <path d="M0 0 L-4 -30 L-18 -52 M-4 -30 L6 -48 L2 -70 M6 -48 L20 -62 M-18 -52 L-28 -66 M-18 -52 L-14 -72" stroke-width="7"/>
-  <path d="M4 0 L14 -24 L30 -38 L36 -58 M14 -24 L18 -46 M30 -38 L44 -44 M-6 0 L-24 -22 L-38 -30 M-24 -22 L-30 -42" stroke-width="6"/></g>
-  <g fill="var(--o2,#f2d3a0)"><circle cx="2" cy="-70" r="3.4"/><circle cx="-28" cy="-66" r="3"/><circle cx="-14" cy="-72" r="3"/><circle cx="20" cy="-62" r="3"/><circle cx="36" cy="-58" r="3"/><circle cx="18" cy="-46" r="3"/><circle cx="44" cy="-44" r="3"/><circle cx="-38" cy="-30" r="3"/><circle cx="-30" cy="-42" r="3"/></g>`,
-star:`<path d="M-46 0 C-48 -30 -26 -46 0 -46 C26 -46 48 -30 46 0 Z" fill="var(--o1,#8d8a3c)"/>
-  <path d="M-46 0 C-48 -30 -26 -46 0 -46 C26 -46 48 -30 46 0 Z" fill="none" stroke="var(--o3,#6d6a2a)" stroke-width="2"/>
-  <g fill="var(--o2,#d9d77e)">${(()=>{let s="";for(let r=0;r<4;r++)for(let i=0;i<7-r;i++){const x=-33+r*5+i*11,y=-8-r*10;s+=`<circle cx="${x}" cy="${y}" r="3.3"/>`;}return s;})()}</g>`,
-brain:`<ellipse cx="0" cy="-2" rx="44" ry="34" fill="var(--o1,#b9a25e)"/><rect x="-46" y="-2" width="92" height="6" fill="#0000"/>
-  <path d="M-36 -10 C-30 -24 -20 -10 -12 -24 C-4 -36 4 -18 12 -28 C20 -38 28 -20 36 -14 M-40 2 C-30 -8 -22 4 -12 -8 C-2 -18 6 0 16 -10 C26 -20 32 -2 40 -2 M-24 -26 C-16 -34 -8 -30 0 -32 M-30 8 C-20 2 -10 12 0 4 C10 -2 22 10 32 6" fill="none" stroke="var(--o3,#7c6834)" stroke-width="3" stroke-linecap="round"/>
-  <path d="M-44 0 L44 0 L44 4 L-44 4Z" fill="var(--o3,#7c6834)" opacity=".5"/>`,
-fan:`<path d="M0 0 L0 -12" stroke="var(--o3,#6b2f7a)" stroke-width="5"/>
-  <path d="M0 -10 C-40 -20 -46 -70 -20 -86 C-4 -94 6 -94 20 -86 C46 -70 40 -20 0 -10Z" fill="var(--o1,#a54bbd)" opacity=".85"/>
-  <g stroke="var(--o3,#6b2f7a)" stroke-width="1.6" fill="none"><path d="M0 -10 L-30 -72 M0 -10 L-12 -88 M0 -10 L8 -90 M0 -10 L28 -76 M0 -10 L36 -46 M0 -10 L-36 -42"/>
-  <path d="M-34 -30 C-10 -36 10 -36 34 -30 M-38 -52 C-14 -60 14 -60 38 -52 M-26 -74 C-8 -80 8 -80 26 -74"/></g>`,
-sponge:`<g fill="var(--o1,#c4502f)" stroke="var(--o3,#8a3218)" stroke-width="2">
-  <path d="M-30 0 L-34 -58 C-34 -64 -18 -64 -18 -58 L-14 0Z"/><path d="M-10 0 L-12 -80 C-12 -87 8 -87 8 -80 L8 0Z"/><path d="M12 0 L18 -48 C18 -54 34 -54 34 -48 L30 0Z"/></g>
-  <g fill="var(--o3,#6e2410)"><ellipse cx="-26" cy="-60" rx="6" ry="2.4"/><ellipse cx="-2" cy="-82" rx="7" ry="2.6"/><ellipse cx="26" cy="-50" rx="6" ry="2.4"/></g>`,
-algae:`<g fill="var(--o1,#3fa34d)"><path d="M0 0 C-14 -14 -16 -34 -8 -48 C-6 -30 -2 -18 0 0Z"/><path d="M0 0 C6 -16 20 -26 18 -46 C10 -36 4 -20 0 0Z"/>
-  <path d="M-2 0 C-24 -6 -30 -20 -30 -30 C-20 -20 -10 -12 -2 0Z"/><path d="M2 0 C20 -4 30 -14 34 -26 C24 -18 12 -10 2 0Z"/><path d="M0 0 C-2 -20 2 -40 4 -58 C8 -40 6 -20 0 0Z"/></g>
-  <g fill="var(--o2,#79c96b)"><circle cx="-8" cy="-48" r="3"/><circle cx="18" cy="-46" r="3"/><circle cx="4" cy="-58" r="3"/></g>`,
-urchin:`<g stroke="#1b1b22" stroke-width="1.8" stroke-linecap="round">${(()=>{let s="";for(let i=0;i<22;i++){const a=Math.PI*(i/21),L=i%2?30:40;s+=`<line x1="0" y1="-10" x2="${(-Math.cos(a)*L).toFixed(1)}" y2="${(-10-Math.sin(a)*L).toFixed(1)}"/>`;}return s;})()}</g>
-  <ellipse cx="0" cy="-8" rx="14" ry="10" fill="#26232e"/><circle cx="0" cy="-15" r="2.2" fill="#d14d3c"/>`,
-parrot:`<path d="M44 0 L58 -12 L56 0 L58 12Z" fill="#f2a23c"/>
-  <path d="M-40 0 C-30 -18 10 -22 44 -6 L46 6 C10 22 -30 18 -40 0Z" fill="#1fa58a"/>
-  <path d="M-30 6 C-10 14 20 12 44 4 L46 6 C10 22 -30 18 -40 0Z" fill="#e85d75"/>
-  <path d="M-8 -16 C4 -26 22 -22 30 -10" fill="#f2a23c" stroke="none"/>
-  <path d="M-40 0 C-44 -4 -48 -2 -50 0 C-48 2 -44 4 -40 0Z" fill="#f4f0e6"/>
-  <circle cx="-28" cy="-4" r="3.6" fill="#fff"/><circle cx="-28" cy="-4" r="1.8" fill="#111"/>
-  <path d="M-6 -2 L4 4 L-6 8Z" fill="#f7c84a"/><circle cx="-16" cy="-12" r="3" fill="#f7c84a"/>`,
-angel:`<path d="M24 0 L40 -12 L40 12Z" fill="#f5c518"/>
-  <path d="M-30 0 C-24 -26 10 -30 26 -6 L26 6 C10 30 -24 26 -30 0Z" fill="#2c7fd1"/>
-  <path d="M-6 -24 C10 -44 28 -36 34 -26 C24 -20 14 -18 6 -18Z" fill="#f5c518"/><path d="M-6 24 C10 44 28 36 34 26 C24 20 14 18 6 18Z" fill="#f5c518"/>
-  <path d="M-30 0 C-24 -16 -8 -20 4 -14 C-4 -4 -4 4 4 14 C-8 20 -24 16 -30 0Z" fill="#f5c518" opacity=".55"/>
-  <circle cx="-12" cy="-18" r="4" fill="#0b2f86" stroke="#5ec4ff" stroke-width="1.5"/>
-  <circle cx="-20" cy="-3" r="3.4" fill="#fff"/><circle cx="-20" cy="-3" r="1.7" fill="#111"/>`,
-snapper:`<path d="M34 0 L54 -16 L46 0 L54 16Z" fill="#ffd21f"/>
-  <path d="M-42 2 C-30 -14 10 -16 36 -2 L36 2 C10 14 -30 14 -42 2Z" fill="#b9cbe0"/>
-  <path d="M-36 -4 C-10 -12 10 -10 36 -2 L36 2 C10 -4 -10 -4 -36 0Z" fill="#9ab0cc"/>
-  <path d="M-38 1 C-10 -2 14 -2 36 0 L36 3 C14 2 -10 3 -38 4Z" fill="#ffd21f"/>
-  <path d="M-4 -12 C6 -20 18 -16 24 -8Z" fill="#ffe36b"/>
-  <circle cx="-32" cy="-2" r="3" fill="#fff"/><circle cx="-32" cy="-2" r="1.6" fill="#111"/>`,
-grouper:`<path d="M44 0 L62 -16 L62 16Z" fill="#8a6a45"/>
-  <path d="M-50 2 C-44 -22 10 -30 44 -8 L44 8 C10 30 -44 26 -50 2Z" fill="#c9ab83"/>
-  <g fill="#6a4a2b" opacity=".8"><path d="M-30 -18 L-24 -20 L-22 16 L-28 18Z"/><path d="M-10 -22 L-2 -22 L0 20 L-8 20Z"/><path d="M12 -20 L20 -18 L20 16 L12 18Z"/><path d="M30 -12 L36 -10 L36 10 L30 12Z"/></g>
-  <path d="M-12 -22 C4 -34 26 -26 36 -12Z" fill="#9a7a52"/>
-  <path d="M-50 2 L-38 6 L-50 9Z" fill="#7a5532"/>
-  <circle cx="-38" cy="-6" r="3.6" fill="#fff"/><circle cx="-38" cy="-6" r="1.8" fill="#111"/>`,
-tang:`<path d="M26 0 L40 -12 L36 0 L40 12Z" fill="#1b48b8"/>
-  <path d="M-30 0 C-24 -22 10 -24 28 -4 L28 4 C10 24 -24 22 -30 0Z" fill="#2f6be0"/>
-  <path d="M-16 -18 C0 -28 20 -18 26 -8 M-16 18 C0 28 20 18 26 8" stroke="#0f2f80" stroke-width="3" fill="none"/>
-  <path d="M20 -3 L26 0 L20 3Z" fill="#ffd21f"/>
-  <circle cx="-20" cy="-3" r="3.2" fill="#fff"/><circle cx="-20" cy="-3" r="1.6" fill="#111"/>`,
-chromis:`<path d="M12 0 L22 -7 L20 0 L22 7Z" fill="#3aa0e8"/><path d="M-16 0 C-12 -10 6 -10 14 -2 L14 2 C6 10 -12 10 -16 0Z" fill="#3aa0e8"/>
-  <path d="M-8 -6 C0 -10 8 -8 12 -4" stroke="#1d6fb8" stroke-width="2" fill="none"/><circle cx="-10" cy="-2" r="1.8" fill="#111"/>`,
-turtle:`<g fill="#a8b37a" stroke="#6e7748" stroke-width="1.5"><path d="M-10 -14 C-30 -34 -54 -36 -60 -30 C-48 -22 -30 -14 -14 -8Z"/><path d="M-10 14 C-26 30 -44 32 -50 28 C-40 22 -28 14 -14 8Z"/>
-  <path d="M26 -10 C34 -22 44 -24 48 -22 C42 -16 36 -10 30 -6Z"/><path d="M26 10 C32 20 40 22 44 20 C38 14 34 10 30 6Z"/>
-  <path d="M30 -6 C44 -10 58 -8 62 0 C58 8 44 10 30 6Z"/></g>
-  <ellipse cx="6" cy="0" rx="34" ry="22" fill="#8c5a2b" stroke="#5a3616" stroke-width="2"/>
-  <g fill="#c58a3e" stroke="#5a3616" stroke-width="1.2"><path d="M-6 -8 L6 -14 L18 -8 L18 6 L6 12 L-6 6Z"/><path d="M-22 -8 L-8 -10 L-8 8 L-22 6 L-26 0Z"/><path d="M20 -10 L32 -6 L34 4 L20 8Z"/><path d="M-6 -12 L6 -20 L16 -12 L6 -14Z"/><path d="M-6 12 L6 20 L16 12 L6 14Z"/></g>
-  <circle cx="54" cy="-2" r="1.8" fill="#111"/><path d="M60 2 L64 0" stroke="#5a3616" stroke-width="1.5"/>`,
-lion:`<g stroke="#9a1f1f" stroke-width="1.6" stroke-linecap="round">${(()=>{let s="";for(let i=0;i<9;i++){const x=-14+i*5;s+=`<line x1="${x}" y1="-8" x2="${x+4-i}" y2="${-36+i*1.5}"/>`;}return s;})()}</g>
-  <g fill="#f2c9b0" stroke="#b33" stroke-width="1"><path d="M-6 6 C-16 26 -2 40 10 34 C6 24 4 14 4 8Z"/><path d="M-12 6 C-26 20 -24 34 -14 34 C-12 24 -10 14 -6 8Z"/></g>
-  <path d="M26 0 L38 -10 L38 10Z" fill="#f4d7c4" stroke="#b33" stroke-width="1"/>
-  <path d="M-30 0 C-24 -14 12 -14 28 -2 L28 2 C12 14 -24 14 -30 0Z" fill="#fbeee6"/>
-  <g fill="#c0392b">${[-22,-14,-6,2,10,18].map(x=>`<path d="M${x} -10 L${x+4} -10 L${x+5} 10 L${x+1} 10Z"/>`).join("")}</g>
-  <path d="M-30 0 L-38 -6 M-30 0 L-38 4" stroke="#c0392b" stroke-width="1.5"/>
-  <circle cx="-22" cy="-3" r="2.6" fill="#fff"/><circle cx="-22" cy="-3" r="1.3" fill="#111"/>`,
+parrot:`<image href="img/parrot.webp" x="-52.5" y="-17.9" width="105" height="35.9" preserveAspectRatio="none"/>`,
+tang:`<image href="img/tang.webp" x="-40.0" y="-18.6" width="80" height="37.1" preserveAspectRatio="none"/>`,
+angel:`<image href="img/angel.webp" x="-39.0" y="-22.9" width="78" height="45.7" preserveAspectRatio="none"/>`,
+chromis:`<image href="img/chromis.webp" x="-21.0" y="-7.0" width="42" height="14.1" preserveAspectRatio="none"/>`,
+snapper:`<image href="img/snapper.webp" x="-50.0" y="-16.6" width="100" height="33.1" preserveAspectRatio="none"/>`,
+grouper:`<image href="img/grouper.webp" x="-60.0" y="-29.6" width="120" height="59.3" preserveAspectRatio="none"/>`,
+turtle:`<image href="img/turtle.webp" x="-62.5" y="-47.8" width="125" height="95.5" preserveAspectRatio="none"/>`,
+lion:`<image href="img/lion.webp" x="-44.0" y="-40.4" width="88" height="80.7" preserveAspectRatio="none"/>`,
+staghorn:`<image href="img/staghorn.webp" x="-52.5" y="-71.5" width="105" height="71.5" preserveAspectRatio="none"/>`,
+star:`<image href="img/star.webp" x="-48.0" y="-70.7" width="96" height="70.7" preserveAspectRatio="none"/>`,
+brain:`<image href="img/brain.webp" x="-45.0" y="-75.0" width="90" height="75.0" preserveAspectRatio="none"/>`,
+fan:`<image href="img/fan.webp" x="-50.0" y="-67.2" width="100" height="67.2" preserveAspectRatio="none"/>`,
+sponge:`<image href="img/sponge.webp" x="-26.0" y="-101.2" width="52" height="101.2" preserveAspectRatio="none"/>`,
+algae:`<image href="img/algae.webp" x="-29.0" y="-61.6" width="58" height="61.6" preserveAspectRatio="none"/>`,
+urchin:`<image href="img/urchin.webp" x="-46.0" y="-68.5" width="92" height="68.5" preserveAspectRatio="none"/>`,
 fuzz:`<g fill="#5aa64a" opacity=".85">${(()=>{let s="";for(let i=0;i<14;i++){const x=-36+i*5.5,h=6+(i*7%5)*2;s+=`<path d="M${x} 0 C${x-3} ${-h/2} ${x+1} ${-h} ${x+2} ${-h-2} C${x+4} ${-h} ${x+5} ${-h/2} ${x+4} 0Z"/>`;}return s;})()}</g>`
 };
 
@@ -272,6 +266,7 @@ grouper:{name:"Nassau grouper",group:"Carnivore (top predator)",eats:"Fish and c
 turtle:{name:"Hawksbill turtle",group:"Consumer (reptile)",eats:"Mostly sponges.",role:"An endangered sea turtle. Eating sponges leaves room for coral."},
 lion:{name:"Red lionfish",group:"Carnivore (meat eater)",inv:true,eats:"Small fish and shrimp. It eats a lot of them.",role:"Invasive: it comes from another ocean, so nothing here eats it. Its spines are venomous."}
 };
+const CREDITS=[{"k": "parrot", "by": "Diego Delso", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Pez_loro_(Sparisoma_viride),_San_Pedro,_Belice,_2025-12-18,_DD_12.jpg"}, {"k": "tang", "by": "Sylfred1977", "lic": "CC BY-SA 3.0", "url": "https://commons.wikimedia.org/wiki/File:Atlantic_blue_tang_surgeonfish_(%22Acanthurus_coeruleus%22)_-13092009a.jpg"}, {"k": "angel", "by": "Pauline Walsh Jacobson", "lic": "CC BY 4.0", "url": "https://commons.wikimedia.org/wiki/File:Holacanthus_ciliaris_384784893.jpg"}, {"k": "chromis", "by": "Diego Delso", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Pomac%C3%A9ntrido_(Azurina_cyanea),_San_Pedro,_Belice,_2025-12-17,_DD_30.jpg"}, {"k": "snapper", "by": "Diego Delso", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Pargo_canan%C3%A9_(Ocyurus_chrysurus),_San_Pedro,_Belice,_2025-12-17,_DD_119.jpg"}, {"k": "grouper", "by": "Aquaimages", "lic": "CC BY-SA 2.5", "url": "https://commons.wikimedia.org/wiki/File:3846_aquaimages.jpg"}, {"k": "turtle", "by": "Diego Delso", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Tortuga_carey_(Eretmochelys_imbricata),_parque_nacional_Ras_Muhammad,_Egipto,_2022-03-28,_DD_56.jpg"}, {"k": "lion", "by": "Michael G\u00e4bler", "lic": "CC BY 3.0", "url": "https://commons.wikimedia.org/wiki/File:Common_lion_fish_Pterois_volitans.jpg"}, {"k": "staghorn", "by": "James St. John", "lic": "CC BY 2.0", "url": "https://commons.wikimedia.org/wiki/File:Acropora_cervicornis_(staghorn_coral)_(San_Salvador_Island,_Bahamas)_1_(15513633663).jpg"}, {"k": "star", "by": "Ryan McMinds", "lic": "CC BY 2.0", "url": "https://commons.wikimedia.org/wiki/File:Orbicella_annularis,_Colombia.jpg"}, {"k": "brain", "by": "Pauline Walsh Jacobson", "lic": "CC BY 4.0", "url": "https://commons.wikimedia.org/wiki/File:Diploria_labyrinthiformis_384402865.jpg"}, {"k": "fan", "by": "Pauline Walsh Jacobson", "lic": "CC BY 4.0", "url": "https://commons.wikimedia.org/wiki/File:Gorgonia_ventalina_402877786.jpg"}, {"k": "sponge", "by": "Nick Hobgood", "lic": "CC BY-SA 3.0", "url": "https://commons.wikimedia.org/wiki/File:Aplysina_fistularis_(Yellow_Tube_Sponge)_propagation.jpg"}, {"k": "algae", "by": "Coughdrop12", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Watercress_algae_(Halimeda_discoidea).jpg"}, {"k": "urchin", "by": "Diego Delso", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Erizo_de_lima_(Diadema_antillarum),_Madeira,_Portugal,_2019-05-30,_DD_09.jpg"}];
 const GUIDE_ORDER=["staghorn","star","brain","fan","sponge","algae","urchin","parrot","tang","angel","chromis","snapper","grouper","turtle","lion"];
 
 /* ================= SCENE ================= */
@@ -279,22 +274,36 @@ const NS="http://www.w3.org/2000/svg";
 const scene=document.getElementById("scene");
 function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
 scene.innerHTML=`<defs>
- <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fe3f2"/><stop offset=".45" stop-color="#4fb7d6"/><stop offset="1" stop-color="#2a86b0"/></linearGradient>
- <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9d9a6"/><stop offset="1" stop-color="#cdb77a"/></linearGradient>
- <linearGradient id="rock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f8a7a"/><stop offset="1" stop-color="#5f5a4e"/></linearGradient>
- <linearGradient id="ray" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ ${GRADS}
+ <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bdeef5"/><stop offset=".12" stop-color="#6fcbe0"/><stop offset=".45" stop-color="#2f9cc4"/><stop offset=".75" stop-color="#1f7aa8"/><stop offset="1" stop-color="#1a6894"/></linearGradient>
+ <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fc0bd"/><stop offset=".25" stop-color="#cfcfa8"/><stop offset=".6" stop-color="#e2d2a0"/><stop offset="1" stop-color="#cdb27a"/></linearGradient>
+ <linearGradient id="rock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f8f82"/><stop offset=".5" stop-color="#77705f"/><stop offset="1" stop-color="#4f4a3f"/></linearGradient>
+ <linearGradient id="ray" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".7" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a86b0" stop-opacity="0"/><stop offset="1" stop-color="#2a86b0" stop-opacity=".35"/></linearGradient>
+ <radialGradient id="glow" cx=".5" cy="0" r=".9"><stop offset="0" stop-color="#e9fbff" stop-opacity=".7"/><stop offset="1" stop-color="#e9fbff" stop-opacity="0"/></radialGradient>
+ <filter id="blur6" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter>
+ <filter id="blur2"><feGaussianBlur stdDeviation="2.2"/></filter>
+ <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="3" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .2  0 0 0 1.6 -.75" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="1" seed="11" result="n2"/><feColorMatrix in="n2" type="matrix" values="0 0 0 0 1  0 0 0 0 .98  0 0 0 0 .9  0 0 0 1.6 -.85" result="w"/><feMerge result="m"><feMergeNode in="d"/><feMergeNode in="w"/></feMerge><feComposite in="m" in2="SourceGraphic" operator="in"/></filter>
+ <filter id="ripple" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".012 .09" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .45  0 0 0 0 .38  0 0 0 0 .22  0 0 0 2.2 -1.05" result="r"/><feComposite in="r" in2="SourceGraphic" operator="in"/></filter>
+ <filter id="caus" x="0" y="0" width="100%" height="100%"><feTurbulence type="turbulence" baseFrequency=".03 .05" numOctaves="2" seed="8" result="t"/><feColorMatrix in="t" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 .92  0 0 0 -7 1.45" result="c"/><feGaussianBlur in="c" stdDeviation=".6" result="cb"/><feComposite in="cb" in2="SourceGraphic" operator="in"/></filter>
+ <filter id="rockf" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="5" seed="5" result="n"/><feDiffuseLighting in="n" surfaceScale="5" lighting-color="#fff" result="l"><feDistantLight azimuth="240" elevation="48"/></feDiffuseLighting><feComposite in="l" in2="SourceGraphic" operator="arithmetic" k1="1.25" k2="0" k3="0" k4="0" result="lit"/><feComposite in="lit" in2="SourceGraphic" operator="in"/></filter>
+ <filter id="moss" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="4" seed="21" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .42  0 0 0 0 .52  0 0 0 0 .28  0 0 0 3 -1.25" result="g0"/><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="3" seed="44" result="n2"/><feColorMatrix in="n2" type="matrix" values="0 0 0 0 .78  0 0 0 0 .5  0 0 0 0 .55  0 0 0 2.6 -1.5" result="pk"/><feMerge result="g"><feMergeNode in="g0"/><feMergeNode in="pk"/></feMerge><feComposite in="g" in2="SourceGraphic" operator="in"/></filter>
  ${Object.keys(ART).map(k=>`<g id="a-${k}">${ART[k]}</g>`).join("")}
 </defs>
 <rect width="800" height="470" fill="url(#water)"/>
-<g opacity=".6"><path d="M90 0 L140 0 L60 330 L10 330Z" fill="url(#ray)"/><path d="M300 0 L330 0 L280 300 L240 300Z" fill="url(#ray)"/><path d="M520 0 L570 0 L540 320 L470 320Z" fill="url(#ray)"/><path d="M700 0 L730 0 L740 280 L690 280Z" fill="url(#ray)"/></g>
-<path d="M0 10 Q50 2 100 10 T200 10 T300 10 T400 10 T500 10 T600 10 T700 10 T800 10 L800 0 L0 0Z" fill="#d8f5fb" opacity=".8"/>
-<g fill="#fff" opacity=".35"><circle cx="160" cy="120" r="3"/><circle cx="166" cy="100" r="2"/><circle cx="610" cy="160" r="3"/><circle cx="604" cy="138" r="2"/><circle cx="420" cy="80" r="2.5"/></g>
+<ellipse cx="380" cy="-40" rx="520" ry="260" fill="url(#glow)"/>
+<g filter="url(#blur6)" opacity=".75" class="rays"><path d="M80 0 L150 0 L70 340 L-10 340Z" fill="url(#ray)"/><path d="M290 0 L335 0 L285 310 L220 310Z" fill="url(#ray)"/><path d="M510 0 L575 0 L545 330 L455 330Z" fill="url(#ray)"/><path d="M690 0 L730 0 L750 290 L680 290Z" fill="url(#ray)"/><path d="M400 0 L420 0 L400 260 L370 260Z" fill="url(#ray)"/></g>
+<path d="M0 12 Q50 2 100 12 T200 12 T300 12 T400 12 T500 12 T600 12 T700 12 T800 12 L800 0 L0 0Z" fill="#e4f8fb" opacity=".85" filter="url(#blur2)"/>
+<path d="M-10 372 C40 352 90 360 140 350 C190 340 230 356 290 348 C350 340 420 356 480 346 C540 336 600 352 660 344 C720 336 770 350 810 346 L810 400 L-10 400Z" fill="#3f8fae" opacity=".55" filter="url(#blur2)"/>
+<g fill="#fff" class="snow"><circle cx="0" cy="10" r="0.6" opacity="0.25"/><circle cx="97" cy="63" r="1.0" opacity="0.35"/><circle cx="194" cy="116" r="1.4" opacity="0.45"/><circle cx="291" cy="169" r="0.6" opacity="0.55"/><circle cx="388" cy="222" r="1.0" opacity="0.25"/><circle cx="485" cy="275" r="1.4" opacity="0.35"/><circle cx="582" cy="328" r="0.6" opacity="0.45"/><circle cx="679" cy="51" r="1.0" opacity="0.55"/><circle cx="776" cy="104" r="1.4" opacity="0.25"/><circle cx="73" cy="157" r="0.6" opacity="0.35"/><circle cx="170" cy="210" r="1.0" opacity="0.45"/><circle cx="267" cy="263" r="1.4" opacity="0.55"/><circle cx="364" cy="316" r="0.6" opacity="0.25"/><circle cx="461" cy="39" r="1.0" opacity="0.35"/><circle cx="558" cy="92" r="1.4" opacity="0.45"/><circle cx="655" cy="145" r="0.6" opacity="0.55"/><circle cx="752" cy="198" r="1.0" opacity="0.25"/><circle cx="49" cy="251" r="1.4" opacity="0.35"/><circle cx="146" cy="304" r="0.6" opacity="0.45"/><circle cx="243" cy="27" r="1.0" opacity="0.55"/><circle cx="340" cy="80" r="1.4" opacity="0.25"/><circle cx="437" cy="133" r="0.6" opacity="0.35"/><circle cx="534" cy="186" r="1.0" opacity="0.45"/><circle cx="631" cy="239" r="1.4" opacity="0.55"/><circle cx="728" cy="292" r="0.6" opacity="0.25"/><circle cx="25" cy="15" r="1.0" opacity="0.35"/><circle cx="122" cy="68" r="1.4" opacity="0.45"/><circle cx="219" cy="121" r="0.6" opacity="0.55"/><circle cx="316" cy="174" r="1.0" opacity="0.25"/><circle cx="413" cy="227" r="1.4" opacity="0.35"/><circle cx="510" cy="280" r="0.6" opacity="0.45"/><circle cx="607" cy="333" r="1.0" opacity="0.55"/><circle cx="704" cy="56" r="1.4" opacity="0.25"/><circle cx="1" cy="109" r="0.6" opacity="0.35"/><circle cx="98" cy="162" r="1.0" opacity="0.45"/><circle cx="195" cy="215" r="1.4" opacity="0.55"/><circle cx="292" cy="268" r="0.6" opacity="0.25"/><circle cx="389" cy="321" r="1.0" opacity="0.35"/><circle cx="486" cy="44" r="1.4" opacity="0.45"/><circle cx="583" cy="97" r="0.6" opacity="0.55"/><circle cx="680" cy="150" r="1.0" opacity="0.25"/><circle cx="777" cy="203" r="1.4" opacity="0.35"/><circle cx="74" cy="256" r="0.6" opacity="0.45"/><circle cx="171" cy="309" r="1.0" opacity="0.55"/><circle cx="268" cy="32" r="1.4" opacity="0.25"/><circle cx="365" cy="85" r="0.6" opacity="0.35"/></g>
 <path d="M0 395 C120 378 240 388 360 380 C500 372 640 386 800 378 L800 470 L0 470Z" fill="url(#sand)"/>
-<path d="M-10 420 C10 340 90 320 150 340 C200 300 280 300 320 345 C350 330 380 335 405 350 C420 345 430 360 440 375 L440 470 L-10 470Z" fill="url(#rock)"/>
-<path d="M420 370 C450 320 520 300 580 330 C630 300 720 300 770 340 C790 350 810 360 810 380 L810 470 L420 470Z" fill="url(#rock)"/>
+<path d="M0 395 C120 378 240 388 360 380 C500 372 640 386 800 378 L800 470 L0 470Z" fill="#000" filter="url(#ripple)" opacity=".35"/>
+<path d="M0 395 C120 378 240 388 360 380 C500 372 640 386 800 378 L800 470 L0 470Z" fill="#000" filter="url(#caus)" opacity=".38"/>
+<path d="M0 395 C120 378 240 388 360 380 C500 372 640 386 800 378 L800 470 L0 470Z" fill="#000" filter="url(#grain)" opacity=".55"/>
+<path d="M-10 420 C10 340 90 320 150 340 C200 300 280 300 320 345 C350 330 380 335 405 350 C420 345 430 360 440 375 L440 470 L-10 470Z" fill="url(#rock)" filter="url(#rockf)"/><path d="M-10 420 C10 340 90 320 150 340 C200 300 280 300 320 345 C350 330 380 335 405 350 C420 345 430 360 440 375 L440 470 L-10 470Z" fill="#000" filter="url(#moss)" opacity=".7"/><path d="M-10 420 C10 340 90 320 150 340 C200 300 280 300 320 345 C350 330 380 335 405 350 C420 345 430 360 440 375 L440 470 L-10 470Z" fill="#000" filter="url(#caus)" opacity=".18"/>
+<path d="M420 370 C450 320 520 300 580 330 C630 300 720 300 770 340 C790 350 810 360 810 380 L810 470 L420 470Z" fill="url(#rock)" filter="url(#rockf)"/><path d="M420 370 C450 320 520 300 580 330 C630 300 720 300 770 340 C790 350 810 360 810 380 L810 470 L420 470Z" fill="#000" filter="url(#moss)" opacity=".7"/><path d="M420 370 C450 320 520 300 580 330 C630 300 720 300 770 340 C790 350 810 360 810 380 L810 470 L420 470Z" fill="#000" filter="url(#caus)" opacity=".18"/>
 <g id="gFixed"></g><g id="gAlgae"></g><g id="gFish"></g>`;
 const gFixed=scene.querySelector("#gFixed"), gAlgae=scene.querySelector("#gAlgae"), gFish=scene.querySelector("#gFish");
-
 function useArt(kind,x,y,s,parent,flip){
   const u=el("use",{href:"#a-"+kind},parent);
   u.setAttribute("transform",`translate(${x} ${y}) scale(${flip?-s:s} ${s})`);
@@ -343,8 +352,8 @@ function drawScene(){
   const s=cur();
   const nAlive=Math.round(Math.min(1,s.C/45)*CORALS.length);
   coralEls.forEach(({c,u,fuzz,band})=>{const alive=c.o<nAlive;
-    if(alive){u.style.removeProperty("--o1");u.style.removeProperty("--o2");u.style.removeProperty("--o3");u.dataset.org=c.k;}
-    else{u.style.setProperty("--o1","#d9d5cc");u.style.setProperty("--o2","#ece9e2");u.style.setProperty("--o3","#b8b2a6");u.dataset.org="dead";}
+    if(alive){u.removeAttribute("filter");u.dataset.org=c.k;}
+    else{u.setAttribute("filter","url(#deadf)");u.dataset.org="dead";}
     fuzz.style.display=alive?"none":"";
     let b=null; if(alive&&opts.wb&&c.k==="staghorn"&&c.o<4)b="#ffffff"; if(alive&&opts.bb&&(c.k==="brain"||c.k==="star")&&c.o%2===0)b="#1a1a1a";
     band.style.display=b?"":"none"; if(b)band.setAttribute("stroke",b);});
@@ -440,9 +449,13 @@ function showCard(k){
 scene.addEventListener("click",e=>{const u=e.target.closest(".org");if(u)showCard(u.dataset.org);else card.classList.remove("show");});
 document.getElementById("guideGrid").innerHTML=GUIDE_ORDER.map(k=>`<div class="tile" data-k="${k}">${mini(k)}${INFO[k].name}</div>`).join("");
 document.getElementById("guideGrid").addEventListener("click",e=>{const t=e.target.closest(".tile");if(t){guide.classList.remove("show");showCard(t.dataset.k);}});
-document.getElementById("btnGuide").onclick=()=>{card.classList.remove("show");guide.classList.add("show");};
+document.getElementById("btnGuide").onclick=()=>{card.classList.remove("show");credEl.classList.remove("show");guide.classList.add("show");};
 document.getElementById("guideClose").onclick=()=>guide.classList.remove("show");
 
+const credEl=document.getElementById("cred");
+document.getElementById("credList").innerHTML=CREDITS.map(c=>{const esc=t=>String(t).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));return `<div><b>${esc(INFO[c.k].name)}</b>: photo by ${esc(c.by)}, <a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.lic)}</a></div>`;}).join("");
+document.getElementById("btnCred").onclick=()=>{card.classList.remove("show");guide.classList.remove("show");credEl.classList.add("show");};
+document.getElementById("credClose").onclick=()=>credEl.classList.remove("show");
 window.addEventListener("resize",drawGraph);
 refresh();
 </script>
