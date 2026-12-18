@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sleigh Check: Can Santa Do It?</title>
+<style>
+/* Christmas physics game that runs beside the "Can Santa Do It?" sheet.
+   One column on phones, scene left + questions right on wide screens. */
+:root{
+  --night:#0b1630; --night2:#16264d; --ink:#1b2333; --muted:#5d6678; --line:#d8deea;
+  --card:#ffffff; --soft:#eef2f8; --cream:#fff4e3; --amber:#f4a43a; --amberd:#b86f0e;
+  --teal:#2a9d8f; --coral:#e4572e; --red:#c8102e; --green:#1f7a4a; --gold:#f2c14e;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--night);color:var(--ink);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:16px}
+body{min-height:100vh;background:linear-gradient(180deg,#0b1630 0%,#16264d 70%,#23386b 100%) fixed}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:10px 12px 40px}
+header{display:flex;align-items:center;gap:10px;color:#fff;margin-bottom:8px}
+header h1{font-size:20px;margin:0;font-family:Cambria,Georgia,serif;letter-spacing:.3px}
+header .who{margin-left:auto;font-size:13px;opacity:.85;text-align:right}
+.wallet{background:var(--gold);color:#3b2a00;border:0;border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
+nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:none;border:1px solid #3a4f80;background:#1c2e59;color:#cdd7f0;border-radius:10px;padding:6px 10px;font-size:13px;cursor:pointer}
+nav button.on{background:#fff;color:var(--night);border-color:#fff;font-weight:700}
+nav button.done::after{content:" ✓";color:#7be0a8}
+nav button.done.on::after{color:var(--green)}
+nav button.tk::before{content:"🍩 "}
+nav button:disabled{opacity:.4;cursor:default}
+.game{display:grid;grid-template-columns:1fr;gap:10px}
+@media (min-width:900px){.game{grid-template-columns:1.05fr 1fr;align-items:start}.scenebox{position:sticky;top:10px}}
+.scenebox{background:#0f1d3f;border:1px solid #2f4473;border-radius:14px;overflow:hidden}
+.scenebox svg{display:block;width:100%;height:auto}
+.gary{display:flex;gap:10px;align-items:flex-start;background:#fff;padding:10px 12px;border-top:3px solid var(--red)}
+.gary .face{flex:none;width:46px;height:46px}
+.gary p{margin:0;font-size:14.5px;line-height:1.35}
+.gary b{color:var(--red)}
+.panel{background:var(--card);border-radius:14px;padding:14px;border:1px solid var(--line)}
+.panel h2{margin:0;font-family:Cambria,Georgia,serif;font-size:22px}
+.tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--teal);margin-bottom:2px}
+.tag .tkt{color:var(--amberd);margin-left:6px}
+.intro{color:var(--muted);font-size:14.5px;margin:4px 0 10px;line-height:1.4}
+.part{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px;background:var(--soft)}
+.part.ok{background:#e8f6ee;border-color:#9fd6b6}
+.part.shown{background:var(--cream);border-color:#f0cf9a}
+.part.locked{opacity:.45;pointer-events:none}
+.part .q{font-weight:600;font-size:15px;line-height:1.35}
+.ansrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.ansrow input{width:110px;font:inherit;font-size:17px;padding:8px;border:1px solid #b9c3d6;border-radius:8px;background:#fff}
+.ansrow .x{font-size:17px;color:var(--muted)}
+.ansrow select{font:inherit;font-size:16px;padding:7px 4px;border:1px solid #b9c3d6;border-radius:8px;background:#fff}
+.ansrow .unit{font-weight:600;color:var(--muted)}
+.btn{border:0;border-radius:9px;padding:9px 14px;font-size:15px;font-weight:700;cursor:pointer;background:var(--teal);color:#fff}
+.btn.alt{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.red{background:var(--red)}
+.btn.gold{background:var(--gold);color:#3b2a00}
+.btn:disabled{opacity:.5;cursor:default}
+.fb{margin-top:7px;font-size:14px;line-height:1.35;min-height:0}
+.fb.bad{color:#a8321a}.fb.good{color:var(--green);font-weight:600}.fb.hint{color:var(--amberd)}
+.worked{margin-top:6px;background:#fff;border-left:4px solid var(--amber);padding:6px 9px;border-radius:6px;font-size:14px}
+.choices{display:grid;gap:6px;margin-top:8px}
+.choices button{text-align:left;border:1px solid #b9c3d6;background:#fff;border-radius:9px;padding:9px 11px;font-size:15px;cursor:pointer;color:var(--ink)}
+.choices button.right{background:#e8f6ee;border-color:var(--green)}
+.choices button.wrong{background:#fde9e4;border-color:var(--coral);text-decoration:line-through;opacity:.7}
+.shapes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.shapes button{border:1px solid #b9c3d6;background:#fff;border-radius:10px;padding:4px;cursor:pointer;font-size:13px;color:var(--ink)}
+.shapes button svg{width:100%;height:auto;display:block}
+.shapes button.right{border:2px solid var(--green);background:#e8f6ee}
+.shapes button.wrong{border-color:var(--coral);opacity:.55}
+.next{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+.small{font-size:12.5px;color:var(--muted)}
+/* boss */
+.slider{margin-top:10px}
+.slider label{display:flex;justify-content:space-between;font-weight:600;font-size:14.5px}
+.slider label span{color:var(--teal);font-variant-numeric:tabular-nums}
+.slider input{width:100%;accent-color:var(--teal);height:28px}
+.slider .small{margin-top:-2px}
+.meters{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.meter{border-radius:10px;padding:7px 9px;border:1px solid var(--line);background:#fff}
+.meter .k{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.meter .v{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.meter.good{border-color:#9fd6b6;background:#e8f6ee}.meter.bad{border-color:#f3b3a2;background:#fdeee9}
+/* bonus */
+.timer{height:10px;border-radius:5px;background:repeating-linear-gradient(45deg,#c8102e 0 10px,#fff 10px 20px);transition:width 1s linear;margin:6px 0 2px}
+.timerbox{background:#eee;border-radius:5px;overflow:hidden}
+/* overlay */
+.overlay{position:fixed;inset:0;background:rgba(5,10,25,.82);z-index:10;display:flex;align-items:center;justify-content:center;padding:16px}
+.overlay[hidden]{display:none}
+.sheet{background:#fff;border-radius:16px;max-width:440px;width:100%;max-height:92vh;overflow:auto;padding:16px}
+.ticket{position:relative;border-radius:16px;padding:18px 16px 16px;text-align:center;
+  background:radial-gradient(circle at 0 50%,transparent 14px,#fff6dc 15px) left/51% 100% no-repeat,
+             radial-gradient(circle at 100% 50%,transparent 14px,#fff6dc 15px) right/51% 100% no-repeat;
+  border:0;filter:drop-shadow(0 0 0 #000)}
+.ticket .ring{border:3px dashed var(--amber);border-radius:12px;padding:14px 10px}
+.ticket h3{margin:0;font-family:Cambria,Georgia,serif;font-size:30px;color:var(--red)}
+.ticket .big{font-size:64px;line-height:1;margin:6px 0}
+.ticket .nm{font-size:22px;font-weight:800;margin:6px 0 2px}
+.ticket .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:20px;letter-spacing:2px;background:#fff;border-radius:8px;display:inline-block;padding:3px 10px;margin-top:6px;border:1px solid #f0cf9a}
+.ticket .stamp{position:absolute;right:16px;top:16px;transform:rotate(-14deg);border:4px solid var(--green);color:var(--green);font-weight:900;font-size:20px;padding:2px 8px;border-radius:8px;background:#ffffffcc}
+.wlist{list-style:none;padding:0;margin:10px 0}
+.wlist li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.wlist .used{color:var(--green);font-weight:700}
+input.nameIn{width:100%;font:inherit;font-size:18px;padding:10px;border:1px solid #b9c3d6;border-radius:10px;margin:8px 0}
+/* scene animation helpers */
+.scroll{animation:scroll 1.2s linear infinite}
+@keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-120px)}}
+.play .scroll{animation-duration:.08s}
+.blinkeye{opacity:0}
+.play .blinkeye{animation:fadein .4s 0.3s forwards}
+@keyframes fadein{to{opacity:1}}
+.lid{transform-origin:center;transform-box:fill-box;transform:scaleY(0)}
+.play .lid{animation:blink 1.6s .8s infinite}
+@keyframes blink{0%,40%,60%,100%{transform:scaleY(0)}48%,52%{transform:scaleY(1)}}
+.needle{transform-origin:200px 170px;transform:rotate(-180deg);transition:transform 2.2s cubic-bezier(.3,1.4,.5,1)}
+.play .needle{transform:rotate(30deg)}
+.boom{opacity:0;transform-origin:center;transform-box:fill-box}
+.play .boom{animation:boom .6s 2s forwards}
+@keyframes boom{0%{opacity:0;transform:scale(.2)}70%{opacity:1;transform:scale(1.2)}100%{opacity:1;transform:scale(1)}}
+.shake{transform-origin:center;transform-box:fill-box}
+.play .shake{animation:shake .12s 1.6s 6}
+@keyframes shake{0%,100%{transform:translate(0)}25%{transform:translate(-4px,2px)}75%{transform:translate(4px,-2px)}}
+.probe{transform:translateX(0)}
+.play .probe{animation:leave 2.4s .4s forwards}
+@keyframes leave{to{transform:translateX(-260px)}}
+.drain{transform-origin:left;transform-box:fill-box;transition:transform 2.5s ease-in}
+.play .drain{transform:scaleX(0)}
+.bill{transform:translateY(240px)}
+.play .bill{animation:billin .7s 2.4s forwards}
+@keyframes billin{to{transform:translateY(0)}}
+.herd{opacity:0}
+.play .herd{animation:fadein .3s forwards}
+.sign{transform:translateY(200px)}
+.play .sign{animation:billin .6s 2.6s forwards}
+.drop{transform:translateY(-130px)}
+.play .drop{animation:dropin 1.4s cubic-bezier(.5,0,1,.5) forwards}
+@keyframes dropin{55%{transform:translateY(0)}100%{transform:translateY(150px)}}
+.roofL,.roofR{transform-box:fill-box}
+.roofL{transform-origin:left bottom}.roofR{transform-origin:right bottom}
+.play .roofL{animation:roofl .5s .75s forwards}.play .roofR{animation:roofr .5s .75s forwards}
+@keyframes roofl{to{transform:rotate(-35deg) translateY(10px)}}
+@keyframes roofr{to{transform:rotate(35deg) translateY(10px)}}
+.crunch{opacity:0}
+.play .crunch{animation:boom .5s .9s forwards}
+.flow{stroke-dasharray:10 10;animation:flow 1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-40}}
+.flame{transform-origin:center bottom;transform-box:fill-box;animation:flick .25s infinite alternate}
+@keyframes flick{to{transform:scaleY(1.25) scaleX(.9)}}
+.bob{animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="wrap">
+  <header>
+    <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#c8102e"/><path d="M9 25h22l-3 5H12z" fill="#fff"/><path d="M12 24c2-8 6-13 12-13 3 0 5 2 5 5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="29" cy="17" r="3" fill="#fff"/></svg>
+    <div><h1>Sleigh Check</h1><div style="font-size:12.5px;opacity:.8">North Pole Department of Sleigh Safety</div></div>
+    <div class="who"><button class="wallet" id="walletBtn">🍩 <span id="tkCount">0 tickets</span></button></div>
+  </header>
+  <nav id="nav"></nav>
+  <div class="game">
+    <div class="scenebox">
+      <div id="scene"></div>
+      <div class="gary">
+        <svg class="face" viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="28" r="15" fill="#f3c9a4"/><path d="M8 20 L25 2 L42 20 Z" fill="#1f7a4a"/><circle cx="25" cy="3" r="3" fill="#fff"/><rect x="8" y="18" width="34" height="5" rx="2.5" fill="#fff"/><path d="M8 26 L2 20 L10 24Z M42 26 L48 20 L40 24Z" fill="#f3c9a4"/><circle cx="19" cy="29" r="1.8" fill="#1b2333"/><circle cx="31" cy="29" r="1.8" fill="#1b2333"/><path d="M16 26h6M28 26h6" stroke="#1b2333" stroke-width="1.4"/><path d="M20 36q5 2 10 0" stroke="#1b2333" stroke-width="1.6" fill="none"/><rect x="14" y="27" width="10" height="5" rx="2" fill="none" stroke="#1b2333" stroke-width="1"/><rect x="26" y="27" width="10" height="5" rx="2" fill="none" stroke="#1b2333" stroke-width="1"/></svg>
+        <p id="garyTxt"></p>
+      </div>
+    </div>
+    <div class="panel" id="panel"></div>
+  </div>
+</div>
+
+<div class="overlay" id="ov" hidden><div class="sheet" id="ovBody"></div></div>
+
+<script>
+"use strict";
+/* ---------- numbers from the sheet (kept unrounded) ---------- */
+const HOMES=4.00e8, HOURS=31.0, DT=HOURS*3600, GAP=1000, MP=2.00, TACC=10.0, PREIN=750, AREA=0.500, G=9.81;
+const T_HOME=DT/HOMES, BLINK=0.1/T_HOME, DIST=HOMES*GAP, V=DIST/DT, PARKER=1.92e5, TIMES=V/PARKER;
+const MASS=HOMES*MP, EK=0.5*MASS*V*V, WORLD=6e20, YEARS=EK/WORLD, POWER=EK/TACC, NREIN=POWER/PREIN;
+const FG=MASS*G, PRES=FG/AREA;
+
+/* ---------- formatting ---------- */
+const SUP={"-":"⁻","0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹"};
+function sci(x,s=3){ if(x===0)return "0"; const e=Math.floor(Math.log10(Math.abs(x))); let m=x/10**e;
+  let ms=m.toPrecision(s); if(parseFloat(ms)>=10){ms=(m/10).toPrecision(s);return ms+" × 10"+sup(e+1);}
+  return e===0?ms:ms+" × 10"+sup(e);}
+function sup(n){return String(n).split("").map(c=>SUP[c]).join("");}
+function nice(x,s=3){ const a=Math.abs(x); if(a>=0.01&&a<1e5) return Number(x.toPrecision(s)).toLocaleString("en-CA"); return sci(x,s);}
+
+/* ---------- levels ---------- */
+// part: {type:"num", q, unit, ans, tol, hint, worked, traps:[{v,msg}]}  or {type:"mc", q, choices, correct, why}
+const LEVELS=[
+ {id:"pit",name:"1 Pit Stop",sheet:"Sheet Q1",ticket:false,title:"Pit Stop",
+  intro:"Santa has 31.0 h (the night moves west with the time zones) to visit 4.00 × 10⁸ homes.",
+  gary:"Hi, I'm <b>Gary</b>, Senior Sleigh Safety Inspector. Second-worst job at the North Pole, after cleaning the reindeer barn. First question: how long does Santa actually get at each house?",
+  win:`Santa gets <b>${sci(T_HOME)} s</b> per house. In one blink he hits about <b>${Math.round(BLINK)} houses</b>. That's not enough time to eat a cookie. That's barely enough time to <i>see</i> a cookie.`,
+  parts:[
+   {type:"num",q:"How many seconds does Santa have in total?",unit:"s",ans:DT,
+    hint:"Change hours to seconds: 1 h = 3600 s.",worked:"Δt = 31.0 h × 3600 s/h = 1.116 × 10⁵ s",
+    traps:[{v:HOURS*60,msg:"That's minutes. Multiply by 3600 to get seconds."}]},
+   {type:"num",q:"How much time does Santa have at each home?",unit:"s",ans:T_HOME,
+    hint:"Total time ÷ number of homes. Use seconds, not hours.",worked:"1.116 × 10⁵ s ÷ 4.00 × 10⁸ homes = 2.79 × 10⁻⁴ s",
+    traps:[{v:HOURS/HOMES,msg:"Looks like you used hours. Use your time in seconds."},{v:HOMES/DT,msg:"Upside down! Divide the time by the number of homes."}]},
+   {type:"num",q:"A blink takes about 0.1 s. About how many homes does Santa visit in one blink?",unit:"homes",ans:BLINK,tol:0.06,
+    hint:"0.1 s ÷ (time per home).",worked:"0.1 s ÷ 2.79 × 10⁻⁴ s ≈ 360 homes",traps:[]}
+  ]},
+ {id:"speed",name:"2 Speedometer",sheet:"Sheet Q2",ticket:true,title:"Speedometer",
+  intro:"Homes are 1.00 km apart. The Parker Solar Probe, the fastest thing people have built, reached 1.92 × 10⁵ m/s.",
+  gary:"Next, the speedometer. Fun fact: the sleigh's speedometer only goes up to 200 km/h, because we bought it at a garage sale.",
+  win:`Santa averages <b>${sci(V)} m/s</b>, about <b>${TIMES.toFixed(1)} times</b> faster than the Parker Solar Probe and about 1.2% of the speed of light. Gary is writing a speeding ticket. It is 40 pages long.`,
+  parts:[
+   {type:"num",q:"Find the total distance Santa travels, in metres.",unit:"m",ans:DIST,
+    hint:"Number of homes × 1.00 km, then change km to m (× 1000).",worked:"4.00 × 10⁸ × 1.00 km = 4.00 × 10⁸ km = 4.00 × 10¹¹ m",
+    traps:[{v:HOMES,msg:"That's in kilometres. Change it to metres (× 1000)."}]},
+   {type:"num",q:"Find Santa's average speed.",unit:"m/s",ans:V,
+    hint:"v = d ÷ Δt, with d in metres and Δt in seconds.",worked:"v = 4.00 × 10¹¹ m ÷ 1.116 × 10⁵ s = 3.58 × 10⁶ m/s",
+    traps:[{v:DIST/HOURS,msg:"That's metres per HOUR. Use Δt in seconds."},{v:DT/DIST,msg:"Upside down! Speed is distance ÷ time."},{v:HOMES/DT,msg:"Check your distance: it should be in metres."}]},
+   {type:"num",q:"How many times faster than the Parker Solar Probe is Santa?",unit:"times",ans:TIMES,
+    hint:"Santa's speed ÷ the probe's speed.",worked:"3.584 × 10⁶ m/s ÷ 1.92 × 10⁵ m/s = 18.7 times",
+    traps:[{v:1/TIMES,msg:"Upside down! Divide Santa's speed by the probe's speed."}]}
+  ]},
+ {id:"energy",name:"3 Power Bill",sheet:"Sheet Q3",ticket:false,title:"Power Bill",
+  intro:"Each home gets 2.00 kg of presents. Ignore the mass of Santa and the sleigh. The whole world uses about 6 × 10²⁰ J of energy in a year.",
+  gary:"Accounting wants to know how much energy it takes to get this thing moving. Accounting is three elves in a trench coat.",
+  win:`The loaded sleigh has <b>${sci(EK)} J</b> of kinetic energy, about <b>${Math.round(YEARS)} years</b> of the whole world's energy, just to get going. North Pole Hydro has sent Gary the bill.`,
+  parts:[
+   {type:"num",q:"Find the mass of the presents at the start of the night.",unit:"kg",ans:MASS,
+    hint:"Number of homes × 2.00 kg.",worked:"4.00 × 10⁸ × 2.00 kg = 8.00 × 10⁸ kg (about 7 CN Towers)",traps:[]},
+   {type:"num",q:"Find the kinetic energy of the loaded sleigh at top speed (use your speed from Level 2).",unit:"J",ans:EK,
+    hint:"E<sub>k</sub> = ½mv². Square the speed first, then multiply by m and by ½.",worked:"E<sub>k</sub> = ½(8.00 × 10⁸ kg)(3.584 × 10⁶ m/s)² = 5.14 × 10²¹ J",
+    traps:[{v:2*EK,msg:"So close. Did you forget the ½?"},{v:0.5*MASS*V,msg:"Did you forget to square the speed?"},{v:0.5*MASS*V*V/1e6,msg:"Check your speed: use m/s, not km/s."}]},
+   {type:"num",q:"How many years of the whole world's energy is that?",unit:"years",ans:YEARS,tol:0.06,
+    hint:"Santa's E<sub>k</sub> ÷ 6 × 10²⁰ J per year.",worked:"5.14 × 10²¹ J ÷ 6 × 10²⁰ J/year ≈ 9 years",
+    traps:[{v:1/YEARS,msg:"Upside down! Divide Santa's energy by the world's yearly energy."}]}
+  ]},
+ {id:"reindeer",name:"4 Hiring Reindeer",sheet:"Sheet Q4",ticket:true,title:"Hiring Reindeer",
+  intro:"The sleigh must reach top speed in 10.0 s. One real reindeer can put out about 7.50 × 10² W.",
+  gary:"Santa says eight reindeer is plenty. Santa also says the cookies are \"for quality control\". Let's check his math.",
+  win:`Santa needs <b>${sci(POWER)} W</b>, which is <b>${sci(NREIN)} reindeer</b>. There are only a few million reindeer on Earth. The reindeer union has gone on strike.`,
+  parts:[
+   {type:"num",q:"Find the power needed to give the sleigh its kinetic energy in 10.0 s.",unit:"W",ans:POWER,
+    hint:"Power = E ÷ Δt, with your E<sub>k</sub> from Level 3.",worked:"Power = 5.14 × 10²¹ J ÷ 10.0 s = 5.14 × 10²⁰ W",
+    traps:[{v:EK*TACC,msg:"Divide by the time, don't multiply."}]},
+   {type:"num",q:"How many real reindeer would it take?",unit:"reindeer",ans:NREIN,
+    hint:"Total power needed ÷ power of one reindeer.",worked:"5.14 × 10²⁰ W ÷ 7.50 × 10² W = 6.85 × 10¹⁷ reindeer",
+    traps:[{v:POWER*PREIN,msg:"Divide by one reindeer's power, don't multiply."},{v:PREIN/POWER,msg:"Upside down! Total power ÷ one reindeer's power."}]}
+  ]},
+ {id:"roof",name:"5 Roof Test",sheet:"Sheet Q5",ticket:false,title:"Roof Test",
+  intro:"The fully loaded sleigh lands on a roof. Its runners touch an area of 0.500 m². A house roof is built to hold about 2 kPa of snow.",
+  gary:"Building inspection time. I've brought my hard hat. And a second hard hat, for my first hard hat.",
+  win:`The runners push on the roof with <b>${sci(PRES)} Pa</b>, about 8 million times what the roof can hold. The sleigh goes straight to the basement. Gary is filling out an insurance form.`,
+  parts:[
+   {type:"num",q:"Find the force of gravity on the presents.",unit:"N",ans:FG,
+    hint:"F<sub>g</sub> = mg, with g = 9.81 N/kg.",worked:"F<sub>g</sub> = (8.00 × 10⁸ kg)(9.81 N/kg) = 7.85 × 10⁹ N",
+    traps:[{v:MASS/G,msg:"Multiply by g, don't divide."}]},
+   {type:"num",q:"Find the pressure under the runners.",unit:"Pa",ans:PRES,
+    hint:"P = F ÷ A, with A = 0.500 m².",worked:"P = 7.848 × 10⁹ N ÷ 0.500 m² = 1.57 × 10¹⁰ Pa",
+    traps:[{v:FG*AREA,msg:"Divide the force by the area, don't multiply."},{v:MASS/AREA,msg:"Use the force (F = mg), not the mass."},{v:AREA/FG,msg:"Upside down! Pressure = force ÷ area."}]},
+   {type:"mc",q:"A roof holds about 2 kPa (2000 Pa). Will it hold the sleigh?",
+    choices:["Yes, easily","Only just","No, not even close"],correct:2,why:"1.57 × 10¹⁰ Pa is about 8 million times more than 2000 Pa."}
+  ]},
+ {id:"drag",name:"6 Wind Tunnel",sheet:"Sheet Q6",ticket:true,title:"Wind Tunnel",
+  intro:"At millions of metres per second, air drag on the sleigh is enormous. Time for the wind tunnel.",
+  gary:"Last inspection before the boss level. Please stand behind the yellow line. The last elf who stood in front of the yellow line is now a very flat elf.",
+  win:"The teardrop pod wins. Air flows smoothly around it, so it leaves only a small low-pressure wake and has much less drag. The elves want to know if it can still have a cup holder.",
+  parts:[
+   {type:"mc",q:"Work done against drag turns the sleigh's kinetic energy into which form of energy?",
+    choices:["Gravitational energy","Thermal energy (in the sleigh and the air)","Elastic energy","Chemical energy"],correct:1,
+    why:"Drag heats the sleigh and the air. At this speed the sleigh would heat up and burn like a meteor."},
+   {type:"shape",q:"Pick the sleigh shape the elves should build to cut drag.",correct:2,
+    why:"A smooth, pointed teardrop lets air flow smoothly (laminar flow) around it."},
+   {type:"mc",q:"Why does streamlining reduce drag?",
+    choices:["It makes the sleigh lighter","Air flows smoothly around it, so the low-pressure wake behind it is smaller","It makes the air thinner","It stops gravity from acting on the sleigh"],correct:1,
+    why:"A smaller low-pressure wake means less pressure difference between front and back, so less drag."}
+  ]},
+ {id:"boss",name:"Boss: Fix the Plan",sheet:"Sheet Q7",ticket:true,title:"Boss Level: Fix Santa's Plan",boss:true,
+  intro:"No magic allowed. Change Santa's plan until every sleigh needs <b>9 reindeer or fewer</b> AND the roof holds (<b>2 kPa or less</b>).",
+  gary:"Santa has asked me to \"make the numbers work\". He did not say how. Use the sliders. Then write your verdict for Question 7 on your sheet."},
+ {id:"bonus",name:"Bonus: Elf Speed Round",sheet:"Review",ticket:true,title:"Bonus: Elf Speed Round",bonus:true,
+  intro:"8 quick questions from Units 2 to 4. Get <b>7 out of 8</b> before the candy cane runs out (2 minutes). You can try again.",
+  gary:"The elves need to pass a physics test before they're allowed near the sleigh. Last year an elf failed and got assigned to glitter. Nobody ever gets the glitter out."}
+];
+const BONUS_QS=[
+ {q:"Which way does friction act on a box sliding to the right?",c:["To the right","To the left","Up","Down"],a:1},
+ {q:"A block-and-tackle has 4 support strands holding the load. What is its ideal mechanical advantage?",c:["2","3","4","5"],a:2},
+ {q:"The efficiency of a real machine is always…",c:["exactly 100%","more than 100%","less than 100%","0%"],a:2},
+ {q:"Torque is…",c:["a type of force","the turning effect of a force","the same as work","a type of energy"],a:1},
+ {q:"You push with the same force on a smaller area. The pressure is…",c:["greater","smaller","the same","zero"],a:0},
+ {q:"Pascal's principle: pressure applied to a fluid in a closed container is…",c:["lost in the fluid","felt only at the bottom","transmitted equally to all parts of the fluid","doubled"],a:2},
+ {q:"Bernoulli's principle: where a fluid moves faster, its pressure is…",c:["higher","lower","the same","zero"],a:1},
+ {q:"Heat is…",c:["a form of energy stored in objects","a transfer of thermal energy","the same as temperature","a type of force"],a:1},
+ {q:"A sled's speed doubles. Its kinetic energy becomes…",c:["2 times bigger","4 times bigger","half as big","the same"],a:1},
+ {q:"Why is a pneumatic (air) system \"springier\" than a hydraulic one?",c:["Air is compressible","Air is heavier than oil","Air has no pressure","Oil is compressible"],a:0},
+ {q:"A force does no work on an object when…",c:["the object speeds up","the object doesn't move","the force is large","the object is heavy"],a:1},
+ {q:"Density is…",c:["mass ÷ volume","volume ÷ mass","force ÷ area","mass × g"],a:0}
+];
+
+/* ---------- state ---------- */
+const KEY="sleighCheck_v1";
+let S=load();
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+S.name=S.name||""; S.lv=S.lv||{}; S.tickets=S.tickets||{}; S.cur=S.cur||"pit";
+function lvState(id){return S.lv[id]=S.lv[id]||{parts:{},done:false};}
+function unlocked(i){ if(i===0) return true; const prev=LEVELS[i-1]; if(prev.bonus) return true;
+  return lvState(prev.id).done || LEVELS[i].bonus; }
+
+/* ---------- nav ---------- */
+function drawNav(){
+  const nav=document.getElementById("nav"); nav.innerHTML="";
+  LEVELS.forEach((L,i)=>{const b=document.createElement("button"); b.textContent=L.name;
+    if(L.ticket) b.classList.add("tk"); if(S.cur===L.id) b.classList.add("on"); if(lvState(L.id).done) b.classList.add("done");
+    b.disabled=!unlocked(i); b.onclick=()=>go(L.id); nav.appendChild(b);});
+  const nT=Object.keys(S.tickets).length; document.getElementById("tkCount").textContent=nT+(nT===1?" ticket":" tickets");
+  const on=nav.querySelector(".on"); if(on) on.scrollIntoView({block:"nearest",inline:"center"});
+}
+function go(id){S.cur=id;save();render();window.scrollTo({top:0,behavior:"smooth"});}
+
+/* ---------- scenes (SVG) ---------- */
+const SKY=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1630"/><stop offset="1" stop-color="#2b4583"/></linearGradient>
+<radialGradient id="moon"><stop offset="0" stop-color="#fffbe8"/><stop offset="1" stop-color="#f3e6b6"/></radialGradient></defs>
+<rect width="400" height="240" fill="url(#sky)"/>
+<g fill="#fff" opacity=".8"><circle cx="30" cy="20" r="1.2"/><circle cx="90" cy="45" r="1"/><circle cx="150" cy="15" r="1.4"/><circle cx="230" cy="35" r="1"/><circle cx="300" cy="18" r="1.3"/><circle cx="370" cy="50" r="1"/><circle cx="60" cy="80" r=".9"/><circle cx="270" cy="70" r=".9"/></g>
+<circle cx="345" cy="38" r="20" fill="url(#moon)"/>`;
+function sleigh(x,y,s=1,flip=false){ // Santa + sleigh, facing right
+  return `<g transform="translate(${x} ${y}) scale(${flip?-s:s} ${s})">
+  <path d="M-46 22 H30 q12 0 14 -10" fill="none" stroke="#d9b45a" stroke-width="3" stroke-linecap="round"/>
+  <path d="M-38 22 v-6 M20 22 v-6" stroke="#d9b45a" stroke-width="2.5"/>
+  <path d="M-44 16 q-6 -22 8 -26 h12 q6 0 8 10 h30 q10 0 12 -8 l4 0 q0 24 -20 24z" fill="#c8102e" stroke="#7c0a1c" stroke-width="1.5"/>
+  <path d="M-40 6 h66" stroke="#f2c14e" stroke-width="2"/>
+  <ellipse cx="-30" cy="-14" rx="13" ry="12" fill="#8a5a2b"/><path d="M-36 -24 q6 -6 12 0" stroke="#c49a5a" stroke-width="2" fill="none"/>
+  <rect x="-8" y="-22" width="20" height="18" rx="8" fill="#c8102e"/>
+  <circle cx="2" cy="-30" r="7" fill="#f3c9a4"/><path d="M-5 -28 q7 12 14 0 q-2 8 -7 8 q-5 0 -7 -8z" fill="#fff"/>
+  <path d="M-6 -33 q8 -14 16 -2 q4 2 2 6 l-18 0z" fill="#c8102e"/><circle cx="13" cy="-28" r="2.5" fill="#fff"/><rect x="-7" y="-35" width="16" height="3.5" rx="1.7" fill="#fff"/>
+  </g>`;}
+function reindeer(x,y,s=1){
+  return `<g transform="translate(${x} ${y}) scale(${s})">
+  <ellipse cx="0" cy="0" rx="16" ry="8" fill="#8a5a2b"/><path d="M-12 5 l-3 13 M-6 6 l-1 12 M8 6 l2 12 M13 4 l4 13" stroke="#5c3b1b" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M12 -3 l8 -10" stroke="#8a5a2b" stroke-width="6" stroke-linecap="round"/><ellipse cx="24" cy="-14" rx="6" ry="4" fill="#8a5a2b"/>
+  <circle cx="29" cy="-13" r="1.8" fill="#2b1a0b"/><circle cx="23" cy="-16" r="1" fill="#fff"/>
+  <path d="M20 -17 l-3 -9 m1.5 4 l-5 -2 M24 -18 l3 -9 m-1.5 4 l5 -2" stroke="#c49a5a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  <path d="M-15 -2 q-5 -2 -4 -6" stroke="#8a5a2b" stroke-width="3" fill="none"/></g>`;}
+function house(x,base,w=60,h=40,roof="#7c3a2e",wall="#e9dcc3"){
+  return `<g><rect x="${x}" y="${base-h}" width="${w}" height="${h}" fill="${wall}"/>
+  <path d="M${x-6} ${base-h} L${x+w/2} ${base-h-26} L${x+w+6} ${base-h}Z" fill="${roof}"/>
+  <path d="M${x-6} ${base-h} L${x+w/2} ${base-h-26} L${x+w+6} ${base-h}" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="${x+8}" y="${base-h+10}" width="13" height="12" fill="#f8d86a"/><rect x="${x+w-21}" y="${base-h+10}" width="13" height="12" fill="#f8d86a"/>
+  <rect x="${x+w/2-6}" y="${base-18}" width="12" height="18" fill="#6b3b22"/></g>`;}
+const GROUND=`<path d="M0 200 Q100 188 200 198 T400 194 V240 H0Z" fill="#eef3fb"/>`;
+
+const SCENES={
+ pit:()=>{let hs="";for(let i=0;i<8;i++)hs+=house(i*120+20,205,56,34,i%2?"#2a6f5e":"#7c3a2e");
+  return `<svg viewBox="0 0 400 240" role="img" aria-label="Santa flying over a row of houses">${SKY}
+  <g class="scroll">${hs}</g>${GROUND}
+  <g class="bob">${reindeer(300,92,.8)}${reindeer(255,100,.8)}<path d="M232 104 L285 98 M190 120 L240 104" stroke="#5c3b1b" stroke-width="1.2"/>${sleigh(160,110,.9)}</g>
+  <g class="blinkeye"><rect x="12" y="12" width="150" height="62" rx="10" fill="#fff"/>
+  <ellipse cx="44" cy="42" rx="22" ry="13" fill="#fff" stroke="#1b2333" stroke-width="2"/><circle cx="44" cy="42" r="7" fill="#2a6fb8"/><circle cx="44" cy="42" r="3" fill="#000"/>
+  <ellipse class="lid" cx="44" cy="42" rx="23" ry="14" fill="#f3c9a4" stroke="#1b2333" stroke-width="2"/>
+  <text x="72" y="38" font-size="15" font-weight="800" fill="#c8102e">1 blink =</text><text x="72" y="58" font-size="15" font-weight="800" fill="#1b2333">${Math.round(BLINK)} houses</text></g></svg>`;},
+ speed:()=>{let ticks="";for(let i=0;i<=10;i++){const a=(-170+i*16)*Math.PI/180;ticks+=`<line x1="${200+Math.cos(a)*92}" y1="${170+Math.sin(a)*92}" x2="${200+Math.cos(a)*104}" y2="${170+Math.sin(a)*104}" stroke="#fff" stroke-width="3"/>`;}
+  return `<svg viewBox="0 0 400 240" role="img" aria-label="Sleigh speedometer">${SKY}
+  <g class="shake"><path d="M90 170 A110 110 0 0 1 310 170" fill="none" stroke="#2b3f6e" stroke-width="22"/>
+  <path d="M90 170 A110 110 0 0 1 280 100" fill="none" stroke="#2a9d8f" stroke-width="8"/>
+  <path d="M280 100 A110 110 0 0 1 310 170" fill="none" stroke="#e4572e" stroke-width="8"/>${ticks}
+  <text x="200" y="120" text-anchor="middle" fill="#fff" font-size="12" opacity=".8">km/h</text>
+  <text x="96" y="196" fill="#cdd7f0" font-size="11">0</text><text x="292" y="196" fill="#cdd7f0" font-size="11">200</text>
+  <line class="needle" x1="200" y1="170" x2="294" y2="170" stroke="#f2c14e" stroke-width="5" stroke-linecap="round"/><circle cx="200" cy="170" r="9" fill="#f2c14e"/></g>
+  <g class="probe"><g transform="translate(70 60)"><rect x="-14" y="-8" width="28" height="16" fill="#cfd6e4"/><rect x="-40" y="-5" width="24" height="10" fill="#3b5ba8"/><rect x="16" y="-5" width="24" height="10" fill="#3b5ba8"/><path d="M-14 -8 l14 -12 l14 12z" fill="#e8e8e8"/><text x="0" y="26" text-anchor="middle" fill="#fff" font-size="10">Parker Probe</text></g></g>
+  <g class="boom"><path d="M300 40 l12 22 24 -10 -8 24 24 8 -24 10 8 24 -24 -10 -12 22 -12 -22 -24 10 8 -24 -24 -10 24 -8 -8 -24 24 10z" fill="#f2c14e"/>
+  <text x="300" y="98" text-anchor="middle" font-weight="900" font-size="16" fill="#c8102e">${Math.round(V/1000).toLocaleString("en-CA")}</text><text x="300" y="112" text-anchor="middle" font-weight="800" font-size="11" fill="#1b2333">km/s!</text></g>
+  ${GROUND}</svg>`;},
+ energy:()=>`<svg viewBox="0 0 400 240" role="img" aria-label="World energy meter and a power bill">${SKY}${GROUND}
+  <text x="20" y="40" fill="#fff" font-size="14" font-weight="700">World energy supply</text>
+  <rect x="20" y="50" width="250" height="26" rx="6" fill="#2b3f6e"/>
+  <rect class="drain" x="20" y="50" width="250" height="26" rx="6" fill="#2a9d8f"/>
+  <text x="145" y="68" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">9 years of it</text>
+  <g transform="translate(70 150)">${reindeer(0,0,1)}</g>${sleigh(150,165,.9)}
+  <g class="bill"><rect x="250" y="88" width="132" height="136" rx="6" fill="#fff" stroke="#c8102e" stroke-width="2"/>
+  <text x="316" y="108" text-anchor="middle" font-size="12" font-weight="800" fill="#c8102e">NORTH POLE HYDRO</text>
+  <text x="262" y="130" font-size="10" fill="#1b2333">Account: Gary (Elf)</text><text x="262" y="146" font-size="10" fill="#1b2333">Energy used:</text>
+  <text x="262" y="164" font-size="14" font-weight="800" fill="#1b2333">${sci(EK)} J</text>
+  <text x="262" y="186" font-size="10" fill="#1b2333">Amount due:</text><text x="262" y="204" font-size="13" font-weight="800" fill="#c8102e">ALL THE MONEY</text></g></svg>`,
+ reindeer:()=>{let herd="";for(let r=0;r<5;r++)for(let c=0;c<9;c++)herd+=reindeer(25+c*42+(r%2)*18,110+r*20,.55);
+  return `<svg viewBox="0 0 400 240" role="img" aria-label="A huge herd of reindeer and a strike sign">${SKY}${GROUND}
+  <g>${reindeer(140,170,1)}${reindeer(200,170,1)}${reindeer(260,170,1)}</g>
+  <g class="herd">${herd}</g>
+  <rect x="14" y="14" width="232" height="40" rx="8" fill="#fff"/><text x="24" y="30" font-size="11" fill="#5d6678">Reindeer needed</text>
+  <text id="reinCount" x="24" y="47" font-size="12.5" font-weight="800" fill="#1b2333">8</text>
+  <g class="sign"><rect x="292" y="70" width="5" height="120" fill="#8a5a2b"/><rect x="250" y="60" width="92" height="56" fill="#fff" stroke="#c8102e" stroke-width="3"/>
+  <text x="296" y="80" text-anchor="middle" font-size="10" font-weight="800" fill="#c8102e">REINDEER</text><text x="296" y="94" text-anchor="middle" font-size="10" font-weight="800" fill="#c8102e">UNION</text><text x="296" y="110" text-anchor="middle" font-size="13" font-weight="900" fill="#1b2333">ON STRIKE</text></g></svg>`;},
+ roof:()=>`<svg viewBox="0 0 400 240" role="img" aria-label="A sleigh crashing through a roof">${SKY}${GROUND}
+  <rect x="120" y="130" width="160" height="72" fill="#e9dcc3"/><rect x="136" y="146" width="26" height="22" fill="#f8d86a"/><rect x="238" y="146" width="26" height="22" fill="#f8d86a"/><rect x="190" y="166" width="22" height="36" fill="#6b3b22"/>
+  <g class="drop">${sleigh(200,82,1)}</g>
+  <path class="roofL" d="M108 130 L200 74 L200 130Z" fill="#7c3a2e" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+  <path class="roofR" d="M200 74 L292 130 L200 130Z" fill="#7c3a2e" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+  <g class="crunch"><text x="200" y="40" text-anchor="middle" font-size="34" font-weight="900" fill="#f2c14e" stroke="#c8102e" stroke-width="2">CRUNCH!</text></g>
+  <text x="390" y="226" text-anchor="end" font-size="11" fill="#5d6678">Roof limit: about 2 kPa</text></svg>`,
+ drag:(st)=>{const ok=st&&st.done;
+  return `<svg viewBox="0 0 400 240" role="img" aria-label="Wind tunnel">${SKY}
+  <rect x="10" y="60" width="380" height="120" rx="10" fill="#d9e6f7" stroke="#9fb6d8" stroke-width="3"/>
+  ${ok?[70,90,104,136,150,170].map(y=>{const dy=y<120?-(y>95?20:9):(y<145?20:9);return `<path class="flow" d="M20 ${y} C120 ${y} 150 ${y+dy} 225 ${y+dy} S320 ${y} 380 ${y}" fill="none" stroke="#2a9d8f" stroke-width="2"/>`;}).join("")
+     :[80,100,120,140,160].map((y,i)=>`<path class="flow" d="M20 ${y} H150" fill="none" stroke="#2a9d8f" stroke-width="2"/><path d="M250 ${y} q20 ${i%2?-14:14} 40 0 t40 0" fill="none" stroke="#e4572e" stroke-width="2"/>`).join("")}
+  ${ok?`<path d="M150 120 C170 98 230 100 300 120 C230 140 170 142 150 120Z" fill="#c8102e" stroke="#7c0a1c" stroke-width="2"/><circle cx="185" cy="114" r="6" fill="#bfe3ff"/>`
+     :`<g transform="translate(200 132)">${sleigh(0,0,1)}</g><g transform="translate(150 96)"><path class="flame" d="M0 30 q-10 -16 0 -30 q4 10 10 4 q4 14 -10 26z" fill="#f4a43a"/></g><g transform="translate(236 92)"><path class="flame" d="M0 30 q-10 -16 0 -30 q4 10 10 4 q4 14 -10 26z" fill="#e4572e"/></g>`}
+  <text x="20" y="52" fill="#fff" font-size="13" font-weight="700">Air →</text>
+  <text x="200" y="210" text-anchor="middle" fill="#fff" font-size="12">${ok?"Smooth flow, small wake":"Big turbulent wake + a lot of heating"}</text></svg>`;},
+ boss:()=>`<svg viewBox="0 0 400 240" role="img" aria-label="Santa's sleigh fleet">${SKY}${GROUND}
+  <g id="fleet"></g>
+  <g transform="translate(14 14)"><rect width="200" height="44" rx="8" fill="#fff"/><text x="10" y="18" font-size="11" fill="#5d6678">Sleighs in the fleet</text><text id="fleetN" x="10" y="36" font-size="16" font-weight="800" fill="#1b2333">1</text></g>
+  <g id="verdict"></g></svg>`,
+ bonus:()=>`<svg viewBox="0 0 400 240" role="img" aria-label="Elves at a test">${SKY}${GROUND}
+  ${[90,170,250,330].map((x,i)=>`<g transform="translate(${x} 176)" class="${i%2?'bob':''}"><rect x="-12" y="-6" width="24" height="26" rx="6" fill="#1f7a4a"/><circle cx="0" cy="-16" r="11" fill="#f3c9a4"/><path d="M-11 -20 L4 -44 L11 -20Z" fill="#c8102e"/><circle cx="4" cy="-44" r="3" fill="#fff"/><circle cx="-4" cy="-16" r="1.5"/><circle cx="4" cy="-16" r="1.5"/><path d="M-4 -10 q4 3 8 0" stroke="#1b2333" fill="none"/><rect x="10" y="-2" width="20" height="16" fill="#fff" stroke="#5d6678"/><path d="M13 3h14M13 8h10" stroke="#5d6678"/></g>`).join("")}
+  <text x="200" y="70" text-anchor="middle" font-family="Cambria,Georgia,serif" font-size="24" fill="#fff" font-weight="700">ELF PHYSICS EXAM</text>
+  <text x="200" y="94" text-anchor="middle" font-size="13" fill="#cdd7f0">No glitter until you pass</text></svg>`
+};
+
+/* ---------- render ---------- */
+function render(noPlay){
+  drawNav();
+  const L=LEVELS.find(l=>l.id===S.cur)||LEVELS[0]; const st=lvState(L.id);
+  document.getElementById("scene").innerHTML=SCENES[L.id](st);
+  document.getElementById("garyTxt").innerHTML=st.done&&L.win?L.win:L.gary;
+  if(st.done&&!L.boss&&!L.bonus&&!noPlay) playScene(L.id,false);
+  const P=document.getElementById("panel");
+  P.innerHTML=`<div class="tag">${L.sheet}${L.ticket?'<span class="tkt">🍩 Timbit Ticket level</span>':''}</div><h2>${L.title}</h2><p class="intro">${L.intro}</p><div id="body"></div>`;
+  if(L.boss) return renderBoss(L);
+  if(L.bonus) return renderBonus(L);
+  const body=document.getElementById("body");
+  L.parts.forEach((p,i)=>body.appendChild(partEl(L,p,i)));
+  body.appendChild(nextEl(L));
+}
+function partState(L,i){const st=lvState(L.id);return st.parts[i]=st.parts[i]||{tries:0,ok:false,shown:false};}
+function partOpen(L,i){return i===0||partState(L,i-1).ok||partState(L,i-1).shown;}
+function partEl(L,p,i){
+  const ps=partState(L,i), d=document.createElement("div");
+  d.className="part"+(ps.ok?" ok":ps.shown?" shown":"")+(partOpen(L,i)?"":" locked");
+  let h=`<div class="q">${String.fromCharCode(97+i)}) ${p.q}</div>`;
+  if(p.type==="num"){
+    if(ps.ok||ps.shown){h+=`<div class="fb ${ps.ok?"good":"hint"}">${ps.ok?"✓ Correct: ":"Answer: "}${nice(p.ans)} ${p.unit}</div><div class="worked">${p.worked}</div>`;}
+    else{let opts=`<option value="0">× 10⁰ (none)</option>`;for(let e=-6;e<=24;e++)if(e!==0)opts+=`<option value="${e}">× 10${sup(e)}</option>`;
+      h+=`<div class="ansrow"><input inputmode="decimal" autocomplete="off" placeholder="e.g. 3.58" aria-label="number"><select aria-label="power of ten">${opts}</select><span class="unit">${p.unit}</span><button class="btn">Check</button></div><div class="fb"></div>`;}
+  } else if(p.type==="mc"){
+    h+=`<div class="choices">${p.choices.map((c,k)=>`<button data-k="${k}" class="${(ps.ok||ps.shown)&&k===p.correct?"right":(ps.wrong||[]).includes(k)?"wrong":""}">${c}</button>`).join("")}</div><div class="fb ${ps.ok?"good":""}">${ps.ok||ps.shown?(ps.ok?"✓ ":"")+p.why:""}</div>`;
+  } else if(p.type==="shape"){
+    const shp=[`<svg viewBox="0 0 120 70"><rect x="20" y="15" width="80" height="40" fill="#8a5a2b" stroke="#5c3b1b" stroke-width="2"/><text x="60" y="40" text-anchor="middle" font-size="11" fill="#fff">CRATE</text></svg>Box sleigh`,
+      `<svg viewBox="0 0 120 70"><g transform="translate(66 34) scale(.7)">${sleigh(0,0,1)}</g></svg>Classic open sleigh`,
+      `<svg viewBox="0 0 120 70"><path d="M15 35 C30 14 70 16 108 35 C70 54 30 56 15 35Z" fill="#c8102e" stroke="#7c0a1c" stroke-width="2"/><circle cx="38" cy="30" r="5" fill="#bfe3ff"/></svg>Teardrop pod`];
+    h+=`<div class="shapes">${shp.map((s,k)=>`<button data-k="${k}" class="${(ps.ok||ps.shown)&&k===p.correct?"right":(ps.wrong||[]).includes(k)?"wrong":""}">${s}</button>`).join("")}</div><div class="fb ${ps.ok?"good":""}">${ps.ok||ps.shown?(ps.ok?"✓ ":"")+p.why:""}</div>`;
+  }
+  d.innerHTML=h;
+  if(p.type==="num"&&!(ps.ok||ps.shown)){
+    const inp=d.querySelector("input"),sel=d.querySelector("select"),btn=d.querySelector(".btn"),fb=d.querySelector(".fb");
+    const doCheck=()=>{const raw=inp.value.trim().replace(/,/g,"").replace(/\s/g,"");
+      let x=parseFloat(raw); if(/e/i.test(raw)) x=Number(raw); if(!isFinite(x)){fb.className="fb bad";fb.textContent="Type a number first.";return;}
+      x=x*10**parseInt(sel.value,10); checkNum(L,p,i,x,fb);};
+    btn.onclick=doCheck; inp.onkeydown=e=>{if(e.key==="Enter")doCheck();};
+  }
+  if(p.type!=="num"&&!(ps.ok||ps.shown)) d.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>checkChoice(L,p,i,+b.dataset.k));
+  return d;
+}
+function near(x,t,tol){return Math.abs(x-t)<=Math.abs(t)*tol;}
+function checkNum(L,p,i,x,fb){
+  const ps=partState(L,i), tol=p.tol||0.02;
+  if(near(x,p.ans,tol)){ps.ok=true;save();afterPart(L);return;}
+  ps.tries++; save();
+  const trap=(p.traps||[]).find(t=>near(x,t.v,0.03));
+  if(ps.tries>=3){ps.shown=true;save();afterPart(L);return;}
+  fb.className="fb "+(ps.tries>=2?"hint":"bad");
+  const mag=Math.abs(Math.log10(Math.abs(x)/Math.abs(p.ans)));
+  let msg=trap?trap.msg:(x>0&&Math.abs(mag-Math.round(mag))<0.01&&Math.round(mag)>0?"Your digits look right, but check the power of ten.":"Not quite. Check your work.");
+  if(ps.tries>=2) msg+=` <br>💡 Gary's hint: ${p.hint}`;
+  msg+=` <span class="small">(${3-ps.tries} ${3-ps.tries===1?"try":"tries"} left before Gary shows it)</span>`;
+  fb.innerHTML=msg;
+}
+function checkChoice(L,p,i,k){
+  const ps=partState(L,i);
+  if(k===p.correct){ if(ps.tries>=2) ps.shown=true; else ps.ok=true; save(); afterPart(L); return; }
+  ps.tries++; ps.wrong=(ps.wrong||[]).concat(k); save(); render();
+}
+function afterPart(L){
+  const st=lvState(L.id);
+  const all=L.parts.every((p,i)=>partState(L,i).ok||partState(L,i).shown);
+  if(all&&!st.done){st.done=true;st.clean=L.parts.every((p,i)=>partState(L,i).ok);save();render(true);playScene(L.id,true);
+    if(L.ticket&&st.clean) setTimeout(()=>award(L),L.id==="speed"?3000:2600);
+    return;}
+  render();
+}
+function nextEl(L){
+  const st=lvState(L.id), d=document.createElement("div"); d.className="next";
+  const i=LEVELS.indexOf(L);
+  if(st.done){
+    if(L.ticket&&!st.clean) d.innerHTML=`<p class="small" style="width:100%">No ticket this time: Gary had to show an answer. The Timbit ticket needs every part solved yourself (hints are fine).</p>`;
+    if(i<LEVELS.length-1){const b=document.createElement("button");b.className="btn red";b.textContent="Next level ➜";b.onclick=()=>go(LEVELS[i+1].id);d.appendChild(b);}
+    const r=document.createElement("button");r.className="btn alt";r.textContent="Replay animation";r.onclick=()=>{render(true);playScene(L.id,true);};d.appendChild(r);
+  } else d.innerHTML=`<p class="small">Answers within about 2% count, so normal rounding is fine. Keep extra digits on your calculator until the end.</p>`;
+  return d;
+}
+function playScene(id,anim){
+  const sc=document.querySelector("#scene svg"); if(!sc) return;
+  if(!anim){sc.classList.add("play");sc.querySelectorAll("*").forEach(e=>e.style.animationDelay="0s");if(id==="reindeer")countUp(true);return;}
+  sc.classList.remove("play"); void sc.getBoundingClientRect(); requestAnimationFrame(()=>sc.classList.add("play"));
+  if(id==="reindeer") countUp(false);
+}
+function countUp(instant){
+  const t=document.getElementById("reinCount"); if(!t) return; const end=Math.log10(NREIN); const t0=performance.now();
+  if(instant){t.textContent=Math.round(NREIN/1e15).toLocaleString("en-CA")+" 000 000 000 000 000";return;}
+  (function f(now){const k=Math.min(1,(now-t0)/2500); const v=Math.round(10**(Math.log10(8)+(end-Math.log10(8))*k));
+    t.textContent=k<1?v.toLocaleString("en-CA"):Math.round(NREIN/1e15).toLocaleString("en-CA")+" 000 000 000 000 000"; if(k<1) requestAnimationFrame(f);})(t0);
+}
+
+/* ---------- boss ---------- */
+function logSlider(min,max,val){return Math.log10(val/min)/Math.log10(max/min)*1000;}
+function fromLog(min,max,s){return min*10**(s/1000*Math.log10(max/min));}
+function renderBoss(L){
+  const st=lvState(L.id); st.b=st.b||{N:1,D:1,mp:2,A:0.5};
+  const body=document.getElementById("body");
+  body.innerHTML=`
+  <div class="slider"><label>Number of sleighs <span id="vN"></span></label><input type="range" id="sN" min="0" max="1000" step="1"><div class="small">Each sleigh gets its share of the homes. 1 to 100 000 000.</div></div>
+  <div class="slider"><label>Nights to deliver <span id="vD"></span></label><input type="range" id="sD" min="0" max="1000" step="1"><div class="small">1 night up to a whole year.</div></div>
+  <div class="slider"><label>Mass of presents per home <span id="vM"></span></label><input type="range" id="sM" min="0" max="1000" step="1"><div class="small">0.01 kg is a gift card. 2.00 kg is the sheet.</div></div>
+  <div class="slider"><label>Runner area per sleigh <span id="vA"></span></label><input type="range" id="sA" min="0" max="1000" step="1"><div class="small">Bigger skis spread the weight. A whole roof is about 150 m².</div></div>
+  <div class="meters">
+   <div class="meter" id="mV"><div class="k">Speed</div><div class="v"></div></div>
+   <div class="meter" id="mE"><div class="k">E<sub>k</sub> per sleigh</div><div class="v"></div></div>
+   <div class="meter" id="mR"><div class="k">Reindeer per sleigh</div><div class="v"></div></div>
+   <div class="meter" id="mP"><div class="k">Roof pressure</div><div class="v"></div></div>
+  </div>
+  <div class="fb" id="bossFb"></div>
+  <div class="next" id="bossNext"></div>
+  <p class="small">Gary's rule: no magic, no shrinking the reindeer, no \"Santa is actually 400 million Santas\". Okay, fine, more sleighs is allowed.</p>`;
+  const sN=byId("sN"),sD=byId("sD"),sM=byId("sM"),sA=byId("sA");
+  sN.value=logSlider(1,1e8,st.b.N); sD.value=logSlider(1,365,st.b.D); sM.value=logSlider(0.01,2,st.b.mp); sA.value=logSlider(0.5,150,st.b.A);
+  const upd=()=>{
+    const N=Math.round(fromLog(1,1e8,+sN.value)), D=Math.round(fromLog(1,365,+sD.value)), mp=fromLog(0.01,2,+sM.value), A=fromLog(0.5,150,+sA.value);
+    st.b={N,D,mp,A}; save();
+    byId("vN").textContent=N.toLocaleString("en-CA"); byId("vD").textContent=D+(D===1?" night":" nights");
+    byId("vM").textContent=(mp<0.1?mp.toFixed(3):mp<1?mp.toFixed(2):mp.toFixed(2))+" kg"; byId("vA").textContent=(A<10?A.toFixed(1):Math.round(A))+" m²";
+    const homes=HOMES/N, m=homes*mp, v=homes*GAP/(D*DT), ek=0.5*m*v*v, rein=ek/TACC/PREIN, p=m*G/A;
+    setM("mV",nice(v)+" m/s",v<1000); setM("mE",nice(ek)+" J",rein<=9); setM("mR",rein<0.01?"less than 1":nice(rein,rein<100?2:3),rein<=9); setM("mP",nice(p)+" Pa",p<=2000);
+    byId("fleetN").textContent=N.toLocaleString("en-CA");
+    drawFleet(N,rein<=9&&p<=2000);
+    const fb=byId("bossFb"), win=rein<=9&&p<=2000;
+    let tips=[]; if(p>2000) tips.push("the roof still caves in (try lighter presents, more sleighs or bigger runners)"); if(rein>9) tips.push("each sleigh still needs too many reindeer (try more sleighs or more nights)");
+    if(win){ fb.className="fb good"; let extra=D>7?` Also, ${D} nights isn't really \"Christmas Eve\" any more.`:""; if(N>1e6) extra+=` That's ${N.toLocaleString("en-CA")} sleighs. Santa will need a LOT of elves who can drive.`;
+      fb.innerHTML=`✓ It works! Every sleigh needs ${rein<1?"less than 1":nice(rein,2)} reindeer and the roof feels ${nice(p)} Pa.${extra} Now write your verdict for Q7 on your sheet, using at least two of your numbers.`;
+      if(!st.done){st.done=true;st.clean=true;save();drawNav();setTimeout(()=>award(L),700);}
+    } else {fb.className="fb bad";fb.innerHTML="Not yet: "+tips.join(", and ")+".";}
+    byId("garyTxt").innerHTML=win?"I'll be honest, I did not think you'd fix it. I'm putting you in charge of next year. (Please say no.)":L.gary;
+    const nx=byId("bossNext"); nx.innerHTML=""; if(st.done){const b=document.createElement("button");b.className="btn red";b.textContent="Bonus round ➜";b.onclick=()=>go("bonus");nx.appendChild(b);}
+  };
+  [sN,sD,sM,sA].forEach(s=>s.oninput=upd); upd();
+}
+function setM(id,txt,good){const e=byId(id);e.className="meter "+(good?"good":"bad");e.querySelector(".v").textContent=txt;}
+function drawFleet(N,win){
+  const g=byId("fleet"); if(!g) return; const k=Math.min(12,1+Math.floor(Math.log10(N)*1.5)); let s="";
+  for(let j=0;j<k;j++){const x=60+(j%4)*90+(Math.floor(j/4)%2)*40, y=95+Math.floor(j/4)*40; s+=`<g class="bob" style="animation-delay:${-j*0.3}s">${sleigh(x,y,k>4?.5:.8)}</g>`;}
+  g.innerHTML=s; byId("verdict").innerHTML=win?`<g transform="translate(300 34)"><rect x="-80" y="-20" width="160" height="34" rx="8" fill="#1f7a4a"/><text y="3" text-anchor="middle" fill="#fff" font-weight="800" font-size="15">SANTA CAN DO IT!</text></g>`:"";
+}
+function byId(id){return document.getElementById(id);}
+
+/* ---------- bonus ---------- */
+let timer=null;
+function renderBonus(L){
+  const st=lvState(L.id); const body=byId("body");
+  body.innerHTML=`<div id="bz"></div>`;
+  if(st.done) return bonusDone(L,true);
+  byId("bz").innerHTML=`<button class="btn red" id="startB">Start the speed round</button>`;
+  byId("startB").onclick=()=>startBonus(L);
+}
+function startBonus(L){
+  const qs=BONUS_QS.map(q=>q).sort(()=>Math.random()-.5).slice(0,8); let idx=0,score=0,left=120; clearInterval(timer);
+  const bz=byId("bz");
+  const draw=()=>{const q=qs[idx]; const order=q.c.map((c,k)=>k).sort(()=>Math.random()-.5);
+    bz.innerHTML=`<div class="timerbox"><div class="timer" id="tbar" style="width:${left/120*100}%"></div></div><div class="small">${left} s left · Question ${idx+1} of 8 · Score ${score}</div>
+    <div class="part"><div class="q">${q.q}</div><div class="choices">${order.map(k=>`<button data-k="${k}">${q.c[k]}</button>`).join("")}</div><div class="fb" id="bfb"></div></div>`;
+    bz.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{const k=+b.dataset.k; bz.querySelectorAll("[data-k]").forEach(x=>{x.disabled=true;if(+x.dataset.k===q.a)x.classList.add("right");});
+      if(k===q.a){score++;byId("bfb").className="fb good";byId("bfb").textContent="✓ Nice!";} else {b.classList.add("wrong");byId("bfb").className="fb bad";byId("bfb").textContent="Nope. The right answer is highlighted.";}
+      setTimeout(()=>{idx++; if(idx<8&&left>0) draw(); else finish();},900);});};
+  const finish=()=>{clearInterval(timer); const st=lvState(L.id);
+    if(score>=7){st.done=true;st.clean=true;st.score=score;save();drawNav();bonusDone(L,false);setTimeout(()=>award(L),600);}
+    else{bz.innerHTML=`<div class="part shown"><div class="q">You got ${score} out of 8${left<=0?" (time ran out)":""}.</div><p>You need 7 to pass. The elves believe in you. Mostly.</p><button class="btn red" id="again">Try again</button></div>`; byId("again").onclick=()=>startBonus(L);}};
+  timer=setInterval(()=>{left--; const tb=byId("tbar"); if(tb) tb.style.width=(left/120*100)+"%"; const sm=bz.querySelector(".small"); if(sm) sm.textContent=`${left} s left · Question ${idx+1} of 8 · Score ${score}`; if(left<=0) finish();},1000);
+  draw();
+}
+function bonusDone(L){byId("bz").innerHTML=`<div class="part ok"><div class="q">✓ Passed the Elf Physics Exam!</div><p>You've finished every level. Make sure Question 7 (the verdict) is written on your sheet.</p></div>`;
+  byId("garyTxt").innerHTML="You passed! You are now officially allowed near the sleigh. Please do not touch the glitter.";}
+
+/* ---------- tickets ---------- */
+function code(id){let h=0;const s=(S.name||"")+id+"santa";for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return id.slice(0,3).toUpperCase()+"-"+(h%9000+1000);}
+function award(L){
+  if(!S.tickets[L.id]) S.tickets[L.id]={used:false,time:Date.now()}; save(); drawNav(); showTicket(L.id);
+}
+function showTicket(id){
+  const L=LEVELS.find(l=>l.id===id), t=S.tickets[id];
+  byId("ovBody").innerHTML=`<div class="ticket"><div class="ring">${t.used?'<div class="stamp">REDEEMED</div>':''}
+   <h3>Timbit Ticket</h3><div class="big">🍩</div><div>Good for <b>1 Timbit</b></div>
+   <div class="nm">${esc(S.name||"Inspector")}</div><div class="small">${L.sheet} · ${L.title}</div><div class="code">${code(id)}</div></div></div>
+   <p class="small" style="text-align:center">Show this to your teacher.</p>
+   <div class="next" style="justify-content:center">${t.used?"":'<button class="btn gold" id="redeem">Teacher: mark redeemed</button>'}<button class="btn alt" id="closeT">Close</button></div>`;
+  byId("ov").hidden=false;
+  byId("closeT").onclick=()=>byId("ov").hidden=true;
+  if(!t.used) byId("redeem").onclick=()=>{ if(confirmTap()){t.used=true;save();showTicket(id);} };
+}
+let tapArm=0;
+function confirmTap(){const b=byId("redeem"); if(Date.now()-tapArm<4000) return true; tapArm=Date.now(); b.textContent="Tap again to confirm"; return false;}
+function wallet(){
+  const ids=Object.keys(S.tickets);
+  byId("ovBody").innerHTML=`<h2 style="margin:0;font-family:Cambria,Georgia,serif">🍩 ${esc(S.name||"Inspector")}'s tickets</h2>
+   <p class="small">Ticket levels: 2, 4, 6, the boss and the bonus round (up to 5).</p>
+   <ul class="wlist">${ids.length?ids.map(id=>{const L=LEVELS.find(l=>l.id===id);return `<li><span>${L.name}<br><span class="small">${code(id)}</span></span>${S.tickets[id].used?'<span class="used">Redeemed ✓</span>':`<button class="btn gold" data-id="${id}">Show</button>`}</li>`}).join(""):"<li>No tickets yet. Clear a 🍩 level!</li>"}</ul>
+   <div class="next"><button class="btn alt" id="closeW">Close</button><button class="btn alt" id="rename">Change name</button></div>
+   <p class="small">Progress is saved on this device. If you switch devices, you start over.</p>`;
+  byId("ov").hidden=false; byId("closeW").onclick=()=>byId("ov").hidden=true;
+  byId("rename").onclick=askName;
+  byId("ovBody").querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>showTicket(b.dataset.id));
+}
+function esc(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function askName(){
+  byId("ovBody").innerHTML=`<h2 style="margin:0;font-family:Cambria,Georgia,serif">Welcome, Inspector!</h2>
+   <p>Santa says he can deliver every present on Earth in one night. Your job: check his physics, level by level, using your <b>Can Santa Do It?</b> sheet.</p>
+   <p class="small">Clear a 🍩 level without Gary showing you an answer and you earn a <b>Timbit Ticket</b>. Show it to your teacher.</p>
+   <label for="nm"><b>Your first name</b> (goes on your tickets)</label><input class="nameIn" id="nm" maxlength="24" autocomplete="off" value="${esc(S.name)}">
+   <button class="btn red" id="goB" style="width:100%">Start inspecting</button>`;
+  byId("ov").hidden=false; const nm=byId("nm"); nm.focus();
+  const ok=()=>{const v=nm.value.trim(); if(!v){nm.style.borderColor="#e4572e";return;} S.name=v; save(); byId("ov").hidden=true; render();};
+  byId("goB").onclick=ok; nm.onkeydown=e=>{if(e.key==="Enter")ok();};
+}
+byId("walletBtn").onclick=wallet;
+byId("ov").addEventListener("click",e=>{if(e.target.id==="ov"&&S.name)byId("ov").hidden=true;});
+
+/* ---------- snow ---------- */
+(function(){const c=byId("snow"),x=c.getContext("2d");let W,H,f=[];
+ function rs(){W=c.width=innerWidth;H=c.height=innerHeight;f=Array.from({length:Math.round(W*H/9000)},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2+0.6,s:Math.random()*0.6+0.3,d:Math.random()*6}));}
+ rs(); addEventListener("resize",rs);
+ const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+ (function t(){x.clearRect(0,0,W,H);x.fillStyle="rgba(255,255,255,.7)";for(const p of f){x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill();if(!still){p.y+=p.s;p.d+=0.01;p.x+=Math.sin(p.d)*0.3;if(p.y>H){p.y=-4;p.x=Math.random()*W;}}}requestAnimationFrame(t);})();
+})();
+
+render();
+if(!S.name) askName();
+</script>
+</body>
+</html>

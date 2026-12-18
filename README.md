@@ -8,6 +8,7 @@ Interactive science simulations for students, built as single self-contained HTM
 | Roller Coaster Energy Lab: gravitational, kinetic and thermal energy, loop and hill challenges | `roller-coaster/` |
 | Syringe Hydraulics Lab: build a syringe machine (driver and follower sizes, water or air, load, friction), read push force, pressure and distances, find IMA, AMA and efficiency (SPH4C Unit 4) | `syringe-hydraulics/` |
 | Bernoulli Stations Lab: 8 virtual demo stations (paper lift, rolling cans, floating ball, funnel and ball, Venturi tube, straw sprayer, airplane wing and spoiler, curveball): predict, test, measure with a speed/pressure probe; no answers shown (SPH4C Unit 4) | `bernoulli-stations/` |
+| Sleigh Check: Christmas physics game beside the "Can Santa Do It?" sheet (speed, kinetic energy, power, pressure, drag, boss level, elf speed round, Timbit tickets); phone or laptop (SPH4C) | `sleigh-check/` |
 | Spring Damping: Hooke's law, simple harmonic motion, damping, live displacement–time graph (old `spring-lab/` link redirects here) | `spring-damping/` |
 | Hooke's Law / Simple Harmonic Motion Virtual Lab: virtual version of the in-class spring lab (stretch and period data) | `hookes-law-shm-lab/` |
 | Meadow Food Chain: producers and consumers, population changes, disease, energy pyramid | `food-chain/` |
