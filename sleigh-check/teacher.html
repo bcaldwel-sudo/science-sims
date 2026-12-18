@@ -55,7 +55,7 @@ td.nm,th.nm{text-align:left}
 <body>
 <header>
   <svg width="38" height="38" viewBox="0 0 50 50" aria-hidden="true"><path d="M25 3 L43 10 V24 C43 36 35 44 25 48 C15 44 7 36 7 24 V10Z" fill="#0a1124" stroke="#d9b45a" stroke-width="2"/><path d="M25 14 l3.2 6.6 7.2 1 -5.2 5 1.3 7.2 -6.5 -3.4 -6.5 3.4 1.3 -7.2 -5.2 -5 7.2 -1z" fill="#d9b45a"/></svg>
-  <div><h1>Sleigh Check · Teacher Dashboard</h1><div class="sub">Scan a student's code to update their progress and hand out Timbits. Saved on this device only.</div></div>
+  <div><h1>Sleigh Check · Teacher Dashboard</h1><div class="sub">Scan a student's code to update their progress and hand out Timbits (max 3 per student). Saved on this device only.</div></div>
 </header>
 <div class="wrap">
   <div class="stats">
@@ -81,7 +81,7 @@ td.nm,th.nm{text-align:left}
     </div>
     <div class="card">
       <h2>Students</h2>
-      <div class="tablewrap"><table><thead><tr><th class="nm">Name</th><th>1</th><th>2🍩</th><th>3</th><th>4🍩</th><th>5</th><th>6🍩</th><th>Boss🍩</th><th>Bonus🍩</th><th>Timbits</th><th>Last scan</th></tr></thead><tbody id="tb"></tbody></table></div>
+      <div class="tablewrap"><table><thead><tr><th class="nm">Name</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>Boss</th><th>Bonus</th><th>Timbits (max 3)</th><th>Last scan</th></tr></thead><tbody id="tb"></tbody></table></div>
       <div class="legend"><span><span class="c y">✓</span> solved on their own</span><span><span class="c r">✓</span> done, but Gary showed an answer</span><span><span class="c n">·</span> not done</span></div>
       <div class="row" style="margin-top:12px"><button class="btn alt" id="csv">Download CSV</button><button class="btn alt" id="reset">Clear the class</button></div>
     </div>
@@ -93,6 +93,8 @@ td.nm,th.nm{text-align:left}
 "use strict";
 const LV=["1 Pit Stop","2 Speedometer","3 Power Bill","4 Hiring Reindeer","5 Roof Test","6 Wind Tunnel","Boss","Bonus"];
 const TICKET=[1,3,5,6,7]; // level indexes that give a Timbit ticket
+const MAX=3; // most Timbits a student can get
+function oweBits(r){let got=Math.min(MAX,count(r.given|r.used)),b=0;for(const i of TICKET){if(got>=MAX)break;if(has(r.tix,i)&&!has(r.used,i)&&!has(r.given,i)){b|=1<<i;got++;}}return b;}
 const KEY="sleighCheckTeacher_v1";
 let D; try{D=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){D={}} D.st=D.st||{};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
@@ -114,16 +116,16 @@ function accept(p){
   const key=p.id+"|"+p.name.toLowerCase(); const r=D.st[key]||{given:0};
   Object.assign(r,{id:p.id,name:p.name,done:p.done|(r.done||0),tix:p.tix|(r.tix||0),used:p.used|(r.used||0),rev:p.rev,last:Date.now()});
   D.st[key]=r; save(); draw();
-  const owe=r.tix&~r.used&~r.given;
+  const owe=oweBits(r);
   const res=$("result");
   if(owe){
     const n=count(owe), lv=TICKET.filter(i=>has(owe,i)).map(i=>LV[i]).join(", ");
     res.innerHTML=`<div class="result give"><div class="small">${esc(r.name)} · ${count(r.done)} of 8 done</div><div class="big">Give ${n} Timbit${n>1?"s":""} 🍩</div><div class="small">For: ${esc(lv)}</div>
       <div class="row"><button class="btn gold" id="giveBtn">Given ✓</button><button class="btn alt" id="skipBtn">Not yet</button></div></div>`;
-    $("giveBtn").onclick=()=>{r.given|=owe;save();draw();res.innerHTML=`<div class="result ok"><div class="big">Done ✓</div><div class="small">${esc(r.name)} has had ${count(r.given|r.used)} Timbit${count(r.given|r.used)===1?"":"s"} in total. Scan the next student.</div></div>`;};
+    $("giveBtn").onclick=()=>{r.given|=owe;save();draw();res.innerHTML=`<div class="result ok"><div class="big">Done ✓</div><div class="small">${esc(r.name)} has had ${Math.min(MAX,count(r.given|r.used))} Timbit${Math.min(MAX,count(r.given|r.used))===1?"":"s"} in total. Scan the next student.</div></div>`;};
     $("skipBtn").onclick=()=>{res.innerHTML="";};
   } else {
-    res.innerHTML=`<div class="result ok"><div class="small">${esc(r.name)}</div><div class="big">${count(r.done)} of 8 done</div><div class="small">No new Timbits owed. Total so far: ${count(r.given|r.used)}.</div></div>`;
+    res.innerHTML=`<div class="result ok"><div class="small">${esc(r.name)}</div><div class="big">${count(r.done)} of 8 done</div><div class="small">No new Timbits owed. Total so far: ${Math.min(MAX,count(r.given|r.used))}.</div></div>`;
   }
 }
 function draw(){
@@ -131,10 +133,10 @@ function draw(){
   $("sN").textContent=rows.length;
   $("sF").textContent=rows.filter(r=>(r.done&63)===63).length;
   $("sB").textContent=rows.filter(r=>has(r.done,6)).length;
-  $("sT").textContent=rows.reduce((t,r)=>t+count(r.given|r.used),0);
-  $("sO").textContent=rows.reduce((t,r)=>t+count(r.tix&~r.used&~r.given),0);
+  $("sT").textContent=rows.reduce((t,r)=>t+Math.min(MAX,count(r.given|r.used)),0);
+  $("sO").textContent=rows.reduce((t,r)=>t+count(oweBits(r)),0);
   $("tb").innerHTML=rows.length?rows.map(r=>`<tr><td class="nm"><b>${esc(r.name)}</b></td>${LV.map((_,i)=>`<td><span class="c ${has(r.done,i)?(has(r.rev,i)?"r":"y"):"n"}">${has(r.done,i)?"✓":"·"}</span></td>`).join("")}
-     <td>${count(r.given|r.used)}${count(r.tix&~r.used&~r.given)?` <span class="small" style="color:var(--amberd)">+${count(r.tix&~r.used&~r.given)} owed</span>`:""}</td>
+     <td>${Math.min(MAX,count(r.given|r.used))}${count(oweBits(r))?` <span class="small" style="color:var(--amberd)">+${count(oweBits(r))} owed</span>`:""}</td>
      <td class="small">${new Date(r.last).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</td></tr>`).join(""):`<tr><td colspan="11" class="empty">No students yet. Scan a code to start.</td></tr>`;
   const n=rows.length||1;
   $("bars").innerHTML=LV.map((l,i)=>{const k=rows.filter(r=>has(r.done,i)).length;return `<div class="bar"><span>${l}</span><span class="t"><i style="width:${rows.length?k/n*100:0}%"></i></span><span class="small">${k}</span></div>`;}).join("");
@@ -167,7 +169,7 @@ $("mGo").onclick=()=>{const name=$("mName").value; if(!name.trim()){$("mName").f
 let armed=0;
 $("reset").onclick=()=>{if(Date.now()-armed>4000){armed=Date.now();$("reset").textContent="Tap again to clear everyone";return;} D.st={};save();draw();$("reset").textContent="Clear the class";$("result").innerHTML="";};
 $("csv").onclick=()=>{const rows=Object.values(D.st);const head=["Name",...LV,"Timbits given","Owed"];
-  const lines=[head.join(",")].concat(rows.map(r=>[`"${r.name.replace(/"/g,'""')}"`,...LV.map((_,i)=>has(r.done,i)?(has(r.rev,i)?"done (shown)":"done"):""),count(r.given|r.used),count(r.tix&~r.used&~r.given)].join(",")));
+  const lines=[head.join(",")].concat(rows.map(r=>[`"${r.name.replace(/"/g,'""')}"`,...LV.map((_,i)=>has(r.done,i)?(has(r.rev,i)?"done (shown)":"done"):""),Math.min(MAX,count(r.given|r.used)),count(oweBits(r))].join(",")));
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"}));a.download="sleigh-check-progress.csv";a.click();};
 draw();
 </script>
