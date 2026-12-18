@@ -627,8 +627,19 @@ function passQR(){const p=passParts();const q=qrcode(0,"M");q.addData(`SC1|${p.c
 function passBlock(){return `<div style="text-align:center;margin:10px 0 4px"><div style="width:180px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px">${passQR()}</div>
   <div class="small" style="margin-top:4px">Teacher scan code · <b style="font-family:ui-monospace,Menlo,monospace;letter-spacing:1px">${passCode()}</b></div></div>`;}
 /* ---------- tickets ---------- */
+const MAX_TICKETS=3;
 function award(L){
-  if(!S.tickets[L.id]) S.tickets[L.id]={used:false,time:Date.now()}; save(); drawNav(); showTicket(L.id);
+  if(!S.tickets[L.id]){
+    if(Object.keys(S.tickets).length>=MAX_TICKETS){ maxedOut(); return; }
+    S.tickets[L.id]={used:false,time:Date.now()};
+  }
+  save(); drawNav(); showTicket(L.id);
+}
+function maxedOut(){
+  byId("ovBody").innerHTML=`<h2 style="margin:0;font-family:Cambria,Georgia,serif">Level cleared! 🎉</h2>
+   <p>You already have the maximum of <b>${MAX_TICKETS} Timbit tickets</b>, so there are no more tickets. Keep going for bragging rights. Gary is very impressed.</p>
+   <div class="next"><button class="btn alt" id="closeM">Close</button></div>`;
+  byId("ov").hidden=false; byId("closeM").onclick=()=>byId("ov").hidden=true;
 }
 function showTicket(id){
   const L=LEVELS.find(l=>l.id===id), t=S.tickets[id];
@@ -646,7 +657,7 @@ function confirmTap(){const b=byId("redeem"); if(Date.now()-tapArm<4000) return 
 function wallet(){
   const ids=Object.keys(S.tickets);
   byId("ovBody").innerHTML=`<h2 style="margin:0;font-family:Cambria,Georgia,serif">🍩 ${esc(S.name||"Inspector")}'s tickets</h2>
-   <p class="small">Ticket levels: 2, 4, 6, the boss and the bonus round (up to 5). Your teacher can scan this code to see your progress.</p>${passBlock()}
+   <p class="small">Ticket levels: 2, 4, 6, the boss and the bonus round. You can earn up to 3 tickets. Your teacher can scan this code to see your progress.</p>${passBlock()}
    <ul class="wlist">${ids.length?ids.map(id=>{const L=LEVELS.find(l=>l.id===id);return `<li><span>${L.name}</span>${S.tickets[id].used?'<span class="used">Redeemed ✓</span>':`<button class="btn gold" data-id="${id}">Show</button>`}</li>`}).join(""):"<li>No tickets yet. Clear a 🍩 level!</li>"}</ul>
    <div class="next"><button class="btn alt" id="closeW">Close</button><button class="btn alt" id="rename">Change name</button></div>
    <p class="small">Progress is saved on this device. If you switch devices, you start over.</p>`;
@@ -658,7 +669,7 @@ function esc(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt
 function askName(){
   byId("ovBody").innerHTML=`<h2 style="margin:0;font-family:Cambria,Georgia,serif">Welcome, Inspector!</h2>
    <p>Santa says he can deliver every present on Earth in one night. Your job: check his physics, level by level, using your <b>Can Santa Do It?</b> sheet.</p>
-   <p class="small">Clear a 🍩 level without Gary showing you an answer and you earn a <b>Timbit Ticket</b>. Show it to your teacher.</p>
+   <p class="small">Clear a 🍩 level without Gary showing you an answer and you earn a <b>Timbit Ticket</b> (up to 3). Show it to your teacher.</p>
    <label for="nm"><b>Your first name</b> (goes on your tickets)</label><input class="nameIn" id="nm" maxlength="24" autocomplete="off" value="${esc(S.name)}">
    <button class="btn red" id="goB" style="width:100%">Start inspecting</button>`;
   byId("ov").hidden=false; const nm=byId("nm"); nm.focus();
