@@ -14,34 +14,34 @@
   color-scheme:light;
 }
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:var(--night);color:var(--ink);
+html,body{margin:0;min-height:100%;background:#140a33;color:var(--ink);
   font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:16px}
-body{min-height:100vh;background:linear-gradient(180deg,#0b1630 0%,#16264d 70%,#23386b 100%) fixed}
+body{min-height:100vh;background:linear-gradient(180deg,#140a33 0%,#2b1b6b 65%,#4a2f9a 100%) fixed}
 #snow{position:fixed;inset:0;pointer-events:none;z-index:0}
 .wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:10px 12px 40px}
 header{display:flex;align-items:center;gap:10px;color:#fff;margin-bottom:8px}
 header h1{font-size:20px;margin:0;font-family:Cambria,Georgia,serif;letter-spacing:.3px}
 header .who{margin-left:auto;font-size:13px;opacity:.85;text-align:right}
-.wallet{background:var(--gold);color:#3b2a00;border:0;border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
+.wallet{background:#ffd166;color:#3b2a00;border:0;border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
 nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;scrollbar-width:none}
 nav::-webkit-scrollbar{display:none}
-nav button{flex:none;border:1px solid #3a4f80;background:#1c2e59;color:#cdd7f0;border-radius:10px;padding:6px 10px;font-size:13px;cursor:pointer}
-nav button.on{background:#fff;color:var(--night);border-color:#fff;font-weight:700}
+nav button{flex:none;border:1px solid #5a46b8;background:#2b1b6b;color:#e2dcff;border-radius:10px;padding:6px 10px;font-size:13px;cursor:pointer}
+nav button.on{background:#21e6c1;color:#140a33;border-color:#21e6c1;font-weight:700}
 nav button.done::after{content:" ✓";color:#7be0a8}
 nav button.done.on::after{color:var(--green)}
 nav button.tk::before{content:"🍩 "}
 nav button:disabled{opacity:.4;cursor:default}
 .game{display:grid;grid-template-columns:1fr;gap:10px}
 @media (min-width:900px){.game{grid-template-columns:1.05fr 1fr;align-items:start}.scenebox{position:sticky;top:10px}}
-.scenebox{background:#0f1d3f;border:1px solid #2f4473;border-radius:14px;overflow:hidden}
+.scenebox{background:#1b1446;border:1px solid #5a46b8;border-radius:14px;overflow:hidden}
 .scenebox svg{display:block;width:100%;height:auto}
-.gary{display:flex;gap:10px;align-items:flex-start;background:#fff;padding:10px 12px;border-top:3px solid #d9b45a}
+.gary{display:flex;gap:10px;align-items:flex-start;background:#fff;padding:10px 12px;border-top:3px solid #21e6c1}
 .gary .face{flex:none;width:46px;height:46px}
 .gary p{margin:0;font-size:14.5px;line-height:1.35}
-.gary b{color:#7c0a1c}
+.gary b{color:#7b2cbf}
 .panel{background:var(--card);border-radius:14px;padding:14px;border:1px solid var(--line)}
 .panel h2{margin:0;font-family:Cambria,Georgia,serif;font-size:22px}
-.tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--teal);margin-bottom:2px}
+.tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#6a3fd1;margin-bottom:2px}
 .tag .tkt{color:var(--amberd);margin-left:6px}
 .intro{color:var(--muted);font-size:14.5px;margin:4px 0 10px;line-height:1.4}
 .part{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px;background:var(--soft)}
@@ -56,7 +56,7 @@ nav button:disabled{opacity:.4;cursor:default}
 .ansrow .unit{font-weight:600;color:var(--muted)}
 .btn{border:0;border-radius:9px;padding:9px 14px;font-size:15px;font-weight:700;cursor:pointer;background:var(--teal);color:#fff}
 .btn.alt{background:#fff;color:var(--ink);border:1px solid var(--line)}
-.btn.red{background:var(--red)}
+.btn.red{background:#7b2cbf}
 .btn.gold{background:var(--gold);color:#3b2a00}
 .btn:disabled{opacity:.5;cursor:default}
 .fb{margin-top:7px;font-size:14px;line-height:1.35;min-height:0}
@@ -77,7 +77,7 @@ nav button:disabled{opacity:.4;cursor:default}
 .slider{margin-top:10px}
 .slider label{display:flex;justify-content:space-between;font-weight:600;font-size:14.5px}
 .slider label span{color:var(--teal);font-variant-numeric:tabular-nums}
-.slider input{width:100%;accent-color:var(--teal);height:28px}
+.slider input{width:100%;accent-color:#7b2cbf;height:28px}
 .slider .small{margin-top:-2px}
 .meters{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
 .meter{border-radius:10px;padding:7px 9px;border:1px solid var(--line);background:#fff}
@@ -85,7 +85,7 @@ nav button:disabled{opacity:.4;cursor:default}
 .meter .v{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
 .meter.good{border-color:#9fd6b6;background:#e8f6ee}.meter.bad{border-color:#f3b3a2;background:#fdeee9}
 /* bonus */
-.timer{height:10px;border-radius:5px;background:repeating-linear-gradient(45deg,#c8102e 0 10px,#fff 10px 20px);transition:width 1s linear;margin:6px 0 2px}
+.timer{height:10px;border-radius:5px;background:linear-gradient(90deg,#21e6c1,#b14aed,#ff5fa2);transition:width 1s linear;margin:6px 0 2px}
 .timerbox{background:#eee;border-radius:5px;overflow:hidden}
 /* overlay */
 .overlay{position:fixed;inset:0;background:rgba(5,10,25,.82);z-index:10;display:flex;align-items:center;justify-content:center;padding:16px}
@@ -95,8 +95,8 @@ nav button:disabled{opacity:.4;cursor:default}
   background:radial-gradient(circle at 0 50%,transparent 14px,#fff6dc 15px) left/51% 100% no-repeat,
              radial-gradient(circle at 100% 50%,transparent 14px,#fff6dc 15px) right/51% 100% no-repeat;
   border:0;filter:drop-shadow(0 0 0 #000)}
-.ticket .ring{border:3px dashed var(--amber);border-radius:12px;padding:14px 10px}
-.ticket h3{margin:0;font-family:Cambria,Georgia,serif;font-size:30px;color:var(--red)}
+.ticket .ring{border:3px dashed #b14aed;border-radius:12px;padding:14px 10px}
+.ticket h3{margin:0;font-family:Cambria,Georgia,serif;font-size:30px;color:#7b2cbf}
 .ticket .big{font-size:44px;line-height:1;margin:4px 0}
 .ticket .nm{font-size:22px;font-weight:800;margin:6px 0 2px}
 .ticket .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:20px;letter-spacing:2px;background:#fff;border-radius:8px;display:inline-block;padding:3px 10px;margin-top:6px;border:1px solid #f0cf9a}
@@ -161,7 +161,7 @@ input.nameIn{width:100%;font:inherit;font-size:18px;padding:10px;border:1px soli
 <canvas id="snow"></canvas>
 <div class="wrap">
   <header>
-    <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#0a1124" stroke="#d9b45a" stroke-width="1.5"/><use href="#deer" x="10" y="6" width="19" height="28" fill="#f2d38a" transform="translate(40 0) scale(-1 1)"/></svg>
+    <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#241a5c" stroke="#21e6c1" stroke-width="1.5"/><use href="#deer" x="10" y="6" width="19" height="28" fill="#ffd166" transform="translate(40 0) scale(-1 1)"/></svg>
     <div><h1>Sleigh Check</h1><div style="font-size:12.5px;opacity:.8">North Pole Department of Sleigh Safety</div></div>
     <div class="who"><button class="wallet" id="walletBtn">🍩 <span id="tkCount">0 tickets</span></button></div>
   </header>
@@ -170,7 +170,7 @@ input.nameIn{width:100%;font:inherit;font-size:18px;padding:10px;border:1px soli
     <div class="scenebox">
       <div id="scene"></div>
       <div class="gary">
-        <svg class="face" viewBox="0 0 50 50" aria-hidden="true"><path d="M25 3 L43 10 V24 C43 36 35 44 25 48 C15 44 7 36 7 24 V10Z" fill="#0a1124" stroke="#d9b45a" stroke-width="2"/><path d="M25 14 l3.2 6.6 7.2 1 -5.2 5 1.3 7.2 -6.5 -3.4 -6.5 3.4 1.3 -7.2 -5.2 -5 7.2 -1z" fill="#d9b45a"/><text x="25" y="44" text-anchor="middle" font-size="5.5" fill="#f2d38a" font-family="system-ui" letter-spacing=".5">GARY</text></svg>
+        <svg class="face" viewBox="0 0 50 50" aria-hidden="true"><path d="M25 3 L43 10 V24 C43 36 35 44 25 48 C15 44 7 36 7 24 V10Z" fill="#241a5c" stroke="#21e6c1" stroke-width="2"/><path d="M25 14 l3.2 6.6 7.2 1 -5.2 5 1.3 7.2 -6.5 -3.4 -6.5 3.4 1.3 -7.2 -5.2 -5 7.2 -1z" fill="#ffd166"/><text x="25" y="44" text-anchor="middle" font-size="5.5" fill="#21e6c1" font-family="system-ui" letter-spacing=".5">GARY</text></svg>
         <p id="garyTxt"></p>
       </div>
     </div>
@@ -328,67 +328,71 @@ function go(id){S.cur=id;save();render();window.scrollTo({top:0,behavior:"smooth
 
 /* ---------- scenes (SVG, Christmas-card silhouette style) ---------- */
 // Silhouettes: "Vintage Santa Sleigh and Reindeer" and "Deer" (Matt Todd), Openclipart, CC0 public domain.
-const INK="#0a1124";
+const INK="#1b1446"; const TEAL="#21e6c1", PINK="#ff5fa2", PURP="#b14aed", GOLD="#ffd166", CARD="#241a5c";
+const NEON=[PINK,TEAL,PURP,GOLD];
 function bg(o={}){ // sky, moon, hills, pines, snow
   const moon=o.moon||{x:300,y:70,r:44};
   return `<defs>
-  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070d20"/><stop offset=".55" stop-color="#16295a"/><stop offset="1" stop-color="#3b5a8f"/></linearGradient>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140a33"/><stop offset=".6" stop-color="#2b1b6b"/><stop offset="1" stop-color="#4a2f9a"/></linearGradient>
   <radialGradient id="glow"><stop offset="0" stop-color="#fff6d8" stop-opacity=".55"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></radialGradient>
   <radialGradient id="moonG" cx=".42" cy=".4"><stop offset="0" stop-color="#fffdf2"/><stop offset=".8" stop-color="#f6e7b8"/><stop offset="1" stop-color="#e9d394"/></radialGradient>
-  <linearGradient id="snowG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe8f5"/><stop offset="1" stop-color="#a9bcd8"/></linearGradient>
+  <linearGradient id="aur" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#21e6c1" stop-opacity="0"/><stop offset=".3" stop-color="#21e6c1" stop-opacity=".75"/><stop offset=".62" stop-color="#b14aed" stop-opacity=".65"/><stop offset="1" stop-color="#ff5fa2" stop-opacity="0"/></linearGradient>
+  <linearGradient id="snowG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6e8ff"/><stop offset="1" stop-color="#b9b3f0"/></linearGradient>
   <radialGradient id="win"><stop offset="0" stop-color="#ffd890"/><stop offset="1" stop-color="#f0a040"/></radialGradient>
   <radialGradient id="winGlow"><stop offset="0" stop-color="#ffc46b" stop-opacity=".45"/><stop offset="1" stop-color="#ffc46b" stop-opacity="0"/></radialGradient>
   </defs>
   <rect width="400" height="240" fill="url(#sky)"/>
+  <g class="aurora"><path d="M-20 70 C80 20 160 110 260 50 S380 40 420 70 L420 112 C330 92 280 152 180 112 S40 102 -20 132Z" fill="url(#aur)" opacity=".75"/>
+  <path d="M-20 34 C90 6 170 66 270 26 S390 16 420 36 L420 58 C320 48 260 88 170 68 S50 58 -20 78Z" fill="url(#aur)" opacity=".4"/></g>
   <g fill="#fff">${STARS}</g>
-  ${o.noMoon?"":`<circle cx="${moon.x}" cy="${moon.y}" r="${moon.r*2.2}" fill="url(#glow)"/><circle cx="${moon.x}" cy="${moon.y}" r="${moon.r}" fill="url(#moonG)"/>
+  ${!o.moon?"":`<circle cx="${moon.x}" cy="${moon.y}" r="${moon.r*2.2}" fill="url(#glow)"/><circle cx="${moon.x}" cy="${moon.y}" r="${moon.r}" fill="url(#moonG)"/>
   <g fill="#d9c58c" opacity=".35"><circle cx="${moon.x-moon.r*.3}" cy="${moon.y+moon.r*.2}" r="${moon.r*.16}"/><circle cx="${moon.x+moon.r*.35}" cy="${moon.y-moon.r*.25}" r="${moon.r*.1}"/><circle cx="${moon.x+moon.r*.15}" cy="${moon.y+moon.r*.45}" r="${moon.r*.08}"/></g>`}
-  <path d="M0 190 Q60 165 120 178 T240 170 T400 176 V240 H0Z" fill="#2a4270"/>
-  <path d="M0 200 Q80 186 170 196 T330 190 T400 194 V240 H0Z" fill="#1c2f55"/>`;
+  <path d="M0 190 Q60 165 120 178 T240 170 T400 176 V240 H0Z" fill="#3a2a85"/>
+  <path d="M0 200 Q80 186 170 196 T330 190 T400 194 V240 H0Z" fill="#2a1f6a"/>`;
 }
 const STARS=(()=>{let s="",r=7;const rnd=()=>{r=(r*16807)%2147483647;return r/2147483647;};
   for(let i=0;i<55;i++){const x=rnd()*400,y=rnd()*150,a=(rnd()*.6+.25).toFixed(2),rr=(rnd()*0.9+0.3).toFixed(2);s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr}" opacity="${a}"/>`;}return s;})();
 const SNOW=`<path d="M0 214 Q100 204 200 212 T400 208 V240 H0Z" fill="url(#snowG)"/>`;
 function pine(x,base,h,fill=INK){const w=h*.42;return `<path d="M${x} ${base-h} L${x+w*.55} ${base-h*.55} L${x+w*.3} ${base-h*.55} L${x+w*.75} ${base-h*.18} L${x+w*.45} ${base-h*.18} L${x+w} ${base} L${x-w} ${base} L${x-w*.45} ${base-h*.18} L${x-w*.75} ${base-h*.18} L${x-w*.3} ${base-h*.55} L${x-w*.55} ${base-h*.55}Z" fill="${fill}"/>`;}
-function cottage(x,base,w=54,h=30,lit=true){
+function cottage(x,base,w=54,h=30,lit=true,edge=PINK){
   const roofH=h*.75, wy=base-h+8;
-  return `<g><path d="M${x-4} ${base-h} L${x+w/2} ${base-h-roofH} L${x+w+4} ${base-h} V${base} H${x-4}Z" fill="${INK}"/>
+  return `<g><path d="M${x-4} ${base-h} L${x+w/2} ${base-h-roofH} L${x+w+4} ${base-h} V${base} H${x-4}Z" fill="${CARD}"/>
   <rect x="${x+w*.68}" y="${base-h-roofH*.85}" width="7" height="${roofH*.6}" fill="${INK}"/>
-  <path d="M${x-5} ${base-h+1} L${x+w/2} ${base-h-roofH} L${x+w+5} ${base-h+1}" fill="none" stroke="#e8eef8" stroke-width="2.4" stroke-linejoin="round" opacity=".9"/>
+  <path d="M${x-5} ${base-h+1} L${x+w/2} ${base-h-roofH} L${x+w+5} ${base-h+1}" fill="none" stroke="${edge}" stroke-width="3" stroke-linejoin="round"/>
   ${lit?`<circle cx="${x+w*.25}" cy="${wy+5}" r="13" fill="url(#winGlow)"/><circle cx="${x+w*.75}" cy="${wy+5}" r="13" fill="url(#winGlow)"/>
   <rect x="${x+w*.25-5}" y="${wy}" width="10" height="10" fill="url(#win)"/><rect x="${x+w*.75-5}" y="${wy}" width="10" height="10" fill="url(#win)"/>
-  <path d="M${x+w*.25} ${wy}v10M${x+w*.25-5} ${wy+5}h10M${x+w*.75} ${wy}v10M${x+w*.75-5} ${wy+5}h10" stroke="${INK}" stroke-width="1"/>`:""}</g>`;}
-function vsleigh(x,y,w,fill=INK,extra=""){return `<use href="#vsleigh" x="${x}" y="${y}" width="${w}" height="${(w*0.4445).toFixed(1)}" fill="${fill}" ${extra}/>`;}
+  <path d="M${x+w*.25} ${wy}v10M${x+w*.25-5} ${wy+5}h10M${x+w*.75} ${wy}v10M${x+w*.75-5} ${wy+5}h10" stroke="${CARD}" stroke-width="1"/>`:""}</g>`;}
+function vsleigh(x,y,w,fill=GOLD,extra=""){return `<use href="#vsleigh" x="${x}" y="${y}" width="${w}" height="${(w*0.4445).toFixed(1)}" fill="${fill}" ${extra}/>`;}
 function deer(x,y,h,fill=INK,flip=false,rot=0){const w=h*0.6816;return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${flip?-1:1} 1)"><use href="#deer" x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" fill="${fill}"/></g>`;}
-function village(n,base,off=0){let s="";for(let i=0;i<n;i++){const x=off+i*120;s+=pine(x+8,base,36)+cottage(x+26,base,50,26)+pine(x+92,base,26)+pine(x+104,base,40);}return s;}
-function card(x,y,w,h,inner){return `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="#0a1124" fill-opacity=".82" stroke="#d9b45a" stroke-width="1"/>${inner}</g>`;}
+function village(n,base,off=0){let s="";for(let i=0;i<n;i++){const x=off+i*120;s+=pine(x+8,base,36)+cottage(x+26,base,50,26,true,NEON[i%3])+pine(x+92,base,26)+pine(x+104,base,40);}return s;}
+function card(x,y,w,h,inner){return `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${CARD}" fill-opacity=".9" stroke="${TEAL}" stroke-width="1.5"/>${inner}</g>`;}
 const SERIF='font-family="Cambria,Georgia,serif"';
 
 const SCENES={
- pit:()=>`<svg viewBox="0 0 400 240" role="img" aria-label="Santa's sleigh crossing the moon above a village">${bg({moon:{x:250,y:82,r:56}})}
+ pit:()=>`<svg viewBox="0 0 400 240" role="img" aria-label="Santa's sleigh crossing the moon above a village">${bg({})}
   <g class="bob">${vsleigh(150,40,200)}</g>
   <g class="scroll">${village(5,214)}</g>${SNOW}
-  <g class="blinkeye">${card(14,14,150,56,`<path d="M30 42 q16 -16 32 0 q-16 16 -32 0z" fill="none" stroke="#f2d38a" stroke-width="1.6"/><circle cx="46" cy="42" r="5" fill="#f2d38a"/>
-   <path class="lid" d="M29 42 q17 -17 34 0 q-17 4 -34 0z" fill="#f2d38a"/>
+  <g class="blinkeye">${card(14,14,150,56,`<path d="M30 42 q16 -16 32 0 q-16 16 -32 0z" fill="none" stroke="#ffd166" stroke-width="1.6"/><circle cx="46" cy="42" r="5" fill="#ffd166"/>
+   <path class="lid" d="M29 42 q17 -17 34 0 q-17 4 -34 0z" fill="#ffd166"/>
    <text x="72" y="38" ${SERIF} font-size="12" fill="#cdd7f0">One blink =</text><text x="72" y="58" ${SERIF} font-size="17" font-weight="700" fill="#fff">${Math.round(BLINK)} homes</text>`)}</g></svg>`,
  speed:()=>{let ticks="",nums="";for(let i=0;i<=10;i++){const a=(-210+i*24)*Math.PI/180, big=i%2===0;
-    ticks+=`<line x1="${200+Math.cos(a)*(big?62:66)}" y1="${128+Math.sin(a)*(big?62:66)}" x2="${200+Math.cos(a)*72}" y2="${128+Math.sin(a)*72}" stroke="${i>=8?"#e4572e":"#e8eef8"}" stroke-width="${big?2.2:1.2}"/>`;
+    ticks+=`<line x1="${200+Math.cos(a)*(big?62:66)}" y1="${128+Math.sin(a)*(big?62:66)}" x2="${200+Math.cos(a)*72}" y2="${128+Math.sin(a)*72}" stroke="${i>=8?PINK:"#e8eef8"}" stroke-width="${big?2.2:1.2}"/>`;
     if(big) nums+=`<text x="${200+Math.cos(a)*50}" y="${128+Math.sin(a)*50+4}" text-anchor="middle" font-size="10" fill="#cdd7f0">${i*20}</text>`;}
   return `<svg viewBox="0 0 400 240" role="img" aria-label="The sleigh's speedometer going off the scale">${bg({moon:{x:345,y:46,r:24}})}${SNOW}
   <g class="shake">
-  <circle cx="200" cy="128" r="86" fill="#0a1124" stroke="#d9b45a" stroke-width="3"/><circle cx="200" cy="128" r="80" fill="none" stroke="#2a4270" stroke-width="1"/>
+  <circle cx="200" cy="128" r="86" fill="${CARD}" stroke="#21e6c1" stroke-width="3"/><circle cx="200" cy="128" r="80" fill="none" stroke="#4a3aa0" stroke-width="1"/>
   ${ticks}${nums}<text x="200" y="164" text-anchor="middle" ${SERIF} font-size="11" fill="#cdd7f0" letter-spacing="1">km/h</text>
-  <text x="200" y="98" text-anchor="middle" ${SERIF} font-size="9" fill="#d9b45a" letter-spacing="2">NORTH POLE</text>
-  <g class="needle"><line x1="200" y1="128" x2="270" y2="128" stroke="#e4572e" stroke-width="3" stroke-linecap="round"/></g><circle cx="200" cy="128" r="6" fill="#d9b45a"/>
+  <text x="200" y="98" text-anchor="middle" ${SERIF} font-size="9" fill="#21e6c1" letter-spacing="2">NORTH POLE</text>
+  <g class="needle"><line x1="200" y1="128" x2="270" y2="128" stroke="${PINK}" stroke-width="3" stroke-linecap="round"/></g><circle cx="200" cy="128" r="6" fill="#21e6c1"/>
   <g class="boom"><path d="M236 70 l14 22 l-8 14 l18 10 M250 92 l20 -8 M242 106 l-26 6 l-6 18" fill="none" stroke="#e8eef8" stroke-width="1.3" opacity=".9"/></g>
   </g>
   <g class="probe"><g transform="translate(72 78)"><rect x="-9" y="-6" width="18" height="12" fill="#cdd7f0"/><rect x="-32" y="-3" width="20" height="6" fill="#7f95c2"/><rect x="12" y="-3" width="20" height="6" fill="#7f95c2"/><path d="M-11 -6 l11 -10 l11 10z" fill="#e8eef8"/>
    <text x="0" y="22" text-anchor="middle" font-size="9" fill="#cdd7f0">Parker Probe</text></g></g>
   <g class="boom">${card(282,104,108,44,`<text x="336" y="122" text-anchor="middle" font-size="9" fill="#cdd7f0" letter-spacing="1">SANTA</text><text x="336" y="140" text-anchor="middle" ${SERIF} font-size="16" font-weight="700" fill="#fff">${Math.round(V/1000).toLocaleString("en-CA")} km/s</text>`)}</g></svg>`;},
- energy:()=>{let seg="";for(let i=0;i<9;i++)seg+=`<rect class="seg" style="animation-delay:${0.2+i*0.22}s" x="${22+i*27}" y="48" width="23" height="20" rx="2" fill="#d9b45a"/>`;
+ energy:()=>{let seg="";for(let i=0;i<9;i++)seg+=`<rect class="seg" style="animation-delay:${0.2+i*0.22}s" x="${22+i*27}" y="48" width="23" height="20" rx="2" fill="${[TEAL,TEAL,TEAL,PURP,PURP,PURP,PINK,PINK,PINK][i]}"/>`;
   return `<svg viewBox="0 0 400 240" role="img" aria-label="Nine years of the world's energy and an energy bill">${bg({moon:{x:200,y:120,r:30}})}
   <text x="22" y="38" ${SERIF} font-size="13" fill="#fff">Years of the whole world's energy</text>
-  ${Array.from({length:9},(_,i)=>`<rect x="${22+i*27}" y="48" width="23" height="20" rx="2" fill="none" stroke="#3b5a8f"/>`).join("")}${seg}
+  ${Array.from({length:9},(_,i)=>`<rect x="${22+i*27}" y="48" width="23" height="20" rx="2" fill="none" stroke="#6a55c8"/>`).join("")}${seg}
   <g class="seglbl"><text x="22" y="84" font-size="10" fill="#cdd7f0">1 year</text><text x="262" y="84" text-anchor="end" font-size="10" fill="#cdd7f0">9 years</text></g>
   ${vsleigh(70,128,150)}${pine(30,214,40)}${pine(52,214,28)}${SNOW}
   <g class="bill"><rect x="282" y="96" width="104" height="128" fill="#f7f1e3"/><path d="M282 224 l8 6 l8 -6 l8 6 l8 -6 l8 6 l8 -6 l8 6 l8 -6 l8 6 l8 -6 l8 6 l8 -6 l8 6 v-6z" fill="#f7f1e3"/>
@@ -398,41 +402,41 @@ const SCENES={
    <text x="292" y="168" ${SERIF} font-size="13" font-weight="700" fill="#1b2333">${sci(EK)} J</text>
    <text x="292" y="186" font-size="8.5" fill="#1b2333">Amount due</text><text x="292" y="204" ${SERIF} font-size="12" font-weight="700" fill="#7c0a1c">All of it.</text></g></svg>`;},
  reindeer:()=>{let herd="",r=3;const rnd=()=>{r=(r*16807)%2147483647;return r/2147483647;};
-  for(let i=0;i<46;i++){const x=rnd()*400,y=120+rnd()*80,h=16+(y-120)*0.3;herd+=deer(x.toFixed(1),y.toFixed(1),h.toFixed(1),INK,true,-10);}
+  for(let i=0;i<46;i++){const x=rnd()*400,y=120+rnd()*80,h=16+(y-120)*0.3;herd+=deer(x.toFixed(1),y.toFixed(1),h.toFixed(1),NEON[i%4],true,-10);}
   return `<svg viewBox="0 0 400 240" role="img" aria-label="A huge herd of reindeer and a strike banner">${bg({moon:{x:320,y:70,r:40}})}
-  ${deer(150,150,46,INK,true,-10)}${deer(205,146,50,INK,true,-10)}${deer(262,152,44,INK,true,-10)}
+  ${deer(150,150,46,GOLD,true,-10)}${deer(205,146,50,GOLD,true,-10)}${deer(262,152,44,GOLD,true,-10)}
   <g class="herd">${herd}</g>${SNOW}
   ${card(14,14,236,42,`<text x="24" y="30" font-size="9.5" fill="#cdd7f0" letter-spacing="1">REINDEER NEEDED</text><text id="reinCount" x="24" y="49" ${SERIF} font-size="14" font-weight="700" fill="#fff">8</text>`)}
-  <g class="sign"><rect x="262" y="104" width="128" height="34" fill="#7c0a1c" stroke="#d9b45a"/><text x="326" y="118" text-anchor="middle" font-size="8.5" fill="#f7f1e3" letter-spacing="1.5">REINDEER UNION</text><text x="326" y="132" text-anchor="middle" ${SERIF} font-size="12" font-weight="700" fill="#fff" letter-spacing="1">ON STRIKE</text></g></svg>`;},
+  <g class="sign"><rect x="262" y="104" width="128" height="34" fill="${PINK}" stroke="#fff"/><text x="326" y="118" text-anchor="middle" font-size="8.5" fill="#140a33" letter-spacing="1.5">REINDEER UNION</text><text x="326" y="132" text-anchor="middle" ${SERIF} font-size="12" font-weight="700" fill="#140a33" letter-spacing="1">ON STRIKE</text></g></svg>`;},
  roof:()=>`<svg viewBox="0 0 400 240" role="img" aria-label="The sleigh crashing through a roof">${bg({moon:{x:80,y:62,r:34}})}
   ${pine(70,214,54)}${pine(330,214,60)}${pine(352,214,40)}
-  <rect x="130" y="138" width="140" height="76" fill="${INK}"/>
+  <rect x="130" y="138" width="140" height="76" fill="${CARD}"/>
   <circle cx="160" cy="166" r="20" fill="url(#winGlow)"/><circle cx="240" cy="166" r="20" fill="url(#winGlow)"/>
   <rect x="150" y="156" width="20" height="20" fill="url(#win)"/><rect x="230" y="156" width="20" height="20" fill="url(#win)"/><rect x="190" y="180" width="20" height="34" fill="#3a2a1a"/>
   <g class="drop">${vsleigh(140,50,130)}</g>
-  <g class="roofL"><path d="M118 140 L200 86 L200 140Z" fill="${INK}"/><path d="M118 140 L200 86" stroke="#e8eef8" stroke-width="3" fill="none"/></g><g class="roofR"><path d="M200 86 L282 140 L200 140Z" fill="${INK}"/><path d="M200 86 L282 140" stroke="#e8eef8" stroke-width="3" fill="none"/></g>
+  <g class="roofL"><path d="M118 140 L200 86 L200 140Z" fill="${INK}"/><path d="M118 140 L200 86" stroke="${PINK}" stroke-width="3" fill="none"/></g><g class="roofR"><path d="M200 86 L282 140 L200 140Z" fill="${INK}"/><path d="M200 86 L282 140" stroke="${PINK}" stroke-width="3" fill="none"/></g>
   ${SNOW}
-  <g class="crunch"><path d="M200 70 l-30 -20 M200 70 l30 -22 M200 70 l-42 4 M200 70 l42 2 M200 70 l-14 -34 M200 70 l16 -34" stroke="#f2d38a" stroke-width="2" stroke-linecap="round"/>
-   <text x="200" y="30" text-anchor="middle" ${SERIF} font-size="24" font-weight="700" fill="#f2d38a" letter-spacing="3">CRUNCH</text></g>
+  <g class="crunch"><path d="M200 70 l-30 -20 M200 70 l30 -22 M200 70 l-42 4 M200 70 l42 2 M200 70 l-14 -34 M200 70 l16 -34" stroke="#ffd166" stroke-width="2" stroke-linecap="round"/>
+   <text x="200" y="30" text-anchor="middle" ${SERIF} font-size="24" font-weight="700" fill="#ffd166" letter-spacing="3">CRUNCH</text></g>
   <text x="390" y="232" text-anchor="end" font-size="10" fill="#1b2333">Roof limit: about 2 kPa</text></svg>`,
  drag:(st)=>{const ok=st&&st.done;
   return `<svg viewBox="0 0 400 240" role="img" aria-label="Wind tunnel test">${bg({noMoon:true})}
-  <defs><linearGradient id="pod" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8eef8"/><stop offset=".5" stop-color="#9fb2d3"/><stop offset="1" stop-color="#4a5f88"/></linearGradient>
+  <defs><linearGradient id="pod" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8fff2"/><stop offset=".5" stop-color="#21e6c1"/><stop offset="1" stop-color="#7b4ae0"/></linearGradient>
   <radialGradient id="heat" cx=".5" cy=".6"><stop offset="0" stop-color="#fff2c0"/><stop offset=".4" stop-color="#f4a43a"/><stop offset="1" stop-color="#e4572e" stop-opacity="0"/></radialGradient></defs>
-  <rect x="10" y="54" width="380" height="132" rx="8" fill="#0a1124" stroke="#d9b45a" stroke-width="1.5"/>
+  <rect x="10" y="54" width="380" height="132" rx="8" fill="${CARD}" stroke="#21e6c1" stroke-width="1.5"/>
   <text x="22" y="72" font-size="9.5" fill="#cdd7f0" letter-spacing="1.5">WIND TUNNEL · AIR →</text>
-  ${ok?[84,102,114,146,158,176].map(y=>{const dy=y<130?-(y>100?20:9):(y<150?20:9);return `<path class="flow" d="M20 ${y} C120 ${y} 150 ${y+dy} 225 ${y+dy} S320 ${y} 380 ${y}" fill="none" stroke="#7fd3c7" stroke-width="1.4" opacity=".85"/>`;}).join("")
+  ${ok?[84,102,114,146,158,176].map(y=>{const dy=y<130?-(y>100?20:9):(y<150?20:9);return `<path class="flow" d="M20 ${y} C120 ${y} 150 ${y+dy} 225 ${y+dy} S320 ${y} 380 ${y}" fill="none" stroke="${TEAL}" stroke-width="1.4" opacity=".85"/>`;}).join("")
      +`<path d="M140 130 C165 106 235 108 310 130 C235 152 165 154 140 130Z" fill="url(#pod)"/><path d="M160 124 C175 114 195 113 205 118" stroke="#fff" stroke-width="1.5" fill="none" opacity=".7"/>`
-     :[86,106,126,146,166].map((y,i)=>`<path class="flow" d="M20 ${y} H140" fill="none" stroke="#7fd3c7" stroke-width="1.4" opacity=".85"/><path d="M270 ${y} q18 ${i%2?-12:12} 36 0 t36 0 t36 0" fill="none" stroke="#e4572e" stroke-width="1.4" opacity=".8"/>`).join("")
-       +`<ellipse cx="205" cy="128" rx="80" ry="48" fill="url(#heat)" class="flame"/>${vsleigh(140,100,130,"#1a0d05")}`}
+     :[86,106,126,146,166].map((y,i)=>`<path class="flow" d="M20 ${y} H140" fill="none" stroke="${TEAL}" stroke-width="1.4" opacity=".85"/><path d="M270 ${y} q18 ${i%2?-12:12} 36 0 t36 0 t36 0" fill="none" stroke="#e4572e" stroke-width="1.4" opacity=".8"/>`).join("")
+       +`<ellipse cx="205" cy="128" rx="80" ry="48" fill="url(#heat)" class="flame"/>${vsleigh(140,100,130,INK)}`}
   <text x="200" y="208" text-anchor="middle" ${SERIF} font-size="12" fill="#fff">${ok?"Smooth flow, small wake":"Turbulent wake + intense heating"}</text></svg>`;},
- boss:()=>`<svg viewBox="0 0 400 240" role="img" aria-label="Santa's fleet of sleighs">${bg({moon:{x:200,y:110,r:60}})}
+ boss:()=>`<svg viewBox="0 0 400 240" role="img" aria-label="Santa's fleet of sleighs">${bg({})}
   <g id="fleet"></g>${pine(20,214,40)}${pine(380,214,46)}${SNOW}
   ${card(14,14,170,42,`<text x="24" y="30" font-size="9.5" fill="#cdd7f0" letter-spacing="1">SLEIGHS IN THE FLEET</text><text id="fleetN" x="24" y="49" ${SERIF} font-size="15" font-weight="700" fill="#fff">1</text>`)}
   <g id="verdict"></g></svg>`,
  bonus:()=>`<svg viewBox="0 0 400 240" role="img" aria-label="Elf physics exam">${bg({moon:{x:330,y:60,r:30}})}
   ${pine(40,214,60)}${pine(78,214,40)}${pine(330,214,64)}${pine(366,214,44)}
-  ${[150,200,250].map(x=>`<g transform="translate(${x} 200)"><path d="M-9 14 v-18 q0 -8 9 -8 q9 0 9 8 v18z" fill="${INK}"/><circle cy="-16" r="7" fill="${INK}"/><path d="M-8 -20 L6 -44 L8 -20z" fill="${INK}"/><rect x="8" y="-6" width="14" height="10" fill="#f7f1e3"/></g>`).join("")}
+  ${[150,200,250].map(x=>`<g transform="translate(${x} 200)"><path d="M-9 14 v-18 q0 -8 9 -8 q9 0 9 8 v18z" fill="${CARD}"/><circle cy="-16" r="7" fill="${CARD}"/><path d="M-8 -20 L6 -44 L8 -20z" fill="${[PINK,TEAL,PURP][(x/50|0)%3]}"/><rect x="8" y="-6" width="14" height="10" fill="${GOLD}"/></g>`).join("")}
   ${SNOW}
   <text x="200" y="86" text-anchor="middle" ${SERIF} font-size="24" fill="#fff" letter-spacing="2">ELF PHYSICS EXAM</text>
   <text x="200" y="108" text-anchor="middle" font-size="11" fill="#cdd7f0" letter-spacing="1">No glitter until you pass</text></svg>`
@@ -579,7 +583,7 @@ function drawFleet(N,win){
   const g=byId("fleet"); if(!g) return; const k=Math.min(14,1+Math.floor(Math.log10(N)*1.6)); let out="";
   for(let j=0;j<k;j++){const w=k>6?64:k>2?92:150, x=k===1?125:24+((j*97)%300), y=k===1?70:60+((j*53)%110);
     out+=`<g class="bob" style="animation-delay:${-j*0.37}s">${vsleigh(x,y,w)}</g>`;}
-  g.innerHTML=out; byId("verdict").innerHTML=win?`<g transform="translate(300 34)"><rect x="-86" y="-18" width="172" height="30" rx="4" fill="#0a1124" stroke="#d9b45a"/><text y="3" text-anchor="middle" fill="#f2d38a" font-family="Cambria,Georgia,serif" font-weight="700" font-size="14" letter-spacing="1.5">SANTA CAN DO IT</text></g>`:"";
+  g.innerHTML=out; byId("verdict").innerHTML=win?`<g transform="translate(300 34)"><rect x="-86" y="-18" width="172" height="30" rx="4" fill="#241a5c" stroke="#21e6c1"/><text y="3" text-anchor="middle" fill="#ffd166" font-family="Cambria,Georgia,serif" font-weight="700" font-size="14" letter-spacing="1.5">SANTA CAN DO IT</text></g>`:"";
 }
 function byId(id){return document.getElementById(id);}
 
