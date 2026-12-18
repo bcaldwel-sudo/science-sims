@@ -1,6 +1,0 @@
-Silhouettes (public domain, CC0, from Openclipart via github.com/cyanidecupcake/openclipart-svg):
-- "Vintage Santa Sleigh and Reindeer" (svg/unsorted/Vintage-Santa-Sleigh-And-Reindeer.svg)
-- "Deer" by Matt Todd (svg/animals/mammals/deer_matt_todd_01.svg)
-Libraries:
-- lib/qrcode.js: QR Code Generator for JavaScript, Kazuhiko Arase, MIT licence (npm qrcode-generator 2.0.4)
-- lib/jsQR.js: jsQR 1.4.0, Cosmo Wolfe, Apache-2.0 licence
