@@ -8,6 +8,7 @@ Interactive science simulations for students, built as single self-contained HTM
 | Roller Coaster Energy Lab: gravitational, kinetic and thermal energy, loop and hill challenges | `roller-coaster/` |
 | Syringe Hydraulics Lab: build a syringe machine (driver and follower sizes, water or air, load, friction), read push force, pressure and distances, find IMA, AMA and efficiency (SPH4C Unit 4) | `syringe-hydraulics/` |
 | Bernoulli Stations Lab: 8 virtual demo stations (paper lift, rolling cans, floating ball, funnel and ball, Venturi tube, straw sprayer, airplane wing and spoiler, curveball): predict, test, measure with a speed/pressure probe; no answers shown (SPH4C Unit 4) | `bernoulli-stations/` |
+| Inside a DC Motor: 3D motor that comes apart as you scroll; tap a part for an explanation, see field, current and force, then run it (reverse battery, flip magnet, no commutator) (SPH4C 5.8) | `dc-motor/` |
 | Spring Damping: Hooke's law, simple harmonic motion, damping, live displacement–time graph (old `spring-lab/` link redirects here) | `spring-damping/` |
 | Hooke's Law / Simple Harmonic Motion Virtual Lab: virtual version of the in-class spring lab (stretch and period data) | `hookes-law-shm-lab/` |
 | Meadow Food Chain: producers and consumers, population changes, disease, energy pyramid | `food-chain/` |
@@ -76,6 +77,12 @@ To put a sim on a D2L page: open the page's HTML editor, click the **</>** (Sour
 
 ```html
 <iframe src="https://bcaldwel-sudo.github.io/science-sims/water-cycle/" title="Water Cycle Simulator" width="100%" height="650" style="border:0; max-width:1400px;" allow="fullscreen" allowfullscreen></iframe>
+```
+
+**Inside a DC Motor**
+
+```html
+<iframe src="https://bcaldwel-sudo.github.io/science-sims/dc-motor/" title="Inside a DC Motor" width="100%" height="650" style="border:0; max-width:1200px;" allow="fullscreen" allowfullscreen></iframe>
 ```
 
 **Syringe Hydraulics Lab**

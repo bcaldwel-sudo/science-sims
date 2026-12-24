@@ -1,0 +1,2 @@
+<iframe src="https://bcaldwel-sudo.github.io/science-sims/dc-motor/" title="Inside a DC Motor" width="100%" height="650" style="border:0; max-width:1200px;" allow="fullscreen" allowfullscreen></iframe>
+<p><a href="https://bcaldwel-sudo.github.io/science-sims/dc-motor/" target="_blank" rel="noopener">Open Inside a DC Motor in a new tab</a></p>
