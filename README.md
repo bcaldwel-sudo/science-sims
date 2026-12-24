@@ -13,6 +13,7 @@ Interactive science simulations for students, built as single self-contained HTM
 | Meadow Food Chain: producers and consumers, population changes, disease, energy pyramid | `food-chain/` |
 | Carbon Cycle Simulator (SNC1L 6.8): tap the carbon cycle, humans and CO₂, tap the nitrogen cycle | `carbon-cycle/` |
 | Water Cycle Simulator (SNC1L 6.9): follow a water drop, where Earth's water is stored | `water-cycle/` |
+| Special Relativity Lab: light clock, cosmic-ray muons, trip to a star; time dilation and length contraction with recorded data and GUESS practice problems (SPH4U 5.3 and 5.4) | `special-relativity/` |
 
 ## D2L embed codes
 
@@ -88,4 +89,10 @@ To put a sim on a D2L page: open the page's HTML editor, click the **</>** (Sour
 
 ```html
 <iframe src="https://bcaldwel-sudo.github.io/science-sims/bernoulli-stations/" title="Bernoulli Stations Lab" width="100%" height="650" style="border:0; max-width:1300px;" allow="fullscreen" allowfullscreen></iframe>
+```
+
+**Special Relativity Lab**
+
+```html
+<iframe src="https://bcaldwel-sudo.github.io/science-sims/special-relativity/" title="Special Relativity Lab" width="100%" height="650" style="border:0; max-width:1200px;" allow="fullscreen" allowfullscreen></iframe>
 ```

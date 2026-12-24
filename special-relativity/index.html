@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Special relativity lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout: title and station tabs, dark scene beside its controls (stacked on phones), then results and practice. Light mode only, like the rest of Science Sims. */
+:root{color-scheme:light;--bg:#fff;--soft:#e3edf9;--ink:#14212b;--muted:#4a5b6b;--line:#c3d0db;--blue:#1f5fae;--night:#0b1730;--light:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1160px;margin:0 auto;padding-inline:16px}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0}
+h2{font-size:22px;line-height:1.2;margin:0}
+p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 14px;border:1.5px solid var(--blue);border-radius:8px;background:#fff;color:var(--blue);font-weight:700;cursor:pointer}
+button.go,button[aria-pressed=true],button[aria-selected=true]{background:var(--blue);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #e07a00;outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--soft);padding-block:16px 0}
+.tabs{display:flex;gap:6px;margin-top:14px}
+.tabs button{flex:1 1 0;max-width:220px;border-radius:8px 8px 0 0;border-bottom:0;padding-inline:6px}
+</style>
+<header><div class="in">
+<h1>Special relativity lab</h1>
+<div class="tabs" role="tablist" aria-label="Stations">
+<button role="tab" id="tab0" aria-selected="true" aria-controls="lab">Light clock</button>
+<button role="tab" id="tab1" aria-selected="false" aria-controls="lab">Muons</button>
+<button role="tab" id="tab2" aria-selected="false" aria-controls="lab">Star trip</button>
+</div></div></header>
+
+<style>
+#lab{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:0 24px;align-items:start;padding-block:16px}
+#scene{display:block;width:100%;height:440px;background:var(--night);border-radius:10px}
+.ctl{display:grid;gap:14px}
+.f{display:grid;gap:4px}.f>span,.f label{font-weight:700;display:flex;justify-content:space-between;gap:8px}
+.f output{font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--blue)}
+.seg{display:flex}.seg button{flex:1 1 0;border-radius:0;margin-left:-1.5px;padding-inline:6px}
+.seg button:first-child{border-radius:8px 0 0 8px;margin:0}.seg button:last-child{border-radius:0 8px 8px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row button{flex:1 1 auto}
+select{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:8px;background:#fff;padding:6px 10px}
+dl{margin:0;border-top:2px solid var(--ink)}
+dl div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
+dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:760px){#lab{grid-template-columns:minmax(0,1fr);gap:14px}#scene{height:min(350px,46vh);min-height:290px;position:sticky;top:0;z-index:1}.ctl .row{order:-1}}
+</style>
+<main>
+<div class="in" id="lab" role="tabpanel" aria-labelledby="tab0">
+<canvas id="scene" role="img" aria-label="Animated scene"></canvas>
+<div class="ctl">
+<p id="intro"></p>
+<div class="f" id="starf"><label for="star">Destination</label><select id="star"></select></div>
+<div class="f"><label for="v"><span id="vname"></span><output id="vout" for="v"></output></label><input type="range" id="v"></div>
+<div class="f" id="rulef"><span>Rules of physics</span><div class="seg"><button id="r0">Newton</button><button id="r1">Einstein</button></div></div>
+<div class="f"><span>Who is watching?</span><div class="seg"><button id="o0">Earth observer</button><button id="o1"></button></div></div>
+<div class="row"><button class="go" id="play"></button><button id="rec">Record</button></div>
+<dl id="read"></dl>
+</div>
+</div>
+
+<style>
+.low{background:var(--soft);padding-block:24px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.two section{display:grid;gap:12px;align-content:start}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
+th,td{text-align:left;padding:7px 8px 7px 0;border-bottom:1px solid var(--line);vertical-align:bottom}
+#plot{display:block;width:100%;height:240px;background:#fff;border-radius:8px}
+.ans{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ans input{width:120px;min-height:44px;border:1.5px solid var(--line);border-radius:8px;background:#fff;padding:6px 10px}
+#sol{display:grid;gap:6px;background:#fff;border-radius:8px;padding:12px 14px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="low"><div class="in two">
+<section><h2>Your data</h2>
+<p id="empty"></p>
+<table id="tab" hidden><thead></thead><tbody></tbody></table>
+<div class="row" id="clr" hidden><button id="clear">Clear data</button></div>
+<div id="graph"><canvas id="plot" role="img" aria-label="Graph of the ship clock's tick time against speed"></canvas>
+<div class="row" style="margin-top:8px"><button id="curve" aria-pressed="false">Show Einstein's equation</button></div></div>
+</section>
+<section><h2>Practice problem</h2>
+<p id="q"></p>
+<form class="ans" id="form"><label for="a">Answer</label><input id="a" inputmode="decimal" autocomplete="off"><span id="unit"></span><button class="go">Check</button></form>
+<p id="fb" role="status"></p>
+<div class="row"><button id="show">Show solution</button><button id="next">New numbers</button></div>
+<div id="sol" hidden></div>
+</section>
+</div></div>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i), C=3.00e8, TAU=2.20, AIR=10, N=200;
+const gam=v=>1/Math.sqrt(1-v*v);
+const s3=x=>{if(!x)return'0';const r=+x.toPrecision(3),d=Math.max(0,2-Math.floor(Math.log10(Math.abs(r))));return r.toFixed(d)};
+const V=v=>v.toFixed(3)+'c';
+const STARS=[['Alpha Centauri',4.30],["Barnard's Star",5.96],['Sirius',8.60],['Vega',25.0]];
+$('star').innerHTML=STARS.map((s,i)=>`<option value="${i}">${s[0]}, ${s3(s[1])} ly from Earth</option>`).join('');
+
+const ST=[
+ {intro:'A pulse of light bounces between two mirrors 0.300 m apart. Each bounce is one tick. Compare the clock on the ship with an identical clock on Earth.',
+  vn:'Speed of the ship',min:0,max:.99,step:.005,v:.6,o:['Earth observer','Astronaut'],empty:'Record the ship clock at five or more speeds. The points appear on the graph.',
+  head:['Speed','Light path per tick (m)','Time per tick (ns)']},
+ {intro:'Cosmic rays make muons 10.0 km above the ground. At rest, a muon lasts 2.20 μs on average, and each one decays at a random time. How many reach the ground?',
+  vn:'Speed of the muons',min:.9,max:.999,step:.001,v:.995,o:['Earth observer','Muon'],empty:'Release muons, then record the result. Changing the rules or the observer keeps the same 200 muons. Run again makes new ones.',
+  head:['Speed','Rules','Watching','Reached ground']},
+ {intro:'A ship flies from Earth to a star at constant speed. At rest, the ship is 100 m long.',
+  vn:'Speed of the ship',min:.3,max:.99,step:.005,v:.6,o:['Earth observer','Astronaut'],empty:'Launch the ship from each point of view, then record the trip.',
+  head:['Speed','Watching','Distance (ly)','Trip time (years)']}];
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let k=0,obs=0,rule=1,t=0,run=!still,done=false,mu=[],last=0,curve=false,star=0,Q;
+const vel=ST.map(s=>s.v),data=[[],[],[]];
+const seeds=Array.from({length:90},()=>[Math.random(),Math.random(),Math.random()]);
+
+/* ---------- physics for the current settings ---------- */
+const v=()=>vel[k], g=()=>k==1&&!rule?1:gam(v());
+function trip(){const L0=k==1?AIR:STARS[star][1];
+ if(k==1){const L=obs?L0/g():L0;return{L,T:L*1000/(v()*C)*1e6,life:obs?TAU:TAU*g()}}
+ const L=obs?L0/g():L0;return{L,T:L/v()}}
+function reset(keep){t=0;done=false;run=k==0&&!still;
+ if(!keep)mu=Array.from({length:N},(_,i)=>({x:(i+.5)/N,j:Math.random(),n:-Math.log(1-Math.random())*TAU}))}
+const reached=()=>{const{T,life}=trip();return mu.filter(m=>m.n*life/TAU>=T).length};
+
+/* ---------- drawing ---------- */
+const cv=$('scene'),x=cv.getContext('2d');let W=0,H=0;
+function fit(c,q){const r=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(c.width!=Math.round(w*r)||c.height!=Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}q.setTransform(r,0,0,r,0,0);return[w,h]}
+function txt(s,X,Y,o={}){x.font=`${o.b?'700 ':''}${o.z||14}px "Atkinson Hyperlegible",sans-serif`;x.textAlign=o.a||'left';x.fillStyle=o.c||'#fff';x.fillText(s,X,Y)}
+function stars(off,h=H){for(const[a,b,c]of seeds){const X=((a*W-off*(.3+c*.7))%W+W)%W;x.fillStyle=`rgba(255,255,255,${.25+c*.6})`;x.fillRect(X,b*h,1+c*1.2,1+c*1.2)}}
+function pulse(X,Y){const q=x.createRadialGradient(X,Y,0,X,Y,15);q.addColorStop(0,'rgba(255,210,63,.9)');q.addColorStop(1,'rgba(255,210,63,0)');x.fillStyle=q;x.fillRect(X-15,Y-15,30,30);x.fillStyle='#fff6cf';x.beginPath();x.arc(X,Y,4.5,0,7);x.fill()}
+function mirrors(X,top,d){x.fillStyle='#cfe3f7';x.fillRect(X-22,top-7,44,7);x.fillRect(X-22,top+d,44,7)}
+const tk=n=>(n=Math.floor(n))+(n==1?' tick':' ticks');
+const tri=p=>{const m=((p%2)+2)%2;return m<1?m:2-m};          /* 0 = bottom mirror, 1 = top mirror */
+function hull(X,top,d){x.save();x.translate(X,top+d/2);const h=d/2+20;
+ x.fillStyle='#38537d';x.beginPath();x.moveTo(-54,-h*.45);x.lineTo(-76,-h*.85);x.lineTo(-76,h*.85);x.lineTo(-54,h*.45);x.fill();
+ x.fillStyle='#5d7fb0';x.beginPath();x.moveTo(-58,-h*.8);x.quadraticCurveTo(-50,-h,-34,-h);x.lineTo(26,-h);x.quadraticCurveTo(74,-h*.7,84,0);x.quadraticCurveTo(74,h*.7,26,h);x.lineTo(-34,h);x.quadraticCurveTo(-50,h,-58,h*.8);x.closePath();x.fill();
+ x.fillStyle='#0f2145';x.beginPath();x.roundRect(-32,-d/2-10,64,d+20,8);x.fill();
+ x.fillStyle='#bfe0ff';x.beginPath();x.moveTo(44,-h*.42);x.quadraticCurveTo(66,-h*.25,70,0);x.lineTo(44,0);x.fill();x.restore()}
+
+function clock(){
+ const G=gam(v());
+ if(obs){ // riding with the clock: straight up and down
+  stars(t*v()*140);const d=H*.5,top=H*.2,X=W/2;hull(X,top,d);mirrors(X,top,d);
+  x.strokeStyle='#ffd23f';x.lineWidth=2;x.beginPath();x.moveTo(X,top+d);x.lineTo(X,top);x.stroke();
+  pulse(X,top+d-tri(t)*d);txt('Seen from inside the ship',12,24,{b:1});txt('Ship clock: '+tk(t),W/2,H-16,{a:'center',z:18,b:1});return}
+ stars(0,H*.6);const d=H*.27,top=H*.15,span=W+190,s=v()*d*t+W*.3+95,pass=Math.floor(s/span),X=s-pass*span-95;
+ const at=T=>[v()*d*T+W*.3-pass*span,top+d-tri(T/G)*d];
+ hull(X,top,d);mirrors(X,top,d);
+ const t0=Math.max(0,v()?t-(X+95)/(v()*d):0);
+ x.strokeStyle='#ffd23f';x.lineWidth=2;x.lineJoin='round';x.beginPath();x.moveTo(...at(t0));
+ for(let n=Math.ceil(t0/G);n*G<t;n++)x.lineTo(...at(n*G));x.lineTo(...at(t));x.stroke();pulse(...at(t));
+ x.fillStyle='#2f6b4a';x.beginPath();x.ellipse(W/2,H+W*.02,W*.75,H*.12,0,0,7);x.fill();
+ const eT=H*.62;mirrors(W*.16,eT,d);x.strokeStyle='#ffd23f';x.beginPath();x.moveTo(W*.16,eT);x.lineTo(W*.16,eT+d);x.stroke();pulse(W*.16,eT+d-tri(t)*d);
+ txt('Seen from Earth',12,24,{b:1});
+ const tx=W*.16+44;txt('Ship clock',tx,eT+18,{c:'#cfe3f7'});txt(tk(t/G),tx,eT+44,{z:24,b:1});
+ txt('Earth clock',tx+Math.min(150,W*.34),eT+18,{c:'#cfe3f7'});txt(tk(t),tx+Math.min(150,W*.34),eT+44,{z:24,b:1});
+}
+function muons(){
+ const{L,T,life}=trip(),top=H*.17,full=H*.7,px=full/AIR,f=Math.min(1,t/T);
+ const gy=obs?top+L*px*(1-f):top+full, sky=gy-L*px;
+ const q=x.createLinearGradient(0,sky,0,gy);q.addColorStop(0,'#0b1730');q.addColorStop(1,'#6fa8dc');stars(0,Math.max(0,sky));x.fillStyle=q;x.fillRect(0,sky,W,L*px);
+ x.fillStyle='#2f6b4a';x.fillRect(0,gy,W,H-gy);
+ const my=obs?top:top+L*px*f;
+ for(const m of mu){const die=m.n*life/TAU,X=54+m.x*(W-66),jy=(m.j-.5)*12;
+  if(die>=t||(die>=T)){x.fillStyle='#ffd23f';x.beginPath();x.arc(X,my+(done?-3-m.j*8:jy),2.6,0,7);x.fill()}
+  else{const age=(t-die)/T;if(age<.14){const Y=obs?top:top+L*px*die/T;x.strokeStyle=`rgba(255,255,255,${1-age/.14})`;x.lineWidth=1.5;x.beginPath();x.arc(X,Y+jy,3+age*60,0,7);x.stroke()}}}
+ x.strokeStyle='#fff';x.lineWidth=1.5;const a=Math.max(sky,0);x.beginPath();x.moveTo(20,a);x.lineTo(20,gy);x.moveTo(14,a);x.lineTo(26,a);x.moveTo(14,gy);x.lineTo(26,gy);x.stroke();
+ txt(obs?'Seen by the muons: the ground rushes up':'Seen from Earth',12,24,{b:1});
+ if(L*px>70&&!obs){x.save();x.translate(40,top+full/2);x.rotate(-Math.PI/2);txt('10.0 km of air',0,0,{a:'center'});x.restore()}
+ else txt(s3(L)+' km of air',12,Math.min(H-34,gy+22));
+ txt('Clock: '+Math.min(t,T).toFixed(obs?2:1)+' μs',W-12,H-14,{a:'right',b:1,z:16});
+ if(done)txt(reached()+' of '+N+' reached the ground',12,H-14,{b:1,z:16});
+}
+function ship(X,Y,sq){x.save();x.translate(X,Y);x.scale(sq,1);x.fillStyle='#e07a00';x.beginPath();x.moveTo(-32,-7);x.lineTo(-46,0);x.lineTo(-32,7);x.fill();
+ x.fillStyle='#38537d';x.beginPath();x.moveTo(-14,0);x.lineTo(-36,-20);x.lineTo(-36,20);x.fill();
+ x.fillStyle='#dce8f5';x.beginPath();x.moveTo(-34,-10);x.lineTo(8,-10);x.quadraticCurveTo(28,-8,36,0);x.quadraticCurveTo(28,8,8,10);x.lineTo(-34,10);x.fill();
+ x.fillStyle='#1f5fae';for(const c of[-20,-6,8]){x.beginPath();x.arc(c,0,3.6,0,7);x.fill()}x.restore()}
+function voyage(){
+ const{L,T}=trip(),G=g(),L0=STARS[star][1],f=Math.min(1,t/T),x0=W*.15,px=W*.7/L0,Y=H*.52,sq=obs?1/G:1;
+ const eX=obs?x0-f*L*px:x0, sX=eX+L*px;stars(obs?f*L*px:0);
+ x.fillStyle='#2f7fc4';x.beginPath();x.ellipse(eX,Y,20*sq,20,0,0,7);x.fill();x.fillStyle='#4fa36b';x.beginPath();x.ellipse(eX-5*sq,Y-5,9*sq,7,0,0,7);x.fill();
+ const q=x.createRadialGradient(0,0,4,0,0,34);q.addColorStop(0,'#fff6cf');q.addColorStop(.45,'#ffd23f');q.addColorStop(1,'rgba(255,210,63,0)');x.save();x.translate(sX,Y);x.scale(sq,1);x.fillStyle=q;x.fillRect(-34,-34,68,68);x.restore();
+ ship(obs?x0:x0+f*L*px,H*.3,obs?1:1/G);
+ const dy=H*.7;x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();x.moveTo(eX,dy);x.lineTo(sX,dy);x.moveTo(eX,dy-6);x.lineTo(eX,dy+6);x.moveTo(sX,dy-6);x.lineTo(sX,dy+6);x.stroke();
+ const mid=Math.max(66,Math.min(W-66,(eX+sX)/2));txt(s3(L)+' light-years',mid,dy+24,{a:'center',b:1});
+ txt(obs?'Seen by the astronaut: Earth and the star move':'Seen from Earth: the ship moves',12,24,{b:1,z:W<340?13:14});
+ txt((obs?'Ship clock: ':'Earth clock: ')+Math.min(t,T).toFixed(2)+' years',12,H-14,{b:1,z:16});
+ if(!obs)txt('Ship: '+(Math.min(t,T)/G).toFixed(2)+' years',W-12,H-14,{a:'right',z:16});
+}
+function draw(){[W,H]=fit(cv,x);if(!W)return;x.clearRect(0,0,W,H);[clock,muons,voyage][k]()}
+function frame(n){const dt=Math.min(.05,(n-last)/1000);last=n;
+ if(run){if(k==0)t+=dt/1.3;else{const{T}=trip(),dur=k==1?(obs?3:4.5):4*T/STARS[star][1];t+=dt*T/dur;if(t>=T){t=T;run=false;done=true;ui()}}draw()}
+ requestAnimationFrame(frame)}
+
+/* ---------- controls and readouts ---------- */
+function reads(){const G=g();
+ if(k==0){const m=obs?1:G;return[['Distance between the mirrors','0.300 m'],['Path of the light in one tick',s3(.3*m)+' m'],['Time for one tick of the ship clock',s3(m)+' ns']]}
+ const r=trip();
+ if(k==1)return[['Thickness of the air',s3(r.L)+' km'],['Average muon lifetime',s3(r.life)+' μs'],['Reached the ground',done?reached()+' of '+N:'release to find out']];
+ return[['Distance to the star',s3(r.L)+' ly'],['Length of the ship',s3(obs?100:100/G)+' m'],['Time for the trip',done?s3(r.T)+' years':'launch to find out']]}
+function ui(){const s=ST[k];
+ [0,1,2].forEach(i=>$('tab'+i).setAttribute('aria-selected',i==k));$('lab').setAttribute('aria-labelledby','tab'+k);
+ $('intro').textContent=s.intro;$('vname').textContent=s.vn;$('vout').textContent=V(v());
+ $('starf').hidden=k!=2;$('rulef').hidden=k!=1;$('graph').hidden=k!=0;
+ $('o1').textContent=s.o[1];[0,1].forEach(i=>{$('o'+i).setAttribute('aria-pressed',i==obs);$('r'+i).setAttribute('aria-pressed',i==rule)});
+ $('play').textContent=k==0?(run?'Pause':'Play'):run?'Stop':done?'Run again':k==1?'Release 200 muons':'Launch';
+ $('rec').disabled=k>0&&!done;
+ $('read').innerHTML=reads().map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+ const d=data[k];$('empty').hidden=!!d.length;$('empty').textContent=s.empty;$('tab').hidden=$('clr').hidden=!d.length;
+ $('tab').tHead.innerHTML='<tr>'+s.head.map(h=>`<th scope="col">${h}</th>`).join('')+'</tr>';
+ $('tab').tBodies[0].innerHTML=d.map(r=>'<tr>'+r.c.map(c=>`<td>${c}</td>`).join('')+'</tr>').join('');
+ cv.setAttribute('aria-label',s.vn+' '+V(v())+'. '+reads().map(r=>r.join(': ')).join('. '));
+ draw();if(k==0)plot()}
+function setK(n){k=n;obs=0;const s=ST[k],e=$('v');e.min=s.min;e.max=s.max;e.step=s.step;e.value=vel[k];reset();ask();ui()}
+[0,1,2].forEach(i=>{$('tab'+i).onclick=()=>setK(i);$('tab'+i).onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:2}[e.key];if(d){setK((i+d)%3);$('tab'+k).focus()}}});
+[0,1].forEach(i=>{$('o'+i).onclick=()=>{obs=i;reset(true);ui()};$('r'+i).onclick=()=>{rule=i;reset(true);ui()}});
+$('v').oninput=e=>{vel[k]=+e.target.value;if(k==0){const r=run;t=0;run=r}else reset();ui()};
+$('star').onchange=e=>{star=+e.target.value;reset();ui()};
+$('play').onclick=()=>{if(k==0)run=!run;else if(run)reset(true);else{reset(!done);run=true}ui()};
+$('rec').onclick=()=>{const r=trip(),w=ST[k].o[obs],m=obs?1:gam(v());
+ data[k].push(k==0?{v:v(),y:m,c:[V(v())+(obs?' (astronaut)':''),s3(.3*m),s3(m)]}:k==1?{c:[V(v()),rule?'Einstein':'Newton',w,reached()+' of '+N]}:{c:[V(v()),w,s3(r.L),s3(r.T)]});ui()};
+$('clear').onclick=()=>{data[k]=[];ui()};
+$('curve').onclick=e=>{curve=!curve;e.currentTarget.setAttribute('aria-pressed',curve);plot()};
+
+/* ---------- graph for the light clock ---------- */
+function plot(){const c=$('plot'),p=c.getContext('2d'),[w,h]=fit(c,p);if(!w)return;p.clearRect(0,0,w,h);
+ const l=44,r=14,T=30,b=44,X=u=>l+u*(w-l-r),Y=y=>h-b-y/8*(h-T-b);p.font='13px "Atkinson Hyperlegible",sans-serif';p.fillStyle='#4a5b6b';p.strokeStyle='#dbe3ea';p.lineWidth=1;
+ for(let y=0;y<=8;y+=2){p.beginPath();p.moveTo(l,Y(y));p.lineTo(w-r,Y(y));p.stroke();p.textAlign='right';p.fillText(y,l-8,Y(y)+4)}
+ p.textAlign='center';for(let u=0;u<=1.001;u+=.2)p.fillText(u.toFixed(1)+(u?'c':''),X(u),h-b+18);
+ p.fillStyle='#14212b';p.fillText('Speed of the ship',(l+w-r)/2,h-6);p.textAlign='left';p.fillText('Time per tick (ns)',8,18);
+ if(curve){p.strokeStyle='#1f5fae';p.lineWidth=2.5;p.beginPath();for(let u=0;u<=.992;u+=.002)p.lineTo(X(u),Y(gam(u)));p.stroke()}
+ p.fillStyle='#c4420a';for(const d of data[0]){p.beginPath();p.arc(X(d.v),Y(d.y),5,0,7);p.fill()}}
+
+/* ---------- practice problems, solved with GUESS ---------- */
+const rnd=(a,b,d)=>+(a+Math.random()*(b-a)).toFixed(d), root='√(1 − v²/c²)';
+function ask(){const u=[rnd(.5,.98,3),rnd(.96,.998,3),rnd(.5,.98,3)][k],G=gam(u);
+ if(k==0){const a=rnd(2,9,2),A=a*G;Q={A,un:'s',q:`A ship passes Earth at ${V(u)}. A light on the ship flashes every ${s3(a)} s, as measured by the astronaut. What is the time between flashes, as measured from Earth?`,
+  s:[`Δt₀ = ${s3(a)} s (the astronaut travels with the light, so this is the proper time), v = ${V(u)}`,'Δt = ?',`Δt = Δt₀ / ${root}`,`Δt = ${s3(a)} s / √(1 − ${u.toFixed(3)}²) = ${s3(A)} s`,`From Earth, the flashes are ${s3(A)} s apart.`]}}
+ if(k==1){const A=u*C*TAU*1e-6*G/1000;Q={A,un:'km',q:`Muons travel at ${V(u)}. At rest, a muon lasts 2.20 × 10⁻⁶ s on average. How far does an average muon travel, as measured from Earth? Use c = 3.00 × 10⁸ m/s.`,
+  s:[`Δt₀ = 2.20 × 10⁻⁶ s (lifetime at rest is proper time), v = ${V(u)}`,'d = ?',`Δt = Δt₀ / ${root}, then d = vΔt`,`Δt = 2.20 × 10⁻⁶ s / √(1 − ${u.toFixed(3)}²) = ${s3(TAU*G)} × 10⁻⁶ s, so d = (${u.toFixed(3)})(3.00 × 10⁸ m/s)(${s3(TAU*G)} × 10⁻⁶ s) = ${s3(A)} km`,`As measured from Earth, an average muon travels ${s3(A)} km.`]}}
+ if(k==2){const a=rnd(4,30,1),A=a/G;Q={A,un:'ly',q:`A star is ${s3(a)} light-years from Earth, as measured from Earth. A ship flies there at ${V(u)}. What is the distance, as measured by the astronaut?`,
+  s:[`L₀ = ${s3(a)} ly (Earth and the star are at rest relative to each other, so this is the proper length), v = ${V(u)}`,'L = ?',`L = L₀ ${root}`,`L = (${s3(a)} ly) √(1 − ${u.toFixed(3)}²) = ${s3(A)} ly`,`The astronaut measures the distance as ${s3(A)} ly.`]}}
+ $('q').textContent=Q.q;$('unit').textContent=Q.un;$('a').value='';$('fb').textContent='';$('sol').hidden=true;
+ $('sol').innerHTML=['Given','Unknown','Equation','Solution','Statement'].map((n,i)=>`<p><b>${n}:</b> ${Q.s[i]}</p>`).join('')}
+$('form').onsubmit=e=>{e.preventDefault();const n=parseFloat($('a').value.replace(',','.'));
+ $('fb').textContent=isNaN(n)?'Type a number first.':Math.abs(n/Q.A-1)<=.01?'Correct.':'Not yet. Check which observer measures the proper '+(k==2?'length':'time')+', then try again.'};
+$('show').onclick=()=>{$('sol').hidden=false};$('next').onclick=ask;
+
+const ro=new ResizeObserver(()=>{draw();if(k==0)plot()});ro.observe(cv);ro.observe($('plot'));
+document.fonts?.ready.then(()=>{draw();plot()});
+setK(0);requestAnimationFrame(n=>{last=n;frame(n)});
+}
+</script>
+</body>
+</html>
