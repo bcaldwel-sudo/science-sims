@@ -1,0 +1,2 @@
+earth.jpg: NASA Blue Marble with cloud layer, from the three-globe examples (MIT).
+three.min.js: three.js r160 (MIT).
