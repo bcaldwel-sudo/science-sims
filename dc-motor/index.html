@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inside a DC motor</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600&family=Barlow:wght@400;600&display=swap">
+<style>
+/* One look in light and dark mode: steel, brass and copper on a dark studio backdrop. The 3D stage stays put while the text cards scroll over it. */
+:root{color-scheme:dark;--bg:#17181b;--deep:#1d1f23;--ink:#f6f3ec;--soft:#cfcdc7;--cu:#ff9a5c}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Barlow,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Semi Condensed","Arial Narrow",sans-serif;font-weight:600;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(40px,7vw,68px)}h2{font-size:clamp(27px,3.6vw,38px)}
+p{margin:0}b{font-weight:600}
+button,input{font:inherit}
+button{min-height:44px;padding:6px 14px;border:1.5px solid var(--cu);border-radius:8px;background:transparent;color:#fff;font-weight:600;cursor:pointer}
+button[aria-pressed=true]{background:var(--cu);color:#1c1005}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:radial-gradient(ellipse 75% 62% at 60% 42%,#5b6067 0,#34373c 48%,#17181b 100%)}
+#gl{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+#lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tag{position:absolute;left:0;top:0;min-height:32px;padding:2px 9px;border:0;border-radius:6px;background:rgba(18,19,22,.86);font-size:15px;white-space:nowrap;opacity:0;visibility:hidden}
+#info{position:fixed;z-index:3;left:max(40px,calc(50vw - 580px));top:8vh;width:min(400px,40%);background:#f6f3ec;color:#1b1c1f;border-radius:12px;padding:16px 18px;display:grid;gap:8px}
+#info button{justify-self:start;border-color:#1b1c1f;color:#1b1c1f}#info :focus-visible{outline-color:#b3420f}
+@media(max-width:760px){#info{left:12px;right:12px;top:auto;bottom:12px;width:auto}}
+.steps{position:relative;margin-top:-100vh;margin-top:-100svh;pointer-events:none}
+.steps section{min-height:190vh;min-height:190svh;display:flex;flex-direction:column;justify-content:flex-end;max-width:1240px;margin:0 auto;padding:0 40px 9vh}
+.steps section:first-child{min-height:130vh;min-height:130svh;justify-content:flex-start;padding-top:9vh}
+.steps section.long{min-height:330vh;min-height:330svh}
+.card{position:sticky;bottom:9vh;width:min(400px,40%);display:grid;gap:12px;pointer-events:auto}
+.hero{display:grid;gap:14px;width:min(440px,44%)}
+.card p,.hero p{color:var(--soft)}.card b{color:#fff}
+#now{color:var(--cu)!important;font-weight:600;min-height:3em}
+.ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ctl label{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;font-weight:600}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--cu)}
+@media(max-width:760px){
+ .steps section{padding:0 12px 12px}.steps section:first-child{padding-top:22px}
+ .card{width:100%;bottom:12px;background:var(--deep);border-radius:12px;padding:14px 16px;gap:8px;font-size:16px;line-height:1.42}
+ .hero{width:100%;padding:0 6px;gap:8px}
+}
+#nogl{position:absolute;inset:30% 20px auto;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<div id="story">
+<div id="stage"><canvas id="gl" role="img" aria-label="3D model of a DC motor that comes apart as you scroll"></canvas><svg id="lines" aria-hidden="true"></svg><div id="tags"></div><p id="nogl" hidden>This device can't show the 3D motor. The steps below still explain each part.</p></div>
+<div class="steps">
+<section><div class="hero"><h1>Inside a DC motor</h1><p>It turns electrical energy into kinetic energy. Scroll to take it apart, and tap any part to see what it does.</p></div></section>
+<section><div class="card"><h2>Every piece has a job</h2><p>Four parts make it spin: the <b>field magnet</b>, the <b>armature</b>, the <b>brushes</b> and the <b>split-ring commutator</b>. The case and end cap hold them in place. Tap a part or its label to learn more, or drag sideways to look around.</p></div></section>
+<section><div class="card"><h2>Field magnet</h2><p>A permanent magnet makes a magnetic field across the motor. The field goes from the <b>N pole</b> to the <b>S pole</b>.</p></div></section>
+<section><div class="card"><h2>Armature</h2><p>The armature is the coil of wire that spins on the axle. More turns of wire in the field make a bigger force. The white band marks one side so you can follow it.</p></div></section>
+<section><div class="card"><h2>Brushes</h2><p>Two carbon blocks stay still and rub on the commutator. They carry current from the battery into the spinning coil.</p></div></section>
+<section><div class="card"><h2>Split-ring commutator</h2><p>A ring cut into two halves. Each half connects to one end of the coil and turns with it.</p></div></section>
+<section><div class="card"><h2>The motor principle</h2><p>A wire carrying a current in a magnetic field feels a force. The current runs opposite ways on the two sides of the coil, so one side is pushed <b>up</b> and the other <b>down</b>.</p><p>Right hand flat: fingers = field, thumb = current, palm pushes = force.</p></div></section>
+<section class="long"><div class="card"><h2>Why the ring is split</h2><p>Keep scrolling to turn the coil half a turn. Watch the white band and the commutator.</p><p id="now" role="status"></p></div></section>
+<section class="long"><div class="card"><h2>Run the motor</h2><p id="say" role="status"></p><div class="ctl"><label for="cur">Current<input type="range" id="cur" min="0" max="1" step="0.05" value="0.45"></label><button id="bat" aria-pressed="false">Reverse battery</button><button id="mag" aria-pressed="false">Flip magnet</button><button id="com" aria-pressed="false" style="grid-column:1/-1">Take away the commutator</button></div></div></section>
+</div>
+<div id="info" role="dialog" aria-labelledby="iname" hidden><h2 id="iname"></h2><p id="itext"></p><button id="iclose">Close</button></div>
+</div>
+
+<style>
+#quiz{background:#f7efe6;color:#17292a;color-scheme:light}
+#quiz>div{max-width:860px;margin:0 auto;padding:56px 20px 64px;display:grid;gap:28px}
+#qs{list-style:none;margin:0;padding:0;display:grid;gap:26px}
+#qs li{display:grid;gap:10px}#qs p{font-weight:600;font-size:19px;line-height:1.3}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+#quiz button{border-color:#26282d;color:#26282d}
+#quiz button.yes{background:#26282d;color:#fff}#quiz button.no{background:#f1cdbd;border-color:#a23a14;color:#7a2608}
+#quiz .fb{font-weight:400;font-size:16px;min-height:1.5em}
+#quiz :focus-visible{outline-color:#a23a14}
+</style>
+<div id="quiz"><div><h2>Check yourself</h2><ol id="qs"></ol><p id="score" role="status"></p></div></div>
+</main>
+
+<script src="three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),T=window.THREE,PI=Math.PI,rad=PI/180;
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ss=x=>{x=cl(x);return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const secs=[...document.querySelectorAll('.steps section')],story=$('story');
+
+/* ---------- quiz ---------- */
+{const P=['Field magnet','Armature','Brushes','Split-ring commutator'];
+const Q=[['Which part reverses the current in the coil every half turn?',P,3,'Its two halves swap brushes every half turn.'],
+['Which part stays still and carries current to the commutator?',P,2,'The brushes rub on the commutator as it turns.'],
+['Which part spins because a force pushes on its wires?',P,1,'The armature is the coil that turns on the axle.'],
+['You reverse the battery. What does the motor do?',['Spins the other way','Spins the same way','Stops'],0,'Reversing the current reverses the force on each side of the coil.'],
+['You reverse the battery and flip the magnet. What does the motor do?',['Spins the other way','Spins the same way','Stops'],1,'Each change reverses the force, so two changes cancel.']];
+const got={};
+$('qs').innerHTML=Q.map((q,i)=>`<li><p>${q[0]}</p><div class="opts">${q[1].map((o,j)=>`<button data-i="${i}" data-j="${j}">${o}</button>`).join('')}</div><p class="fb" role="status"></p></li>`).join('');
+$('qs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,ok=+b.dataset.j==Q[i][2],li=b.closest('li');
+ if(!(i in got))got[i]=ok;b.className=ok?'yes':'no';li.querySelector('.fb').textContent=ok?'Correct. '+Q[i][3]:'Not that one. Try again.';
+ if(Object.keys(got).length==Q.length)$('score').textContent=`Right on the first try: ${Object.values(got).filter(Boolean).length} of ${Q.length}`}}
+
+let R;try{R=new T.WebGLRenderer({canvas:$('gl'),antialias:true,alpha:true})}catch(e){}
+if(!R)$('nogl').hidden=false;else{
+R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+const S=new T.Scene(),cam=new T.PerspectiveCamera(30,1,.5,200);
+/* soft studio light for the metal */
+{const E=new T.Scene(),g=new T.SphereGeometry(40,48,32),c=[],P=g.attributes.position;
+ for(let i=0;i<P.count;i++){const y=P.getY(i)/40,k=y<0?mix(.34,.05,cl(-y*3.2)):mix(.42,.16,cl(y*1.4));c.push(k*1.02,k,k*.98)}
+ g.setAttribute('color',new T.Float32BufferAttribute(c,3));E.add(new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:1})));
+ const lamp=(x,y,z,w,h,a,b,d)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(a,b,d),side:2}));m.position.set(x,y,z);m.lookAt(0,0,0);E.add(m)};
+ lamp(-3,13,5,13,5,9,8.6,8);lamp(-15,4,6,3,13,6,5.8,5.4);lamp(15,5,0,2.2,14,5.4,6.2,7.4);lamp(4,3,17,9,1.6,3.6,3.4,3.2);lamp(0,-9,9,10,1.2,1.1,1,.9);
+ const p=new T.PMREMGenerator(R);S.environment=p.fromScene(E,.012).texture}
+R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+const sun=new T.DirectionalLight(0xfff2e0,1.7);sun.position.set(-7,15,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0015;sun.shadow.normalBias=.04;Object.assign(sun.shadow.camera,{left:-13,right:13,top:13,bottom:-13,near:1,far:45});S.add(sun);
+const floor=new T.Mesh(new T.PlaneGeometry(70,70),new T.ShadowMaterial({opacity:.34}));floor.rotation.x=-PI/2;floor.position.y=-3.3;floor.receiveShadow=true;S.add(floor);
+
+/* ---------- materials and helpers ---------- */
+const mats={};const M=(part,color,metal,rough,o={})=>{const m=new T.MeshStandardMaterial({color,metalness:metal,roughness:rough,...o});(mats[part]??=[]).push(m);return m};
+/* surface detail: turned (fine lines around the part) and cast (fine grain) */
+const surf=f=>{const c=document.createElement('canvas');c.width=c.height=256;const q=c.getContext('2d'),d=q.createImageData(256,256);let w=0;for(let y=0;y<256;y++){w=w*.55+(Math.random()-.5)*62;for(let x=0;x<256;x++){const v=f(w),i=(y*256+x)*4;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}}q.putImageData(d,0,0);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t};
+const TURN=surf(w=>205+w+(Math.random()-.5)*14),CAST=surf(()=>205+(Math.random()-.5)*80);
+const turned=k=>({roughnessMap:TURN,bumpMap:TURN,bumpScale:k}),cast=k=>({roughnessMap:CAST,bumpMap:CAST,bumpScale:k});
+/* closed profile = [radius, z]; corners are rounded so edges catch the light like machined metal */
+const lathe=(p,m,n=96,rr=.028)=>{p=p.map(a=>new T.Vector2(...a));if(p[0].distanceTo(p[p.length-1])<1e-6)p.pop();const o=[p[p.length-1].clone().lerp(p[0],.5)];
+ p.forEach((b,i)=>{const a=p[(i+p.length-1)%p.length],c=p[(i+1)%p.length],la=a.distanceTo(b),lc=c.distanceTo(b),A=b.clone().lerp(a,Math.min(rr,la*.4)/la),D=b.clone().lerp(c,Math.min(rr,lc*.4)/lc);for(let t=0;t<=1;t+=.2)o.push(A.clone().lerp(b,t).lerp(b.clone().lerp(D,t),t))});o.push(o[0].clone());
+ const g=new T.LatheGeometry(o,n),L=[0];for(let i=1;i<o.length;i++)L.push(L[i-1]+o[i].distanceTo(o[i-1]));const u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*3,L[i%o.length]*.45);g.rotateX(PI/2);return new T.Mesh(g,m)};
+const arc=(r0,r1,a0,a1,len,m,bev=.03)=>{const s=new T.Shape();s.absarc(0,0,r1,a0,a1,false);s.absarc(0,0,r0,a1,a0,true);const g=new T.ExtrudeGeometry(s,{depth:len,curveSegments:40,bevelEnabled:true,bevelSize:bev,bevelThickness:bev,bevelSegments:3});g.translate(0,0,-len/2);return new T.Mesh(g,m)};
+const box=(w,h,d,m)=>new T.Mesh(new T.BoxGeometry(w,h,d),m);
+const G=n=>{const g=new T.Group();g.name=n;S.add(g);return g};
+const part={case:G(),cap:G(),gear:G(),magN:G(),magS:G(),arm:G(),com:G(),brL:G(),brR:G(),ext:G()};
+
+/* case: rolled steel can with cooling slots, bearing boss and a rating label */
+const steel=M('case',0xc3c7c9,1,.44,{side:2,...turned(.28)});
+part.case.add(lathe([[.3,-2.35],[1.85,-2.35],[2.05,-2.28],[2.2,-2.1],[2.2,-1.35],[2.06,-1.35],[2.06,-2.05],[1.85,-2.2],[.3,-2.2]],steel));
+part.case.add(lathe([[2.06,-.45],[2.2,-.45],[2.2,2.2],[2.27,2.24],[2.27,2.4],[2.06,2.4]],steel));
+for(let i=0;i<8;i++){const a=arc(2.065,2.195,i*PI/4+.13,i*PI/4+PI/4-.13,.96,steel,.004);a.position.z=-.9;part.case.add(a)}
+part.case.add(lathe([[.17,-2.65],[.5,-2.65],[.55,-2.6],[.55,-2.3],[.17,-2.3]],steel,48));
+{const c=document.createElement('canvas');c.width=1024;c.height=512;const q=c.getContext('2d');q.fillStyle='#e9e7e0';q.fillRect(0,0,1024,512);q.fillStyle='#1b1c1f';q.fillRect(0,0,1024,96);q.fillStyle='#e9e7e0';q.font='700 62px Arial';q.fillText('DC MOTOR',44,70);q.fillStyle='#1b1c1f';q.font='700 150px Arial';q.fillText('1.5 V',44,270);q.font='46px Arial';q.fillText('Direct current',48,360);q.fillText('Reverse + and – to reverse rotation',48,440);
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;const m=M('case',0xffffff,0,.55,{map:t});const g=new T.CylinderGeometry(2.206,2.206,1.5,48,1,true,1.62,1.25);g.rotateX(PI/2);const e=new T.Mesh(g,m);e.position.z=.95;part.case.add(e)}
+/* end cap: pressed steel plate, nylon bushings, brass terminals and bearing, two screws */
+const plateM=M('cap',0xd0d3d4,1,.4,turned(.3)),nylon=M('cap',0x25272a,0,.6,cast(.4)),brassC=M('cap',0xf2c566,1,.34,{...cast(.3),envMapIntensity:1.9});
+part.cap.add(lathe([[.34,2.42],[2.2,2.42],[2.24,2.46],[2.24,2.6],[2.12,2.68],[1.95,2.62],[.8,2.62],[.7,2.72],[.34,2.72]],plateM));
+part.cap.add(lathe([[.16,2.42],[.34,2.42],[.34,2.9],[.16,2.9]],brassC,48));
+for(const q of[-1,1]){const n=box(.5,.95,.12,nylon);n.position.set(q*1.35,0,2.66);const t=box(.09,.5,.55,brassC);t.position.set(q*1.35,0,2.95);part.cap.add(n,t);
+ const h=new T.Mesh(new T.CylinderGeometry(.17,.19,.1,32),plateM);h.rotation.x=PI/2;h.position.set(0,q*1.5,2.68);const l=box(.27,.045,.03,nylon);l.position.set(0,q*1.5,2.73);l.rotation.z=q*.6;part.cap.add(h,l)}
+{const s=new T.Shape(),n=14;for(let i=0;i<n;i++){const a=i/n*2*PI,w=2*PI/n;[[.62,0],[.62,.24],[.8,.36],[.8,.64],[.62,.76]].forEach(([r,f],j)=>s[i||j?'lineTo':'moveTo'](r*Math.cos(a+f*w),r*Math.sin(a+f*w)))}s.closePath();
+ const h=new T.Path();h.absarc(0,0,.14,0,2*PI,true);s.holes.push(h);for(let k=0;k<4;k++){const q=new T.Path();q.absarc(.38*Math.cos(k*PI/2),.38*Math.sin(k*PI/2),.1,0,2*PI,true);s.holes.push(q)}
+ const g=new T.ExtrudeGeometry(s,{depth:.26,bevelSize:.02,bevelThickness:.02,bevelSegments:2,curveSegments:24});g.translate(0,0,3.1);part.gear.add(new T.Mesh(g,M('gear',0xf2c566,1,.38,{...cast(.5),envMapIntensity:1.9})))}
+
+/* field magnet: two curved poles, field runs left to right */
+const RED=new T.Color(0xd8402f),BLU=new T.Color(0x2f6fd0);
+const mN=M('mag',RED,.05,.5,cast(.6)),mS=M('mag',BLU,.05,.5,cast(.6));
+part.magN.add(arc(1.58,1.98,PI-.95,PI+.95,3.1,mN));part.magS.add(arc(1.58,1.98,-.95,.95,3.1,mS));
+const letter=ch=>{const c=document.createElement('canvas');c.width=c.height=128;const q=c.getContext('2d');q.fillStyle='#fff';q.font='700 112px Arial';q.textAlign='center';q.textBaseline='middle';q.fillText(ch,64,70);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t};
+const LN=letter('N'),LS=letter('S');
+const plate=(g,x,t)=>{const m=new T.MeshBasicMaterial({map:t,transparent:true});(mats.magL??=[]).push(m);const p=new T.Mesh(new T.PlaneGeometry(.4,.4),m);p.position.set(x,0,1.595);g.add(p);return p};
+const pN=plate(part.magN,-1.78,LN),pS=plate(part.magS,1.78,LS);
+
+/* armature: axle and one continuous four-turn coil. End A (left) and end B (right) meet the two halves of the ring. */
+const X=1.22,Z=1.35,off=[-.44,-.24,.24,.44];
+const pts=[[-.3,0,1.72],[-.3,-.1,1.52],[-X,off[0],Z]];
+off.forEach((y,i)=>{if(i)pts.push([-X,y,Z]);pts.push([-X,y,-Z],[X,y,-Z],[X,y,Z]);if(i==1)pts.push([.2,-.3,Z+.03],[-.2,.3,Z+.03])});
+pts.push([.3,.1,1.52],[.3,0,1.72]);
+const V=a=>new T.Vector3(...a);
+const smooth=(p,r)=>{const o=[p[0]];for(let i=1;i<p.length-1;i++){const a=p[i-1],b=p[i],c=p[i+1],ra=Math.min(r,a.distanceTo(b)*.45),rc=Math.min(r,c.distanceTo(b)*.45),A=b.clone().lerp(a,ra/a.distanceTo(b)),C=b.clone().lerp(c,rc/c.distanceTo(b));for(let t=0;t<=1;t+=.25){const q=A.clone().lerp(b,t).lerp(b.clone().lerp(C,t),t);o.push(q)}}o.push(p[p.length-1]);
+ const path=new T.CurvePath();for(let i=1;i<o.length;i++)if(o[i].distanceTo(o[i-1])>1e-4)path.add(new T.LineCurve3(o[i-1],o[i]));return path};
+/* evenly spaced samples make both the wire and the moving arrows smooth */
+const wire=(p,r,seg,rad,m)=>{const c=new T.CatmullRomCurve3(smooth(p.map(V),r).getSpacedPoints(seg));c.arcLengthDivisions=seg*3;return{c,mesh:new T.Mesh(new T.TubeGeometry(c,seg,rad,10),m)}};
+const copper=new T.MeshPhysicalMaterial({color:0xd8733a,metalness:1,roughness:.34,clearcoat:.8,clearcoatRoughness:.12});(mats.arm??=[]).push(copper);
+const coil=wire(pts,.2,520,.088,copper);part.arm.add(coil.mesh);
+const axle=lathe([[.001,-3.1],[.14,-3.1],[.14,3.5],[.001,3.5]],M('axle',0xd4d8da,1,.24,turned(.25)),40);part.arm.add(axle);
+{const w=M('arm',0xffffff,0,.5);for(const y of off){const b=new T.Mesh(new T.CylinderGeometry(.115,.115,.55,24),w);b.rotation.x=PI/2;b.position.set(-X,y,.35);part.arm.add(b)}}
+/* split-ring commutator */
+part.com.add(arc(.21,.46,PI/2+.16,PI*1.5-.16,.5,M('com',0xf09560,1,.32,{...turned(.35),envMapIntensity:1.6}),.02));part.com.add(arc(.21,.46,-PI/2+.16,PI/2-.16,.5,M('com',0xf2ca6c,1,.32,{...turned(.35),envMapIntensity:1.7}),.02));
+part.com.add(lathe([[.15,-.3],[.2,-.3],[.2,.3],[.15,.3],[.15,-.3]],M('com',0x20292a,0,.7),40));part.com.children.forEach(m=>m.position.z=1.92);
+/* brushes */
+for(const[g,s]of[[part.brL,-1],[part.brR,1]]){const b=box(.46,.34,.34,M('br',0x55585c,.25,.6,cast(1)));b.position.set(s*.71,0,1.92);g.add(b);const a=box(.34,.2,.2,M('br',0xf2c566,1,.34,{...cast(.3),envMapIntensity:1.9}));a.position.set(s*1.08,0,1.92);g.add(a)}
+/* battery and leads */
+const BY=-2.75,BZ=2.3,bat=new T.Group();bat.position.set(0,BY,BZ);part.ext.add(bat);
+{const c=(r,h,x,m)=>{const q=new T.Mesh(new T.CylinderGeometry(r,r,h,48),m);q.rotation.z=PI/2;q.position.x=x;bat.add(q)};c(.46,1.35,-.28,M('ext',0x20292a,.2,.4));c(.462,.6,.68,M('ext',0xe58a3c,.6,.3));c(.16,.16,1.05,M('ext',0xd5dcde,1,.25));
+ for(const[t,x]of[['+',.68],['–',-.6]]){const m=new T.MeshBasicMaterial({map:letter(t),transparent:true});mats.ext.push(m);for(const a of[0,PI]){const p=new T.Mesh(new T.PlaneGeometry(.5,.5),m);p.position.set(x,0,a?-.475:.475);p.rotation.y=a;bat.add(p)}}}
+const lead=s=>{const w=wire([[s*1.22,0,1.92],[s*2.35,0,2.3],[s*2.35,BY,BZ],[s*1.12,BY,BZ]],.5,120,.055,M('ext',0x1b2223,.1,.5));part.ext.add(w.mesh);return w.c};
+const leadL=lead(-1),leadR=lead(1);
+
+/* ---------- arrows ---------- */
+const cone=new T.ConeGeometry(.15,.34,14),yel=new T.MeshBasicMaterial({color:0xffe04a}),NB=24,NL=7;
+const beads=(n,g)=>{const m=new T.InstancedMesh(cone,yel,n);m.frustumCulled=false;g.add(m);return m};
+const bC=beads(NB,part.arm),bL=beads(NL,part.ext),bR=beads(NL,part.ext),up=new T.Vector3(0,1,0),tmp=new T.Object3D();
+const flow=(m,c,n,o,dir,k)=>{for(let i=0;i<n;i++){const u=(((i+o)/n)%1+1)%1;tmp.position.copy(c.getPointAt(u));tmp.quaternion.setFromUnitVectors(up,c.getTangentAt(u).multiplyScalar(dir||1));tmp.scale.setScalar(dir?k:0);tmp.updateMatrix();m.setMatrixAt(i,tmp.matrix)}m.instanceMatrix.needsUpdate=true};
+const arrow=(len,r,color)=>{const g=new T.Group(),m=new T.MeshBasicMaterial({color,transparent:true});const a=new T.Mesh(new T.CylinderGeometry(r,r,len-.4,14),m);a.position.y=(len-.4)/2;const b=new T.Mesh(new T.ConeGeometry(r*2.8,.45,18),m);b.position.y=len-.2;a.renderOrder=b.renderOrder=5;g.add(a,b);g.m=m;S.add(g);return g};
+const FA=arrow(1.7,.1,0xff7ab8),FB=arrow(1.7,.1,0xff7ab8);
+for(const g of[FA,FB]){g.m.depthTest=false}
+const field=[];for(const y of[-.62,.62])for(const z of[-.9,.3]){const a=arrow(2.7,.035,0xa9dcff);a.position.set(0,y,z);field.push(a)}
+
+/* ---------- labels: a dot on the part, a thin leader line, then the name. Offsets in pixels for wide and tall screens ---------- */
+const tags=[['Case','case','case',[0,2.2,.2],[60,-70],[-92,-34]],['End cap','cap','cap',[0,2.2,2.5],[-30,-70],[118,26]],['Gear','gear','gear',[0,.7,3.2],[-10,-90],[92,34]],['Field magnet','mag','magN',[-1.78,1.35,0],[-60,-70],[-30,-38]],['Field magnet','mag','magS',[1.78,-1.35,0],[50,60],[10,52]],['Armature (coil)','arm','arm',[0,.44,-1.35],[-40,-150],[-62,-104]],['Axle','axle','arm',[0,0,3.4],[-50,56],[-46,54]],['Split-ring commutator','com','com',[0,-.46,1.92],[-6,-96],[96,24]],['Brushes','br','brR',[.8,-.17,1.92],[10,74],[96,20]],['Field','','F',[0,.62,-.9],[10,-120],[6,-104]],['Force','','FA',[0,1.8,0],0,0],['Force','','FB',[0,1.8,0],0,0],['Current','','cu',[-2.35,-1.5,2.3],[-62,0],[50,14]]]
+ .map(([t,k,o,p,dw,dn])=>{const e=document.createElement(k?'button':'span');e.className='tag';e.textContent=t;if(k)e.onclick=()=>info(k);else e.style.pointerEvents='none';$('tags').append(e);
+  const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.innerHTML='<line stroke="#f1efe9" stroke-width="1.3"/><circle r="3.5" fill="#ff9a5c"/>';$('lines').append(g);return{t,k,o,p:V(p),dw,dn,e,g,a:0}});
+
+/* ---------- tap a part ---------- */
+const INFO={case:['Case','The steel shell holds the field magnet in place and protects the parts inside. The slots let heat escape.'],
+cap:['End cap','It closes the motor and holds the front end of the axle. The two brass terminals connect the battery to the brushes.'],
+gear:['Gear','It turns with the axle and passes the motion on to a machine, such as the wheels of a toy car.'],
+mag:['Field magnet','It makes the magnetic field, from the N pole to the S pole. A stronger magnet pushes harder on the coil. Without it there is no force, so the motor would not turn.'],
+arm:['Armature','This coil of wire carries the current. The field pushes one side up and the other down, so the coil spins. More turns of wire make a bigger force.'],
+axle:['Axle','The steel rod that the armature and commutator are fixed to. It spins with them and carries the motion out of the motor.'],
+com:['Split-ring commutator','Its two halves turn with the coil. Every half turn they swap brushes, which reverses the current in the coil and keeps it turning the same way. Without it, the coil would rock and stop.'],
+br:['Brushes','These carbon blocks stay still and rub on the commutator. They carry current from the battery into the spinning coil. They do not reverse the current.'],
+bat:['Battery','It pushes current around the circuit. Turn the battery around and the current reverses, so the motor spins the other way.'],
+lead:['Wires','They carry current from the battery to one brush, and from the other brush back to the battery.']};
+Object.entries({case:'case',cap:'cap',gear:'gear',magN:'mag',magS:'mag',arm:'arm',com:'com',brL:'br',brR:'br'}).forEach(([g,k])=>part[g].userData.k=k);axle.userData.k='axle';bat.userData.k='bat';
+const keyOf=o=>{while(o){if(o.userData.k)return o.userData.k;o=o.parent}return'lead'};
+const solids=[];for(const g of Object.values(part))g.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh){solids.push(o);o.receiveShadow=!o.material.isMeshBasicMaterial}});
+let picked='';
+const info=k=>{picked=k;$('info').hidden=!k;if(k){$('iname').textContent=INFO[k][0];$('itext').textContent=INFO[k][1]}for(const o of solids)if(o.material.emissive)o.material.emissive.set(0);for(const o of solids)if(k&&o.material.emissive&&keyOf(o)==k)o.material.emissive.set(0x6b2407)};
+const ray=new T.Raycaster(),shown=o=>{while(o){if(!o.visible)return false;o=o.parent}return true};
+const pick=(X,Y)=>{const b=$('gl').getBoundingClientRect(),list=solids.filter(o=>shown(o)&&o.material.opacity>.08);
+ for(const[dx,dy]of[[0,0],[12,0],[-12,0],[0,12],[0,-12],[17,17],[-17,17],[17,-17],[-17,-17]]){ray.setFromCamera(new T.Vector2((X+dx-b.left)/b.width*2-1,1-(Y+dy-b.top)/b.height*2),cam);const h=ray.intersectObjects(list,false)[0];if(h)return keyOf(h.object)}return''};
+$('iclose').onclick=()=>info('');addEventListener('keydown',e=>{if(e.key=='Escape')info('')});
+
+/* ---------- the story: one row per section. View = [turn, height, distance, look-at x y z] for wide and tall screens ---------- */
+const K=[
+ {e:0,c:1,w:[34,20,17,0,0,0],n:[32,24,25,0,1.7,0]},
+ {e:1,c:1,w:[46,28,34,0,0,2.4],n:[22,52,44,0,0,1.8],l:['Case','End cap','Gear','Field magnet','Armature (coil)','Split-ring commutator','Brushes']},
+ {e:1,c:1,h:'mag',w:[34,24,22,0,0,0],n:[24,34,34,0,0,0],l:['Field magnet','Field'],f:1},
+ {e:1,c:1,h:'arm',w:[42,28,18,0,0,.2],n:[36,36,27,0,0,.2],l:['Armature (coil)','Axle']},
+ {e:1,c:1,h:'br',w:[30,24,14,0,0,5.6],n:[26,32,20,0,0,5.6],l:['Brushes']},
+ {e:1,c:1,h:'com',w:[32,24,10,0,0,4.4],n:[28,32,14,0,0,4.4],l:['Split-ring commutator']},
+ {e:0,c:0,x:1,f:1,F:1,w:[20,26,19,0,-.5,.4],n:[17,26,27,0,-.5,.4],l:['Field','Force','Current']},
+ {e:0,c:0,x:1,F:1,w:[13,24,14,0,-.4,1],n:[11,26,21,0,-.5,1],l:['Force','Split-ring commutator']},
+ {e:0,c:0,x:1,F:1,w:[24,24,18,0,-.6,.6],n:[20,26,27,0,-.6,.6],l:[]}];
+const OUT={gear:[0,0,7.4,0],cap:[0,0,5.9,.12],brL:[-.75,0,3.7,.24],brR:[.75,0,3.7,.24],com:[0,0,2.5,.34],case:[0,0,-4.8,.44],magN:[-1.7,0,0,.56],magS:[1.7,0,0,.56]};
+
+let W=0,H=0,phi=0,om=0,pol=1,mag=1,ring=true,I=.45,drag=0,dragTo=0,last=0,batR=0,oC=0,oL=0,said='',wasSec=-1;
+const size=()=>{const s=$('stage');W=s.clientWidth;H=s.clientHeight;R.setSize(W,H,false);cam.aspect=W/H;const wide=W>760;
+ cam.setViewOffset(W,H,wide?-W*.17:0,wide?0:H*.15,W,H);cam.updateProjectionMatrix()};
+const where=()=>{const y=-story.getBoundingClientRect().top+H*.5;for(let i=0;i<secs.length;i++){const t=secs[i].offsetTop-secs[0].offsetTop,h=secs[i].offsetHeight;if(y<t+h||i==secs.length-1)return{i,p:cl((y-t)/h)}}};
+const setO=(k,o)=>{for(const m of mats[k]||[]){const t=o<.99||!!m.map;if(m.transparent!=t){m.transparent=t;m.needsUpdate=true}m.opacity=o;m.depthWrite=o>.6}};
+const wp=new T.Vector3();
+
+function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;
+ const b=story.getBoundingClientRect();if(b.bottom<0||document.hidden||!W)return;
+ const{i,p}=where(),u=i+p-.5,a=cl(Math.floor(u),0,K.length-1),z=Math.min(a+1,K.length-1);
+ /* switch views near the section edges, hold still in the middle */
+ const hA=secs[a].offsetHeight/H,edge=cl(u-a),q0=cl((edge-.5)*(a==0||a==5?1.35:Math.max(1.9,hA*.9))+.5),q=ss(q0);
+ const A=K[a],B=K[z],k=n=>mix(+(A[n]||0),+(B[n]||0),q),near=q<.5?A:B,sec=q<.5?a:z,vA=W>760?A.w:A.n,vB=W>760?B.w:B.n,v=vA.map((x,j)=>mix(x,vB[j],q));
+
+ /* coil angle: free spin, parked, driven by scroll, or running on its own torque */
+ const wrap=x=>((x+PI)%(2*PI)+2*PI)%(2*PI)-PI;let amp=1;
+ if(sec!=wasSec){dragTo=0;wasSec=sec;info('')}
+ const pace=calm?0:{0:2.6,1:1.8,2:1.4,4:1.4,6:1}[sec];
+ if(pace){om+=(pace-om)*Math.min(1,dt*2.5);phi+=om*dt}
+ else if(sec==7){const y=(H*.5-secs[7].getBoundingClientRect().top)/secs[7].offsetHeight;phi+=wrap(PI*ss(cl((y-.22)/.6))-phi)*Math.min(1,dt*10);om=0}
+ else if(sec==8){amp=I;const c=Math.cos(phi),tq=9*I*pol*mag*(ring?Math.abs(c)<.16?0:Math.abs(c):c);om+=(tq-(ring?1:1.5)*om)*dt;if(ring&&I&&Math.abs(om)<.25&&Math.abs(c)<.2)om=.6*pol*mag;phi+=om*dt}
+ else{/* park with the marked side on the left, always rolling forward */const x=((phi%(2*PI))+2*PI)%(2*PI);if(x>.002)phi+=(2*PI-x)*Math.min(1,dt*3.2);om=0}
+ const live=sec>=6,pp=sec==8?pol:1,mm=sec==8?mag:1,cos=Math.cos(phi),rg=sec==8?ring:true;
+ const cur=(rg?(Math.abs(cos)<.16?0:Math.sign(cos)):1)*pp*(amp>0?1:0);           /* + : side A carries current toward the viewer */
+
+ for(const n of['gear','com','arm'])part[n].rotation.z=-phi;
+ const e=A.e==B.e?A.e:mix(A.e,B.e,q0);for(const n in OUT){const o=OUT[n],x=cl((e-o[3])/.44),f=x<.5?4*x**3:1-(2-2*x)**3/2,b=calm||sec!=1?0:Math.sin(now*.0013+o[3]*14)*.035*f;part[n].position.set(o[0]*f,o[1]*f+b,o[2]*f)}
+ const shell=k('c'),sh=(o,n)=>!o.h||o.h==n||(n=='axle'&&o.h=='arm')?1:/case|cap|gear/.test(n)?0:.12,dim=n=>mix(sh(A,n),sh(B,n),q);
+ for(const n of['case','cap','gear']){const o=shell*dim(n);setO(n,o);part[n].visible=o>.02}
+ for(const n of['arm','axle','com','br','mag'])setO(n,dim(n));setO('magL',dim('mag'));
+ if(sec==8&&!ring)setO('com',.12);
+ const ex=k('x');setO('ext',ex);part.ext.visible=ex>.02;
+ batR+=((pp>0?0:PI)-batR)*Math.min(1,dt*8);bat.rotation.y=batR;
+ mN.color.copy(mm>0?RED:BLU);mS.color.copy(mm>0?BLU:RED);pN.material.map=mm>0?LN:LS;pS.material.map=mm>0?LS:LN;
+
+ const go=calm?0:dt*(.5+2.6*amp);oC-=cur*go;oL-=(cur?pp:0)*go;const bk=ss(ex*2-1);
+ bC.visible=bL.visible=bR.visible=bk>.01;
+ if(bk>.01){flow(bC,coil.c,NB,oC,-cur,bk);flow(bR,leadR,NL,oL,cur?-pp:0,bk*.8);flow(bL,leadL,NL,-oL,cur?pp:0,bk*.8)}
+ /* force = current x field: toward the viewer with field to the right pushes up */
+ const fk=k('F'),up1=cur*mm;[[FA,-1,up1],[FB,1,-up1]].forEach(([g,s,d])=>{g.visible=fk>.02&&d!=0;g.position.set(s*X*cos,-s*X*Math.sin(-phi)*-1,.1);g.position.y=s*X*Math.sin(-phi);g.scale.set(1,(d<0?-1:1)*fk*mix(.45,1,sec==8?amp:1),1);g.m.opacity=fk;if(d)g.position.y+=Math.sign(d)*.5});
+ const fl=k('f');for(const g of field){g.visible=fl>.02;g.m.opacity=fl;g.rotation.z=mm>0?-PI/2:PI/2;g.position.x=(mm>0?-1:1)*1.35;g.scale.setScalar(1)}
+
+ /* camera, with a sideways drag */
+ drag+=(dragTo-drag)*Math.min(1,dt*7);const az=v[0]*rad+drag+(calm?0:Math.sin(now*.00028)*.055),el=v[1]*rad,d=v[2]*(W>760?Math.max(1,1.5/(W/H)):Math.max(.86,.52/(W/H)));
+ cam.position.set(v[3]+d*Math.sin(az)*Math.cos(el),v[4]+d*Math.sin(el),v[5]+d*Math.cos(az)*Math.cos(el));cam.lookAt(v[3],v[4],v[5]);
+ for(const o of solids)o.castShadow=o.material.opacity>.6;
+ S.updateMatrixWorld();R.render(S,cam);
+
+ for(const g of tags){const on=(near.l||[]).includes(g.t)&&Math.abs(q-.5)>.36&&(g.t!='Force'||cur);g.a+=((on?1:0)-g.a)*Math.min(1,dt*9);const vis=g.a>.03;g.e.style.opacity=g.g.style.opacity=vis?g.a.toFixed(2):0;g.e.style.visibility=vis?'visible':'hidden';if(!vis)continue;
+  if(g.o=='F'||g.o=='cu')wp.copy(g.p);else(g.o=='FA'?FA:g.o=='FB'?FB:part[g.o]).localToWorld(wp.copy(g.p));
+  if(part[g.o])wp.copy(g.p).add(part[g.o].position);
+  wp.project(cam);const w=g.e.offsetWidth,h=g.e.offsetHeight,X=(wp.x+1)/2*W,Y=(1-wp.y)/2*H,d=g.t=='Force'?[0,(g.o=='FA'?-up1:up1)*24]:g.o=='com'&&near.x?(W>760?[-120,84]:[-66,58]):g.o=='com'&&near.h?[20,80]:W>760?g.dw:g.dn,z=near.h&&g.k?.8:1,cx=cl(X+d[0]*z,w/2+6,W-w/2-6),cy=cl(Y+d[1]*z*(.6+.4*g.a),h/2+6,H-h/2-6);
+  g.e.style.transform=`translate(${cx-w/2}px,${cy-h/2}px)`;g.g.style.display=g.t!='Force'?'':'none';const[l,c]=g.g.children;l.setAttribute('x1',X);l.setAttribute('y1',Y);l.setAttribute('x2',cx);l.setAttribute('y2',cy);c.setAttribute('cx',X);c.setAttribute('cy',Y)}
+
+ if(sec==7){const s=Math.abs(cos)<.16?'The brushes are over the gaps. No current flows, and the coil coasts past.':cos>0?'The marked side is on the left. Its current pushes it up.':'The halves have swapped brushes, so the current in the coil has reversed. The marked side is now pushed down, and the coil keeps turning the same way.';if(s!=said)$('now').textContent=said=s}
+}
+const say=()=>{$('say').textContent=!I?'No current, so no force. The motor coasts to a stop.':!ring?'The coil is wired straight to the battery. The current never reverses, so the forces push the coil back and it rocks to a stop.':pol*mag>0?(pol<0?'Both reversed: each change reverses the force, so the motor still turns clockwise.':'Seen from the front, the motor turns clockwise.'):(pol<0?'Reversed current means reversed forces: it turns counterclockwise.':'Reversed field means reversed forces: it turns counterclockwise.')};
+$('cur').oninput=e=>{I=+e.target.value;say()};
+const tog=(id,f)=>$(id).onclick=e=>{f();e.currentTarget.setAttribute('aria-pressed',e.currentTarget.getAttribute('aria-pressed')!='true');say()};
+tog('bat',()=>pol*=-1);tog('mag',()=>mag*=-1);tog('com',()=>ring=!ring);say();
+{let x0=null,y0=0,d0=0;const c=$('gl');c.onpointerdown=e=>{x0=e.clientX;y0=e.clientY;d0=dragTo;c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(x0!=null&&Math.abs(e.clientX-x0)>6)dragTo=d0-(e.clientX-x0)*.009};
+c.onpointerup=e=>{if(x0!=null&&Math.hypot(e.clientX-x0,e.clientY-y0)<8)info(pick(e.clientX,e.clientY));x0=null};c.onpointercancel=()=>x0=null}
+const ro=new ResizeObserver(size);ro.observe($('stage'));size();requestAnimationFrame(tick);
+}
+}
+</script>
+</body>
+</html>
