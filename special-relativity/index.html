@@ -79,6 +79,9 @@ th,td{text-align:left;padding:7px 8px 7px 0;border-bottom:1px solid var(--line);
 #plot{display:block;width:100%;height:260px}
 .ans{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ans input{width:120px;min-height:44px;border:1px solid #6d6a62;border-radius:6px;background:var(--soft);padding:6px 10px}
 #sol{display:grid;gap:8px;border-top:1px solid var(--gold);padding-top:12px}
+.rt{display:inline-flex;align-items:stretch;white-space:nowrap;vertical-align:middle;line-height:1.35}
+.rt svg{width:.75em;flex:none;overflow:visible}.rt path{fill:none;stroke:currentColor;stroke-width:1.5;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.rt>span{border-top:1.5px solid currentColor;padding:1px 3px 0 2px}
 @media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
 </style>
 <div class="low"><div class="in two">
@@ -333,14 +336,14 @@ function plot(){const c=$('plot'),p=c.getContext('2d'),[w,h]=fit(c,p);if(!w)retu
  p.fillStyle='#fff';for(const d of data[0]){p.beginPath();p.arc(X(d.v),Y(d.y),5,0,7);p.fill()}}
 
 /* ---------- practice problems, solved with GUESS ---------- */
-const rnd=(a,b,d)=>+(a+Math.random()*(b-a)).toFixed(d), root='√(1 − v²/c²)';
+const rnd=(a,b,d)=>+(a+Math.random()*(b-a)).toFixed(d), rt=a=>`<span class="rt" role="img" aria-label="square root of ${a}"><svg viewBox="0 0 12 24" preserveAspectRatio="none" aria-hidden="true"><path d="M.5 14.5 3 13l4 10L11.6.8"/></svg><span>${a}</span></span>`,root=rt('1 − v²/c²');
 function ask(){const u=[rnd(.5,.98,3),rnd(.96,.998,3),rnd(.5,.98,3)][k],G=gam(u);
  if(k==0){const a=rnd(2,9,2),A=a*G;Q={A,un:'s',q:`A ship passes Earth at ${V(u)}. A light on the ship flashes every ${s3(a)} s, as measured by the astronaut. What is the time between flashes, as measured from Earth?`,
-  s:[`Δt₀ = ${s3(a)} s (the astronaut travels with the light, so this is the proper time), v = ${V(u)}`,'Δt = ?',`Δt = Δt₀ / ${root}`,`Δt = ${s3(a)} s / √(1 − ${u.toFixed(3)}²) = ${s3(A)} s`,`From Earth, the flashes are ${s3(A)} s apart.`]}}
+  s:[`Δt₀ = ${s3(a)} s (the astronaut travels with the light, so this is the proper time), v = ${V(u)}`,'Δt = ?',`Δt = Δt₀ / ${root}`,`Δt = ${s3(a)} s / ${rt(`1 − ${u.toFixed(3)}²`)} = ${s3(A)} s`,`From Earth, the flashes are ${s3(A)} s apart.`]}}
  if(k==1){const A=u*C*TAU*1e-6*G/1000;Q={A,un:'km',q:`Muons travel at ${V(u)}. At rest, a muon lasts 2.20 × 10⁻⁶ s on average. How far does an average muon travel, as measured from Earth? Use c = 3.00 × 10⁸ m/s.`,
-  s:[`Δt₀ = 2.20 × 10⁻⁶ s (lifetime at rest is proper time), v = ${V(u)}`,'d = ?',`Δt = Δt₀ / ${root}, then d = vΔt`,`Δt = 2.20 × 10⁻⁶ s / √(1 − ${u.toFixed(3)}²) = ${s3(TAU*G)} × 10⁻⁶ s, so d = (${u.toFixed(3)})(3.00 × 10⁸ m/s)(${s3(TAU*G)} × 10⁻⁶ s) = ${s3(A)} km`,`As measured from Earth, an average muon travels ${s3(A)} km.`]}}
+  s:[`Δt₀ = 2.20 × 10⁻⁶ s (lifetime at rest is proper time), v = ${V(u)}`,'d = ?',`Δt = Δt₀ / ${root}, then d = vΔt`,`Δt = 2.20 × 10⁻⁶ s / ${rt(`1 − ${u.toFixed(3)}²`)} = ${s3(TAU*G)} × 10⁻⁶ s, so d = (${u.toFixed(3)})(3.00 × 10⁸ m/s)(${s3(TAU*G)} × 10⁻⁶ s) = ${s3(A)} km`,`As measured from Earth, an average muon travels ${s3(A)} km.`]}}
  if(k==2){const a=rnd(4,30,1),A=a/G;Q={A,un:'ly',q:`A star is ${s3(a)} light-years from Earth, as measured from Earth. A ship flies there at ${V(u)}. What is the distance, as measured by the astronaut?`,
-  s:[`L₀ = ${s3(a)} ly (Earth and the star are at rest relative to each other, so this is the proper length), v = ${V(u)}`,'L = ?',`L = L₀ ${root}`,`L = (${s3(a)} ly) √(1 − ${u.toFixed(3)}²) = ${s3(A)} ly`,`The astronaut measures the distance as ${s3(A)} ly.`]}}
+  s:[`L₀ = ${s3(a)} ly (Earth and the star are at rest relative to each other, so this is the proper length), v = ${V(u)}`,'L = ?',`L = L₀ ${root}`,`L = (${s3(a)} ly) ${rt(`1 − ${u.toFixed(3)}²`)} = ${s3(A)} ly`,`The astronaut measures the distance as ${s3(A)} ly.`]}}
  $('q').textContent=Q.q;$('unit').textContent=Q.un;$('a').value='';$('fb').textContent='';$('sol').hidden=true;
  $('sol').innerHTML=['Given','Unknown','Equation','Solution','Statement'].map((n,i)=>`<p><b>${n}:</b> ${Q.s[i]}</p>`).join('')}
 $('form').onsubmit=e=>{e.preventDefault();const n=parseFloat($('a').value.replace(',','.'));
