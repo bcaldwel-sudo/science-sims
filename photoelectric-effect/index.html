@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>5.1 Photoelectric Effect Animation</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #fff; overflow: hidden; }
+  body { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+  svg { display: block; width: 100vw; height: 100vh; }
+  text.halo { paint-order: stroke; stroke: #fff; stroke-width: 10px; stroke-linejoin: round; }
+  text { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #111; }
+  .btn { cursor: pointer; }
+</style>
+</head>
+<body>
+<svg id="s" viewBox="0 0 1500 960" preserveAspectRatio="xMidYMid meet" aria-label="Photoelectric effect animation">
+  <defs>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="10" height="10" fill="#fff"/><line x1="0" y1="0" x2="0" y2="10" stroke="#111" stroke-width="3"/>
+    </pattern>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#111"/></marker>
+  </defs>
+  <g id="stat"></g>
+  <g id="dyn"></g>
+  <g id="ui"></g>
+</svg>
+<script>
+"use strict";
+// SPH4U 5.1 Photoelectric effect: three tap-through scenes (F2.1, F3.1).
+// Sodium, W = 2.28 eV. Photon energy E = hc/λ = 1240 eV·nm / λ.
+const W = 2.28;
+const SCENES = [
+  { nm: 650, name: "red", bright: true,  rate: 7,   lam: 46, col: "#c0281e",
+    label: "Bright red light (650 nm)",
+    title: "Bright red light",
+    text: ["Lots of photons, but each one is too weak (hf < W).", "No electrons come out, however bright the light."] },
+  { nm: 410, name: "violet", bright: false, rate: 0.7, lam: 24, col: "#6a2fc0",
+    label: "Dim violet light (410 nm)",
+    title: "Dim violet light",
+    text: ["Each photon has enough energy (hf > W).", "One photon frees one electron, right away: no waiting."] },
+  { nm: 410, name: "violet", bright: true,  rate: 7,   lam: 24, col: "#6a2fc0",
+    label: "Bright violet light (410 nm)",
+    title: "Bright violet light",
+    text: ["More photons free more electrons,", "but each leaves with the same maximum speed (same E\u2096 max)."] }
+];
+const NS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const T = (x, y, s, o = {}) => `<text${o.cls ? ` class="${o.cls}"` : ""} x="${x}" y="${y}" font-size="${o.size || 24}" font-weight="${o.w || 400}" text-anchor="${o.a || "start"}"${o.fill ? ` style="fill:${o.fill}"` : ""}${o.ls ? ` letter-spacing="${o.ls}"` : ""}>${o.raw ? s : esc(s)}</text>`;
+const it = s => `<tspan font-style="italic">${s}</tspan>`;
+const subk = `${it("E")}<tspan font-size="70%" dy="7">k max</tspan><tspan dy="-7"></tspan>`;
+const rnd = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+
+// geometry
+const LAMP = { x: 150, y: 370 };
+const PL = { x0: 640, x1: 680, y0: 170, y1: 570 };
+const C = 520;        // photon speed, px/s
+const VE = 330;       // speed of the fastest photoelectron, px/s (same in scenes 2 and 3)
+const XEND = 1460;
+
+let scene = 0, t0 = performance.now();
+
+function staticLayer(sc) {
+  const S = SCENES[sc];
+  let s = "";
+  // header (A+C title block)
+  s += T(60, 46, "SPH4U · Unit 5 · Modern Physics", { size: 20, fill: "#555" });
+  s += `<line x1="60" y1="64" x2="1440" y2="64" stroke="#111" stroke-width="2"/>`;
+  s += `<rect x="60" y="86" width="74" height="74" fill="#fff" stroke="#111" stroke-width="3"/>` + T(97, 135, "5.1", { size: 30, w: 800, a: "middle" });
+  s += T(152, 124, "The Photoelectric Effect", { size: 40, w: 800 });
+  s += T(153, 154, "Which light can knock electrons out of a metal?", { size: 21, fill: "#444" });
+  // vacuum region outline
+  s += `<rect x="${PL.x1 + 6}" y="${PL.y0 - 10}" width="${XEND - PL.x1 + 4}" height="${PL.y1 - PL.y0 + 20}" fill="none" stroke="#bbb" stroke-width="1.5" stroke-dasharray="6 6"/>`;
+  s += T(XEND, PL.y1 + 38, "vacuum", { size: 18, a: "end", fill: "#777" });
+  // light beam + lamp
+  const op = S.bright ? 0.22 : 0.07;
+  s += `<polygon points="${LAMP.x + 30},${LAMP.y - 20} ${PL.x0},${PL.y0} ${PL.x0},${PL.y1} ${LAMP.x + 30},${LAMP.y + 20}" fill="${S.col}" opacity="${op}"/>`;
+  s += `<circle cx="${LAMP.x}" cy="${LAMP.y}" r="${S.bright ? 70 : 46}" fill="${S.col}" opacity="${S.bright ? 0.25 : 0.12}"/>`;
+  s += `<circle cx="${LAMP.x}" cy="${LAMP.y}" r="36" fill="#fff" stroke="#111" stroke-width="3"/>`;
+  s += `<circle cx="${LAMP.x}" cy="${LAMP.y}" r="24" fill="${S.col}" opacity="${S.bright ? 0.95 : 0.4}"/>`;
+  s += T(LAMP.x, LAMP.y + 80, S.label, { size: 22, w: 700, a: "middle" });
+  // metal plate with its sea of electrons
+  s += `<rect x="${PL.x0}" y="${PL.y0}" width="${PL.x1 - PL.x0}" height="${PL.y1 - PL.y0}" fill="#c8c8c8" stroke="#111" stroke-width="3"/>`;
+  s += T((PL.x0 + PL.x1) / 2, PL.y1 + 38, "sodium metal", { size: 20, a: "middle" });
+  // numbered caption (C style)
+  s += `<line x1="60" y1="660" x2="1440" y2="660" stroke="#111" stroke-width="1.5"/>`;
+  s += `<circle cx="88" cy="712" r="24" fill="#fff" stroke="#111" stroke-width="3"/>` + T(88, 722, String(sc + 1), { size: 26, w: 800, a: "middle" });
+  s += T(128, 722, S.title, { size: 32, w: 800 });
+  s += T(128, 770, S.text[0].replace("hf", "\u0001").replace("W", "\u0002"), { size: 26 }).replace("\u0001", it("hf")).replace("\u0002", it("W"));
+  let l2 = esc(S.text[1]).replace("E\u2096 max", subk);
+  s += `<text x="128" y="815" font-size="26">${l2}</text>`;
+  // energy gauge
+  s += gauge(S);
+  return s;
+}
+
+function gauge(S) {
+  const gx = 930, gy = 690, gw = 460, k = gw / 3.5; // px per eV
+  const E = 1240 / S.nm;
+  let s = T(gx, gy, "ENERGY OF ONE PHOTON", { size: 17, w: 700, ls: 1.5 });
+  const by = gy + 22, bh = 40;
+  s += `<rect x="${gx}" y="${by}" width="${gw}" height="${bh}" fill="#f3f3f3" stroke="#999" stroke-width="1"/>`;
+  const wE = Math.min(E, W) * k;
+  s += `<rect x="${gx}" y="${by}" width="${wE}" height="${bh}" fill="${S.col}" opacity=".85"/>`;
+  if (E > W) s += `<rect x="${gx + W * k}" y="${by}" width="${(E - W) * k}" height="${bh}" fill="url(#hatch)" stroke="#111" stroke-width="2"/>`;
+  s += `<rect x="${gx}" y="${by}" width="${E * k}" height="${bh}" fill="none" stroke="#111" stroke-width="2"/>`;
+  // W line
+  const wx = gx + W * k;
+  s += `<line x1="${wx}" y1="${by - 10}" x2="${wx}" y2="${by + bh + 64}" stroke="#111" stroke-width="2.5" stroke-dasharray="7 5"/>`;
+  s += `<text x="${wx - 10}" y="${by + bh + 32}" font-size="20" text-anchor="end">needed to escape: ${it("W")} = ${W.toFixed(2)} eV</text>`;
+  s += `<text x="${gx}" y="${by + bh + 62}" font-size="20">this photon: ${it("hf")} = ${E.toFixed(2)} eV</text>`;
+  if (E > W) {
+    s += `<text x="${wx + 12}" y="${by + bh + 62}" font-size="20">leftover: ${subk} = ${(E - W).toFixed(2)} eV</text>`;
+  } else {
+    s += `<text x="${wx + 12}" y="${by + bh + 32}" font-size="20" font-weight="700">too weak</text>`;
+  }
+  // scale
+  for (let e = 0; e <= 3; e++) s += `<line x1="${gx + e * k}" y1="${by + bh}" x2="${gx + e * k}" y2="${by + bh + 6}" stroke="#999"/>`;
+  return s;
+}
+
+function packet(x, y, lam, col) {
+  const L = lam * 3.2; let d = "";
+  for (let u = -L / 2; u <= L / 2; u += 2) {
+    const env = Math.exp(-Math.pow(u / (L / 3), 2));
+    const yy = y + 13 * env * Math.sin(2 * Math.PI * u / lam);
+    d += (d ? " L" : "M") + (x + u).toFixed(1) + " " + yy.toFixed(1);
+  }
+  return `<path d="${d}" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round"/>`;
+}
+const electron = (x, y, r = 13, fill = "#fff") => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}" stroke="#111" stroke-width="2.5"/><line x1="${(x - r * .5).toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + r * .5).toFixed(1)}" y2="${y.toFixed(1)}" stroke="#111" stroke-width="2.5"/>`;
+
+// photon i of a scene: emit time, target y
+function photon(i, S) {
+  const te = (i + 0.15 + (S.bright ? 0.7 * rnd(i, 1) : 0.15 * rnd(i, 1))) / S.rate;
+  const ty = PL.y0 + 30 + (PL.y1 - PL.y0 - 60) * rnd(i, 2);
+  const sy = LAMP.y + (ty - LAMP.y) * 0.08;
+  const sx = LAMP.x + 40;
+  const dist = Math.hypot(PL.x0 - sx, ty - sy);
+  return { te, th: te + dist / C, sx, sy, ty };
+}
+
+function frame(now) {
+  const t = (now - t0) / 1000, S = SCENES[scene];
+  const ok = 1240 / S.nm > W;
+  let s = "";
+  // plate electrons (bound); in scene 1 jiggle where a photon just hit
+  const hits = [];
+  const n = Math.ceil((t + 1) * S.rate) + 2;
+  let nHit = 0, nOut = 0;
+  for (let i = 0; i < n; i++) {
+    const p = photon(i, S);
+    if (t < p.te) continue;
+    if (t < p.th) {
+      const u = (t - p.te) / (p.th - p.te);
+      const x = p.sx + (PL.x0 - p.sx) * u, y = p.sy + (p.ty - p.sy) * u;
+      s += packet(x - S.lam * 1.6, y, S.lam, S.col);
+    } else {
+      nHit++;
+      hits.push({ y: p.ty, age: t - p.th });
+      if (ok) {
+        const x = PL.x1 + 14 + VE * (t - p.th);
+        if (x < XEND - 80) {
+          s += `<line x1="${(x + 16).toFixed(1)}" y1="${p.ty.toFixed(1)}" x2="${(x + 70).toFixed(1)}" y2="${p.ty.toFixed(1)}" stroke="#111" stroke-width="3" marker-end="url(#ah)"/>`;
+          s += electron(x, p.ty);
+        }
+        nOut++;
+      }
+    }
+  }
+  // bound electrons drawn inside the plate
+  let b = "";
+  for (let j = 0; j < 11; j++) {
+    const y = PL.y0 + 22 + j * 36; let dx = 0;
+    if (!ok) for (const h of hits) if (h.age < 0.6 && Math.abs(h.y - y) < 18) dx += 4 * Math.sin(h.age * 60) * (1 - h.age / 0.6);
+    b += electron((PL.x0 + PL.x1) / 2 + dx, y, 9, "#eee");
+  }
+  s = b + s;
+  // flashes where photons hit (scene 1: absorbed, nothing escapes)
+  for (const h of hits) if (h.age < 0.35) s += `<circle cx="${PL.x0}" cy="${h.y}" r="${(8 + 30 * h.age).toFixed(1)}" fill="none" stroke="${S.col}" stroke-width="3" opacity="${(1 - h.age / 0.35).toFixed(2)}"/>`;
+  // counters
+  s += T(PL.x1 + 90, PL.y1 + 40, `photons that hit: ${nHit}`, { size: 22 });
+  s += T(PL.x1 + 340, PL.y1 + 40, `electrons out: ${nOut}`, { size: 22, w: 700 });
+  if (!ok && t > 2.5) s += T(1070, 390, "no electrons escape", { size: 30, w: 700, a: "middle", fill: "#444", cls: "halo" });
+  if (scene === 1 && t > 0.4 && nOut > 0 && nOut <= 2) s += T(1070, 520, "out the instant the photon hits", { size: 26, w: 700, a: "middle", fill: "#444", cls: "halo" });
+  if (scene === 2 && t > 1.5) s += T(1070, 520, "all leave with the same top speed", { size: 26, w: 700, a: "middle", fill: "#444", cls: "halo" });
+  $("dyn").innerHTML = s;
+  requestAnimationFrame(frame);
+}
+
+function ui() {
+  let s = "";
+  // back button and step dots (top right)
+  s += `<g class="btn" id="back"><rect x="1150" y="92" width="64" height="56" rx="10" fill="#fff" stroke="#111" stroke-width="2"/><path d="M1192 104 L1172 120 L1192 136" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  for (let i = 0; i < SCENES.length; i++) {
+    const x = 1260 + i * 62;
+    s += `<g class="btn" data-go="${i}"><circle cx="${x}" cy="120" r="23" fill="${i === scene ? "#111" : "#fff"}" stroke="#111" stroke-width="2.5"/>` +
+      T(x, 129, String(i + 1), { size: 24, w: 800, a: "middle", fill: i === scene ? "#fff" : "#111" }) + `</g>`;
+  }
+  s += T(1440, 945, "tap anywhere for the next scene", { size: 17, a: "end", fill: "#888" });
+  $("ui").innerHTML = s;
+}
+
+function go(i) {
+  scene = (i + SCENES.length) % SCENES.length;
+  t0 = performance.now();
+  $("stat").innerHTML = staticLayer(scene);
+  ui();
+}
+
+document.addEventListener("pointerup", e => {
+  const g = e.target.closest && e.target.closest(".btn");
+  if (g && g.id === "back") return go(scene - 1);
+  if (g && g.dataset.go) return go(+g.dataset.go);
+  go(scene + 1);
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft" || e.key === "PageUp") go(scene - 1);
+  else if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown" || e.key === "Enter") go(scene + 1);
+});
+go(0);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
